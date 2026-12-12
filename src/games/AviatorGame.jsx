@@ -205,31 +205,38 @@ export default function AviatorGame({ onBack }) {
     return () => cancelAnimationFrame(requestRef.current);
   }, []);
 
-  // Cashout for Panel 1 or Panel 2
+  // Cashout for Panel 1 or Panel 2 (synchronously guard ref before React re-renders to prevent double credit)
   const handleCashoutPanel = (panelNumber, explicitMult = null) => {
-    const multToAward = explicitMult || currentMultiplierRef.current;
+    const multToAward = Number(Number(explicitMult || currentMultiplierRef.current).toFixed(2));
 
     const p1 = panel1ActiveBetRef.current;
-    if (panelNumber === 1 && p1 && !p1.cashedOut) {
+    if (panelNumber === 1 && p1 && !p1.cashedOut && !p1.lost) {
       const winAmount = Number((p1.amount * multToAward).toFixed(2));
+      const updatedP1 = { ...p1, cashedOut: true, cashoutMult: multToAward, winAmount };
+      panel1ActiveBetRef.current = updatedP1;
       sounds.playWin();
       sounds.playCashout();
       modifyBalance(winAmount, `Aviator Cashout Panel 1 (${multToAward}x)`);
-      setPanel1ActiveBet({ ...p1, cashedOut: true, cashoutMult: multToAward, winAmount });
+      setPanel1ActiveBet(updatedP1);
     }
 
     const p2 = panel2ActiveBetRef.current;
-    if (panelNumber === 2 && p2 && !p2.cashedOut) {
+    if (panelNumber === 2 && p2 && !p2.cashedOut && !p2.lost) {
       const winAmount = Number((p2.amount * multToAward).toFixed(2));
+      const updatedP2 = { ...p2, cashedOut: true, cashoutMult: multToAward, winAmount };
+      panel2ActiveBetRef.current = updatedP2;
       sounds.playWin();
       sounds.playCashout();
       modifyBalance(winAmount, `Aviator Cashout Panel 2 (${multToAward}x)`);
-      setPanel2ActiveBet({ ...p2, cashedOut: true, cashoutMult: multToAward, winAmount });
+      setPanel2ActiveBet(updatedP2);
     }
   };
 
   // Bet Click for Panel 1
   const handleBetClickPanel1 = () => {
+    if (panel1ActiveBetRef.current && !panel1ActiveBetRef.current.cashedOut && !panel1ActiveBetRef.current.lost) return;
+    if (panel1QueuedBetRef.current) return;
+
     const wager = Number(panel1Amount);
     if (isNaN(wager) || wager < 10) {
       alert('Minimum bet amount is ₹10.');
@@ -238,7 +245,7 @@ export default function AviatorGame({ onBack }) {
 
     const freshUser = storage.getCurrentUser();
     const currentBalance = freshUser ? Number(freshUser.walletBalance || 0) : 0;
-    const panel2Queued = panel2QueuedBet ? Number(panel2QueuedBet) : 0;
+    const panel2Queued = panel2QueuedBetRef.current ? Number(panel2QueuedBetRef.current) : 0;
     const availableForPanel1 = Math.max(0, currentBalance - panel2Queued);
 
     if (wager > availableForPanel1) {
@@ -247,16 +254,22 @@ export default function AviatorGame({ onBack }) {
     }
     sounds.playClick();
 
-    if (gameState === 'WAITING') {
+    if (gameStateRef.current === 'WAITING') {
       modifyBalance(-wager, 'Aviator Bet Panel 1');
-      setPanel1ActiveBet({ amount: wager, cashedOut: false });
+      const active = { amount: wager, cashedOut: false };
+      panel1ActiveBetRef.current = active;
+      setPanel1ActiveBet(active);
     } else {
+      panel1QueuedBetRef.current = wager;
       setPanel1QueuedBet(wager);
     }
   };
 
   // Bet Click for Panel 2
   const handleBetClickPanel2 = () => {
+    if (panel2ActiveBetRef.current && !panel2ActiveBetRef.current.cashedOut && !panel2ActiveBetRef.current.lost) return;
+    if (panel2QueuedBetRef.current) return;
+
     const wager = Number(panel2Amount);
     if (isNaN(wager) || wager < 10) {
       alert('Minimum bet amount is ₹10.');
@@ -265,7 +278,7 @@ export default function AviatorGame({ onBack }) {
 
     const freshUser = storage.getCurrentUser();
     const currentBalance = freshUser ? Number(freshUser.walletBalance || 0) : 0;
-    const panel1Queued = panel1QueuedBet ? Number(panel1QueuedBet) : 0;
+    const panel1Queued = panel1QueuedBetRef.current ? Number(panel1QueuedBetRef.current) : 0;
     const availableForPanel2 = Math.max(0, currentBalance - panel1Queued);
 
     if (wager > availableForPanel2) {
@@ -274,10 +287,13 @@ export default function AviatorGame({ onBack }) {
     }
     sounds.playClick();
 
-    if (gameState === 'WAITING') {
+    if (gameStateRef.current === 'WAITING') {
       modifyBalance(-wager, 'Aviator Bet Panel 2');
-      setPanel2ActiveBet({ amount: wager, cashedOut: false });
+      const active = { amount: wager, cashedOut: false };
+      panel2ActiveBetRef.current = active;
+      setPanel2ActiveBet(active);
     } else {
+      panel2QueuedBetRef.current = wager;
       setPanel2QueuedBet(wager);
     }
   };

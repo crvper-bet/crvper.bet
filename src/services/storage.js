@@ -94,6 +94,10 @@ async function withSupabaseRetry(queryFn) {
 // In-memory fallback map if localStorage is blocked, corrupted or exceeded
 const inMemoryStore = new Map();
 
+// Serialize Supabase wallet writes per user and protect local real-time wins from stale polls
+const walletSyncQueues = new Map();
+const lastLocalWalletWriteAt = new Map();
+
 // ── Emergency LocalStorage Quota Janitor ────────────────────────────────────
 // Strips heavy legacy items (multi-megabyte audio configs, base64 screenshots, etc.)
 export function purgeBloatedLocalStorage() {
@@ -647,12 +651,22 @@ export const storage = {
   async refreshCurrentUserFromSupabase() {
     const currentUser = this.getCurrentUser();
     if (!currentUser || !isSupabaseReady()) return currentUser;
+    const lastWrite = lastLocalWalletWriteAt.get(currentUser.id) || 0;
+    // Do not overwrite recent in-flight or just-completed real-time game wallet updates with stale DB polls
+    if (Date.now() - lastWrite < 5000 || walletSyncQueues.has(currentUser.id)) {
+      return currentUser;
+    }
     try {
       const { data, error } = await supabase
         .from('users')
         .select('*')
         .eq('id', currentUser.id)
         .maybeSingle();
+      // Re-check after network await in case a game bet/win happened while fetching
+      const latestWrite = lastLocalWalletWriteAt.get(currentUser.id) || 0;
+      if (Date.now() - latestWrite < 5000 || walletSyncQueues.has(currentUser.id)) {
+        return this.getCurrentUser() || currentUser;
+      }
       if (!error && data) {
         const freshUser = dbUserToApp(data);
         const users = this.getUsers();
@@ -875,14 +889,17 @@ export const storage = {
     }
     if (idx === -1) return null;
 
+    deltaAmount = Number(Number(deltaAmount || 0).toFixed(2));
+    if (!Number.isFinite(deltaAmount)) return null;
+
     const u = users[idx];
     let depBal = Number(u.depositBalance ?? 0);
     let bonBal = Number(u.bonusBalance ?? 0);
     let winBal = Number(u.winningsBalance ?? 0);
 
     const curTotal = Number(u.walletBalance || 0);
-    // Auto-heal missing sub-balances if needed
-    if (depBal + bonBal + winBal !== curTotal && curTotal > 0) {
+    // Auto-heal missing sub-balances only when divergence exceeds rounding tolerance (0.02)
+    if (Math.abs((depBal + bonBal + winBal) - curTotal) > 0.02 && curTotal > 0) {
       if ((u.totalDeposited || 0) > 0) {
         depBal = Math.min(curTotal, u.totalDeposited);
         bonBal = 0;
@@ -980,6 +997,7 @@ export const storage = {
     if (newBalance >= 10000) {
       u.hasHit10k = true;
     }
+    lastLocalWalletWriteAt.set(userId, Date.now());
 
     this.saveUsers(users);
 
@@ -995,22 +1013,34 @@ export const storage = {
         wageringRemaining: u.wageringRemaining,
         hasHit10k: Boolean(u.hasHit10k)
       });
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(currentUser));
+      safeStorageSet(STORAGE_KEYS.CURRENT_USER, currentUser);
       window.dispatchEvent(new CustomEvent('crvper_wallet_delta', {
         detail: { newBalance, deltaAmount, reason }
       }));
       window.dispatchEvent(new Event('crvper_user_updated'));
     }
 
-    // Sync to Supabase
+    // Serialize Supabase wallet sync per user so rapid bets/wins arrive in exact chronological order
     if (isSupabaseReady()) {
-      supabase
-        .from('users')
-        .update({ wallet_balance: newBalance })
-        .eq('id', userId)
-        .then(({ error }) => {
+      const prevQueue = walletSyncQueues.get(userId) || Promise.resolve();
+      const nextQueue = prevQueue
+        .catch(() => {})
+        .then(async () => {
+          const latestUser = this.getUsers().find(usr => usr.id === userId);
+          const latestBalance = latestUser ? Number(latestUser.walletBalance || 0) : newBalance;
+          const { error } = await supabase
+            .from('users')
+            .update({ wallet_balance: latestBalance })
+            .eq('id', userId);
           if (error) console.error('[Supabase] wallet update error:', error.message);
+        })
+        .finally(() => {
+          if (walletSyncQueues.get(userId) === nextQueue) {
+            walletSyncQueues.delete(userId);
+          }
+          lastLocalWalletWriteAt.set(userId, Date.now());
         });
+      walletSyncQueues.set(userId, nextQueue);
     }
 
     return newBalance;

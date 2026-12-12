@@ -15,12 +15,20 @@ export const AuthProvider = ({ children }) => {
   // Listen to cross-component wallet updates
   useEffect(() => {
     const handleWalletDelta = (e) => {
+      const fresh = storage.getCurrentUser();
+      if (!e?.detail || typeof e.detail.newBalance !== 'number') {
+        if (fresh) setUser(fresh);
+        return;
+      }
       const { newBalance, deltaAmount } = e.detail;
-      setUser(prev => prev ? { ...prev, walletBalance: newBalance } : null);
+      setUser(prev => {
+        if (fresh) return { ...fresh, walletBalance: newBalance };
+        return prev ? { ...prev, walletBalance: newBalance } : null;
+      });
       if (deltaAmount > 0) {
-        setWalletFlash({ amount: `+₹${deltaAmount.toFixed(2)}`, type: 'up' });
+        setWalletFlash({ amount: `+₹${Number(deltaAmount).toFixed(2)}`, type: 'up' });
       } else if (deltaAmount < 0) {
-        setWalletFlash({ amount: `-₹${Math.abs(deltaAmount).toFixed(2)}`, type: 'down' });
+        setWalletFlash({ amount: `-₹${Math.abs(Number(deltaAmount)).toFixed(2)}`, type: 'down' });
       }
       setTimeout(() => setWalletFlash(null), 1800);
     };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { ArrowLeft, Skull, Shield, Sparkles, Trophy, ArrowUp } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
@@ -34,9 +34,13 @@ export default function NeonTowerGame({ onBack }) {
   const [gameOver, setGameOver] = useState(false);
   const [lastWin, setLastWin] = useState(null);
 
+  const roundBetRef = useRef(0);
+  const roundSettledRef = useRef(false);
+
   const config = DIFFICULTY_CONFIG[difficulty];
   const currentMultiplier = currentRow > 0 ? config.multipliers[currentRow - 1] : 1.00;
-  const potentialWinnings = Number((Number(betAmount) * currentMultiplier).toFixed(2));
+  const activeStake = isPlaying && roundBetRef.current > 0 ? roundBetRef.current : Number(betAmount);
+  const potentialWinnings = Number((activeStake * currentMultiplier).toFixed(2));
 
   const handleStartGame = () => {
     const wager = Number(betAmount);
@@ -44,10 +48,13 @@ export default function NeonTowerGame({ onBack }) {
       alert('Insufficient wallet balance!');
       return;
     }
-    if (wager < 10) {
+    if (isNaN(wager) || wager < 10) {
       alert('Minimum bet is ₹10.');
       return;
     }
+
+    roundBetRef.current = wager;
+    roundSettledRef.current = false;
 
     sounds.playClick();
     modifyBalance(-wager, 'Neon Tower Bet');
@@ -105,10 +112,12 @@ export default function NeonTowerGame({ onBack }) {
   };
 
   const handleCashout = (overrideMult = null) => {
-    if (!isPlaying || currentRow === 0) return;
+    if (!isPlaying || (currentRow === 0 && !overrideMult) || roundSettledRef.current) return;
 
+    roundSettledRef.current = true;
     const mult = overrideMult || currentMultiplier;
-    const winAmount = Number((Number(betAmount) * mult).toFixed(2));
+    const stake = roundBetRef.current > 0 ? roundBetRef.current : Number(betAmount);
+    const winAmount = Number((stake * mult).toFixed(2));
 
     sounds.playWin();
     modifyBalance(winAmount, `Neon Tower Win (${mult}x)`);

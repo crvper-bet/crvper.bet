@@ -38,15 +38,23 @@ export default function QuantumDiceGame({ onBack }) {
   }, [rolling, betAmount, target, rollType, user]);
 
   const handleRoll = () => {
+    if (rolling) return;
     const wager = Number(betAmount);
     if (!user || user.walletBalance < wager) {
       alert('Insufficient wallet balance to place this bet!');
       return;
     }
-    if (wager < 10) {
+    if (isNaN(wager) || wager < 10) {
       alert('Minimum bet is ₹10.');
       return;
     }
+
+    const rollSnapshot = {
+      wager,
+      rollType,
+      target,
+      multiplier
+    };
 
     setRolling(true);
     sounds.playClick();
@@ -60,27 +68,27 @@ export default function QuantumDiceGame({ onBack }) {
       count++;
       if (count > 7) {
         clearInterval(interval);
-        finalizeRoll(wager);
+        finalizeRoll(rollSnapshot);
       }
     }, 40);
   };
 
-  const finalizeRoll = (wager) => {
+  const finalizeRoll = ({ wager, rollType: snapRollType, target: snapTarget, multiplier: snapMult }) => {
     const finalNum = Number((Math.random() * 100).toFixed(2));
     setDisplayNumber(finalNum.toFixed(2));
 
-    const won = rollType === 'over' ? finalNum > target : finalNum < target;
+    const won = snapRollType === 'over' ? finalNum > snapTarget : finalNum < snapTarget;
 
     if (won) {
-      const payout = Number((wager * multiplier).toFixed(2));
+      const payout = Number((wager * snapMult).toFixed(2));
       sounds.playWin();
       // Real-time credit
-      modifyBalance(payout, `Quantum Dice Win (${multiplier}x)`);
-      setLastOutcome({ number: finalNum, won: true, payout });
+      modifyBalance(payout, `Quantum Dice Win (${snapMult}x)`);
+      setLastOutcome({ number: finalNum, won: true, payout, rollType: snapRollType, target: snapTarget, multiplier: snapMult });
       setHistory((prev) => [{ num: finalNum, won: true }, ...prev.slice(0, 9)]);
     } else {
       sounds.playLoss();
-      setLastOutcome({ number: finalNum, won: false, payout: 0 });
+      setLastOutcome({ number: finalNum, won: false, payout: 0, rollType: snapRollType, target: snapTarget, multiplier: snapMult });
       setHistory((prev) => [{ num: finalNum, won: false }, ...prev.slice(0, 9)]);
     }
 
@@ -177,12 +185,12 @@ export default function QuantumDiceGame({ onBack }) {
                 {lastOutcome.won ? (
                   <span className="px-3.5 py-1 rounded-full text-xs font-black font-mono bg-emerald-950/90 border border-emerald-400 text-emerald-300 animate-pop-in shadow-lg shadow-emerald-500/30 flex items-center space-x-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>HIT ({lastOutcome.number} {rollType === 'over' ? '>' : '<'} {target.toFixed(2)}) • WON ₹{lastOutcome.payout} ({multiplier}x)!</span>
+                    <span>HIT ({lastOutcome.number.toFixed(2)} {(lastOutcome.rollType || rollType) === 'over' ? '>' : '<'} {(lastOutcome.target ?? target).toFixed(2)}) • WON ₹{Number(lastOutcome.payout).toFixed(2)} ({lastOutcome.multiplier ?? multiplier}x)!</span>
                   </span>
                 ) : (
                   <span className="px-3.5 py-1 rounded-full text-xs font-black font-mono bg-rose-950/90 border border-rose-500 text-rose-300 animate-bomb-shake flex items-center space-x-1.5">
                     <XCircle className="w-3.5 h-3.5 text-rose-400" />
-                    <span>MISSED ({lastOutcome.number} not {rollType === 'over' ? '>' : '<'} {target.toFixed(2)})</span>
+                    <span>MISSED ({lastOutcome.number.toFixed(2)} not {(lastOutcome.rollType || rollType) === 'over' ? '>' : '<'} {(lastOutcome.target ?? target).toFixed(2)})</span>
                   </span>
                 )}
               </div>
@@ -225,7 +233,7 @@ export default function QuantumDiceGame({ onBack }) {
           </div>
           <div>
             <span className="text-[10px] font-bold text-slate-400 uppercase block">Profit on Win</span>
-            <span className="text-base sm:text-lg font-black font-mono text-amber-400">₹{potentialProfit}</span>
+            <span className="text-base sm:text-lg font-black font-mono text-amber-400">₹{potentialProfit.toFixed(2)}</span>
           </div>
         </div>
 

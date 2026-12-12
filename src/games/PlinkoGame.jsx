@@ -29,9 +29,11 @@ export default function PlinkoGame({ onBack }) {
   const [betAmount, setBetAmount] = useState('20');
   const [ballCount, setBallCount] = useState(1);
   const [lastWin, setLastWin] = useState(null);
+  const [activeBallsCount, setActiveBallsCount] = useState(0);
 
   const canvasRef = useRef(null);
   const ballsRef = useRef([]);
+  const pendingDropsRef = useRef(0);
   const animFrameRef = useRef(null);
 
   const currentConfig = RISK_CONFIG[risk];
@@ -150,9 +152,12 @@ export default function PlinkoGame({ onBack }) {
 
         // Check Landing in Bins
         if (b.y >= binY) {
+          const ballMults = b.multipliers || multipliers;
+          const ballBinCount = ballMults.length;
+          const ballBinWidth = (w - 20) / ballBinCount;
           const clampedX = Math.max(10, Math.min(w - 11, b.x));
-          const binIndex = Math.min(numBins - 1, Math.max(0, Math.floor((clampedX - 10) / binWidth)));
-          const landedMultiplier = multipliers[binIndex];
+          const binIndex = Math.min(ballBinCount - 1, Math.max(0, Math.floor((clampedX - 10) / ballBinWidth)));
+          const landedMultiplier = ballMults[binIndex];
           const payoutAmount = Number((b.wager * landedMultiplier).toFixed(2));
 
           // Real-time wallet addition
@@ -166,6 +171,7 @@ export default function PlinkoGame({ onBack }) {
           setLastWin({ amount: payoutAmount, multiplier: landedMultiplier });
 
           currentBalls.splice(i, 1);
+          setActiveBallsCount(currentBalls.length + pendingDropsRef.current);
           continue;
         }
 
@@ -202,19 +208,25 @@ export default function PlinkoGame({ onBack }) {
     sounds.playClick();
     modifyBalance(-totalWager, `Circuit Plinko (${ballCount} Balls)`);
 
+    const spawnMultipliers = [...multipliers];
+    pendingDropsRef.current += ballCount;
+    setActiveBallsCount(ballsRef.current.length + pendingDropsRef.current);
+
     // Spawn balls with exact 97% logic:
     // 97% of balls target middle bins
     // 3% of balls target outer bins (up to max multiplier: 10x, 50x, 100x)
     for (let i = 0; i < ballCount; i++) {
       setTimeout(() => {
+        pendingDropsRef.current = Math.max(0, pendingDropsRef.current - 1);
         const isJackpot = Math.random() < 0.03; // Only 3% chance to hit outer bins!
-        const mid = Math.floor(numBins / 2);
+        const spawnNumBins = spawnMultipliers.length;
+        const mid = Math.floor(spawnNumBins / 2);
         const centerBins = [mid - 1, mid, mid, mid + 1];
         if (mid - 2 >= 0) centerBins.push(mid - 2);
-        if (mid + 2 < numBins) centerBins.push(mid + 2);
+        if (mid + 2 < spawnNumBins) centerBins.push(mid + 2);
 
         const outerBins = [];
-        for (let bIdx = 0; bIdx < numBins; bIdx++) {
+        for (let bIdx = 0; bIdx < spawnNumBins; bIdx++) {
           if (!centerBins.includes(bIdx)) outerBins.push(bIdx);
         }
 
@@ -232,8 +244,10 @@ export default function PlinkoGame({ onBack }) {
           vy: 1.1,
           r: 5.5,
           wager: singleWager,
-          targetBin: chosenBin
+          targetBin: chosenBin,
+          multipliers: spawnMultipliers
         });
+        setActiveBallsCount(ballsRef.current.length + pendingDropsRef.current);
       }, i * 220);
     }
   };
@@ -317,11 +331,12 @@ export default function PlinkoGame({ onBack }) {
               ].map((r) => (
                 <button
                   key={r.id}
+                  disabled={activeBallsCount > 0}
                   onClick={() => {
                     sounds.playClick();
                     setRisk(r.id);
                   }}
-                  className={`py-2 px-1 rounded-xl text-[11px] font-bold transition text-center ${
+                  className={`py-2 px-1 rounded-xl text-[11px] font-bold transition text-center disabled:opacity-50 disabled:cursor-not-allowed ${
                     risk === r.id
                       ? 'bg-emerald-500 text-slate-950 font-black shadow-md'
                       : 'bg-[#131f33] text-slate-400 hover:bg-slate-800'

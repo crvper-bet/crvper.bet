@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, Bomb, Diamond, Sparkles, Volume2, ShieldCheck, RefreshCw, Dices } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
@@ -44,6 +44,10 @@ export default function MinesGame({ onBack }) {
   const [showFairModal, setShowFairModal] = useState(false);
   const [autoCashoutTarget, setAutoCashoutTarget] = useState('');
   const [roundFairMode, setRoundFairMode] = useState(false);
+
+  const roundSettledRef = useRef(false);
+  const roundBetRef = useRef(0);
+  const roundNonDepositorRef = useRef(false);
 
   // Determine if the account has ever hit ₹10,000 in wallet balance
   const checkHasHit10k = () => {
@@ -103,7 +107,8 @@ export default function MinesGame({ onBack }) {
 
   const currentMultiplier = calculateMultiplier(minesCount, revealedCount, useNonDepositorFirstClick);
   const nextMultiplier = calculateMultiplier(minesCount, revealedCount + 1, useNonDepositorFirstClick);
-  const potentialWinnings = Number((Number(betAmount) * currentMultiplier).toFixed(2));
+  const activeStake = isPlaying && roundBetRef.current > 0 ? roundBetRef.current : Number(betAmount);
+  const potentialWinnings = Number((activeStake * currentMultiplier).toFixed(2));
 
   // Auto-cashout trigger
   useEffect(() => {
@@ -123,9 +128,12 @@ export default function MinesGame({ onBack }) {
       return;
     }
 
-    // Lock fair mode for this round if account has reached ₹10,000 before bet deduction
+    // Lock fair mode & stake for this round before bet deduction
     const hit10kBeforeBet = checkHasHit10k();
     setRoundFairMode(hit10kBeforeBet);
+    roundSettledRef.current = false;
+    roundBetRef.current = wager;
+    roundNonDepositorRef.current = !checkUserHasDeposited() && !hit10kBeforeBet;
 
     sounds.playClick();
     // Real-time wallet deduction
@@ -213,30 +221,35 @@ export default function MinesGame({ onBack }) {
       nextGrid[index] = 'diamond';
       setGrid(nextGrid);
 
-      // Check if all diamonds found
+      // Check if all diamonds found — pass nextCount & activeBombs so final multiplier is exact
       if (nextCount === 16 - minesCount) {
-        handleCashout();
+        handleCashout(nextCount, activeBombs, nextGrid);
       }
     }
   };
 
-  const handleCashout = () => {
-    if (!isPlaying || revealedCount === 0) return;
+  const handleCashout = (overrideCount = null, overrideBombs = null, overrideGrid = null) => {
+    const countToUse = typeof overrideCount === 'number' ? overrideCount : revealedCount;
+    if (!isPlaying || countToUse === 0 || roundSettledRef.current) return;
 
-    const winAmount = Number((Number(betAmount) * currentMultiplier).toFixed(2));
+    roundSettledRef.current = true;
+    const exactMultiplier = calculateMultiplier(minesCount, countToUse, roundNonDepositorRef.current);
+    const stake = roundBetRef.current > 0 ? roundBetRef.current : Number(betAmount);
+    const winAmount = Number((stake * exactMultiplier).toFixed(2));
     sounds.playWin();
 
     // Real-time wallet addition
-    modifyBalance(winAmount, `Mines Cashout (${currentMultiplier}x)`);
+    modifyBalance(winAmount, `Mines Cashout (${exactMultiplier}x)`);
 
     setIsPlaying(false);
     setGameOver(true);
-    setLastWin({ amount: winAmount, multiplier: currentMultiplier });
+    setLastWin({ amount: winAmount, multiplier: exactMultiplier });
 
     // Reveal all remaining
+    const bombsToReveal = overrideBombs || bombsLocations;
     const fullRevealed = Array(16).fill(true);
-    const fullGrid = [...grid];
-    bombsLocations.forEach((bIdx) => {
+    const fullGrid = [...(overrideGrid || grid)];
+    bombsToReveal.forEach((bIdx) => {
       fullGrid[bIdx] = 'bomb';
     });
     setRevealed(fullRevealed);

@@ -71,10 +71,11 @@ export default function WinGoGame({ onBack }) {
           }
         });
 
-        if (totalWin > 0) {
+        const totalWinRounded = Number(totalWin.toFixed(2));
+        if (totalWinRounded > 0) {
           sounds.playWin();
-          modifyBalance(totalWin, `Win Go Round Won (${result.num} ${result.color})`);
-          setWinningAnnouncement(`🎉 YOU WON ₹${totalWin}! (Result: ${result.num} ${result.color} ${result.size})`);
+          modifyBalance(totalWinRounded, `Win Go Round Won (${result.num} ${result.color})`);
+          setWinningAnnouncement(`🎉 YOU WON ₹${totalWinRounded.toFixed(2)}! (Result: ${result.num} ${result.color} ${result.size})`);
         } else if (activeBets.length > 0) {
           sounds.playLoss();
           setWinningAnnouncement(`Round Result: ${result.num} ${result.color} ${result.size}`);
@@ -86,7 +87,7 @@ export default function WinGoGame({ onBack }) {
     }, 100);
 
     return () => clearInterval(syncInterval);
-  }, [user]);
+  }, []);
 
   const handleOpenBetSheet = (type, value) => {
     if (isLocked) {
@@ -104,7 +105,8 @@ export default function WinGoGame({ onBack }) {
   const totalBetAmount = wagerBase * selectedMultiplier;
 
   const handleConfirmBet = () => {
-    if (!user || user.walletBalance < totalBetAmount) {
+    const freshUser = storage.getCurrentUser() || user;
+    if (!freshUser || Number(freshUser.walletBalance || 0) < totalBetAmount) {
       alert('Insufficient wallet balance!');
       return;
     }
