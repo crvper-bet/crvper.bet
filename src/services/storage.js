@@ -67,6 +67,30 @@ const INITIAL_PROMOTERS = [
 
 const isSupabaseReady = () => !!supabase;
 
+// Safe JSON parse helper so corrupted/truncated cache never throws an uncaught error
+function safeJsonParse(raw, fallback) {
+  if (!raw) return fallback;
+  try {
+    return typeof raw === 'string' ? JSON.parse(raw) : raw;
+  } catch {
+    return fallback;
+  }
+}
+
+// Retry helper for Supabase cold wake-up from hibernation (e.g., transient 526/fetch error)
+async function withSupabaseRetry(queryFn) {
+  let result = await queryFn();
+  if (result?.error) {
+    const msg = String(result.error.message || '').toLowerCase();
+    const isTransient = result.status >= 500 || msg.includes('fetch') || msg.includes('json') || msg.includes('ssl') || msg.includes('network');
+    if (isTransient) {
+      await new Promise((r) => setTimeout(r, 1200));
+      result = await queryFn();
+    }
+  }
+  return result;
+}
+
 // In-memory fallback map if localStorage is blocked, corrupted or exceeded
 const inMemoryStore = new Map();
 
@@ -236,6 +260,8 @@ function dbUserToApp(row) {
 
   const wageringRemaining = Math.max(0, Number((wageringRequired - wageringWagered).toFixed(2)));
 
+  const hasHit10k = Boolean(cached?.hasHit10k || walletBalance >= 10000);
+
   return {
     id: row.id,
     phone: row.phone,
@@ -250,6 +276,7 @@ function dbUserToApp(row) {
     wageringRemaining,
     qualifyingDeposit: Number(qualifyingDeposit.toFixed(2)),
     hasDeposited,
+    hasHit10k,
     totalDeposited,
     totalWithdrawn: Number(row.total_withdrawn ?? 0),
     referredBy: row.referred_by ?? null,
@@ -594,8 +621,8 @@ export const storage = {
   // ── Users & Wallet ──────────────────────────────────────────────────────────
 
   getUsers() {
-    const data = localStorage.getItem(STORAGE_KEYS.USERS);
-    return data ? JSON.parse(data) : [];
+    const parsed = safeJsonParse(safeStorageGet(STORAGE_KEYS.USERS), []);
+    return Array.isArray(parsed) ? parsed : [];
   },
 
   saveUsers(users) {
@@ -705,14 +732,20 @@ export const storage = {
       throw new Error('This phone number is already registered. Please log in.');
     }
 
-    // Check Supabase too
+    // Check Supabase too (with cold-wake retry)
     if (isSupabaseReady()) {
-      const { data: existing } = await supabase
-        .from('users')
-        .select('id')
-        .eq('phone', cleanPhone)
-        .maybeSingle();
-      if (existing) throw new Error('This phone number is already registered. Please log in.');
+      try {
+        const { data: existing } = await withSupabaseRetry(() =>
+          supabase
+            .from('users')
+            .select('id')
+            .eq('phone', cleanPhone)
+            .maybeSingle()
+        );
+        if (existing) throw new Error('This phone number is already registered. Please log in.');
+      } catch (err) {
+        if (err?.message?.includes('already registered')) throw err;
+      }
     }
 
     // Check promoter code
@@ -758,9 +791,11 @@ export const storage = {
       createdAt: new Date().toISOString()
     };
 
-    // Save to Supabase
+    // Save to Supabase (with cold-wake retry)
     if (isSupabaseReady()) {
-      const { error } = await supabase.from('users').insert(appUserToDb(newUser));
+      const { error } = await withSupabaseRetry(() =>
+        supabase.from('users').insert(appUserToDb(newUser))
+      );
       if (error) console.error('[Supabase] registerUser error:', error.message);
     }
 
@@ -782,28 +817,34 @@ export const storage = {
   },
 
   async loginUser(phone, password) {
-    // Try Supabase first
+    // Try Supabase first (with cold-wake retry if Supabase is resuming from hibernation)
     if (isSupabaseReady()) {
-      const { data, error } = await supabase
-        .from('users')
-        .select('*')
-        .eq('phone', phone)
-        .eq('password', password)
-        .maybeSingle();
+      try {
+        const { data, error } = await withSupabaseRetry(() =>
+          supabase
+            .from('users')
+            .select('*')
+            .eq('phone', phone)
+            .eq('password', password)
+            .maybeSingle()
+        );
 
-      if (!error && data) {
-        const user = dbUserToApp(data);
-        // Sync to local cache safely without throwing on quota errors
-        try {
-          const users = this.getUsers();
-          const idx = users.findIndex(u => u.id === user.id);
-          if (idx !== -1) users[idx] = user; else users.push(user);
-          this.saveUsers(users);
-        } catch {}
-        try {
-          this.setCurrentUser(user);
-        } catch {}
-        return user;
+        if (!error && data) {
+          const user = dbUserToApp(data);
+          // Sync to local cache safely without throwing on quota errors
+          try {
+            const users = this.getUsers();
+            const idx = users.findIndex(u => u.id === user.id);
+            if (idx !== -1) users[idx] = user; else users.push(user);
+            this.saveUsers(users);
+          } catch {}
+          try {
+            this.setCurrentUser(user);
+          } catch {}
+          return user;
+        }
+      } catch (e) {
+        console.warn('[Supabase] loginUser retry notice:', e?.message);
       }
     }
 
@@ -936,6 +977,9 @@ export const storage = {
     u.winningsBalance = Number(Math.max(0, winBal).toFixed(2));
     const newBalance = Number((u.depositBalance + u.bonusBalance + u.winningsBalance).toFixed(2));
     u.walletBalance = newBalance;
+    if (newBalance >= 10000) {
+      u.hasHit10k = true;
+    }
 
     this.saveUsers(users);
 
@@ -948,7 +992,8 @@ export const storage = {
         winningsBalance: u.winningsBalance,
         wageringRequired: u.wageringRequired,
         wageringWagered: u.wageringWagered,
-        wageringRemaining: u.wageringRemaining
+        wageringRemaining: u.wageringRemaining,
+        hasHit10k: Boolean(u.hasHit10k)
       });
       localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(currentUser));
       window.dispatchEvent(new CustomEvent('crvper_wallet_delta', {
@@ -1174,8 +1219,8 @@ export const storage = {
   // ── Transactions ────────────────────────────────────────────────────────────
 
   getTransactions(userId = null) {
-    const data = localStorage.getItem(STORAGE_KEYS.TRANSACTIONS);
-    const all = data ? JSON.parse(data) : [];
+    const raw = safeJsonParse(safeStorageGet(STORAGE_KEYS.TRANSACTIONS), []);
+    const all = Array.isArray(raw) ? raw : [];
     const normalized = all.map(t => ({
       ...t,
       status: (t.status === 'COMPLETED' || t.status === 'APPROVED' || t.status === 'CONFIRMED')
@@ -1273,8 +1318,8 @@ export const storage = {
   // ── Deposits ────────────────────────────────────────────────────────────────
 
   getDeposits() {
-    const data = localStorage.getItem(STORAGE_KEYS.DEPOSITS);
-    return data ? JSON.parse(data) : [];
+    const parsed = safeJsonParse(safeStorageGet(STORAGE_KEYS.DEPOSITS), []);
+    return Array.isArray(parsed) ? parsed : [];
   },
 
   async getDepositsAsync() {
@@ -1447,6 +1492,9 @@ export const storage = {
       if (totalDep >= minQualifying || dep.amount >= minQualifying) {
         u.hasDeposited = true;
       }
+      if (u.walletBalance >= 10000) {
+        u.hasHit10k = true;
+      }
       this.saveUsers(users);
 
       // Supabase user update
@@ -1470,7 +1518,8 @@ export const storage = {
           wageringRequired: u.wageringRequired,
           wageringWagered: u.wageringWagered,
           wageringRemaining: u.wageringRemaining,
-          hasDeposited: u.hasDeposited
+          hasDeposited: u.hasDeposited,
+          hasHit10k: Boolean(u.hasHit10k)
         });
         localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(currentUser));
         window.dispatchEvent(new Event('crvper_user_updated'));
@@ -1580,8 +1629,8 @@ export const storage = {
   // ── Withdrawals ─────────────────────────────────────────────────────────────
 
   getWithdrawals() {
-    const data = localStorage.getItem(STORAGE_KEYS.WITHDRAWALS);
-    return data ? JSON.parse(data) : [];
+    const parsed = safeJsonParse(safeStorageGet(STORAGE_KEYS.WITHDRAWALS), []);
+    return Array.isArray(parsed) ? parsed : [];
   },
 
   async getWithdrawalsAsync() {
@@ -1830,12 +1879,13 @@ export const storage = {
   // ── Promoters ───────────────────────────────────────────────────────────────
 
   getPromoters() {
-    const data = localStorage.getItem(STORAGE_KEYS.PROMOTERS);
+    const data = safeStorageGet(STORAGE_KEYS.PROMOTERS);
     if (!data) {
-      localStorage.setItem(STORAGE_KEYS.PROMOTERS, JSON.stringify(INITIAL_PROMOTERS));
+      safeStorageSet(STORAGE_KEYS.PROMOTERS, INITIAL_PROMOTERS);
       return INITIAL_PROMOTERS;
     }
-    return JSON.parse(data);
+    const parsed = safeJsonParse(data, INITIAL_PROMOTERS);
+    return Array.isArray(parsed) ? parsed : INITIAL_PROMOTERS;
   },
 
   async getPromotersAsync() {
@@ -1858,8 +1908,7 @@ export const storage = {
   },
 
   getCurrentPromoter() {
-    const data = localStorage.getItem(STORAGE_KEYS.CURRENT_PROMOTER);
-    return data ? JSON.parse(data) : null;
+    return safeJsonParse(safeStorageGet(STORAGE_KEYS.CURRENT_PROMOTER), null);
   },
 
   setCurrentPromoter(promoter) {
@@ -1946,8 +1995,8 @@ export const storage = {
   // ── Support Chats ───────────────────────────────────────────────────────────
 
   getSupportChats() {
-    const data = localStorage.getItem(STORAGE_KEYS.SUPPORT_CHATS);
-    return data ? JSON.parse(data) : [];
+    const parsed = safeJsonParse(safeStorageGet(STORAGE_KEYS.SUPPORT_CHATS), []);
+    return Array.isArray(parsed) ? parsed : [];
   },
 
   getUserChat(userId) {

@@ -4,9 +4,11 @@ import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
 import { storage } from '../services/storage';
 
+const FAIR_MODE_BALANCE_THRESHOLD = 10000;
+
 // Dynamic multiplier formula for 16-tile grid based on remaining unrevealed diamonds vs bombs
 function calculateMultiplier(minesCount, diamondsRevealed, isNonDepositorFirstClick = false) {
-  // 1.10x reward applies only on first click when 3 mines are selected
+  // 1.10x reward applies only on first click when 3 mines are selected and fair mode is not yet unlocked
   if (minesCount === 3 && isNonDepositorFirstClick && diamondsRevealed === 1) {
     return 1.10;
   }
@@ -15,6 +17,15 @@ function calculateMultiplier(minesCount, diamondsRevealed, isNonDepositorFirstCl
     multiplier *= (16 - i) / (16 - minesCount - i);
   }
   return Number(Math.max(1.02, multiplier).toFixed(2));
+}
+
+function fisherYatesShuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
 }
 
 export default function MinesGame({ onBack }) {
@@ -32,6 +43,33 @@ export default function MinesGame({ onBack }) {
   const [provablyFairHash, setProvablyFairHash] = useState('');
   const [showFairModal, setShowFairModal] = useState(false);
   const [autoCashoutTarget, setAutoCashoutTarget] = useState('');
+  const [roundFairMode, setRoundFairMode] = useState(false);
+
+  // Determine if the account has ever hit ₹10,000 in wallet balance
+  const checkHasHit10k = () => {
+    if (!user) return false;
+    if (user.hasHit10k === true || Number(user.walletBalance || 0) >= FAIR_MODE_BALANCE_THRESHOLD) return true;
+    try {
+      if (localStorage.getItem(`crvper_hit_10k_${user.id}`) === 'true') return true;
+      const freshUser = storage.getCurrentUser?.();
+      if (freshUser && (freshUser.hasHit10k === true || Number(freshUser.walletBalance || 0) >= FAIR_MODE_BALANCE_THRESHOLD)) {
+        return true;
+      }
+    } catch {}
+    return false;
+  };
+
+  // Persist ₹10,000 milestone as soon as wallet reaches ₹10,000
+  useEffect(() => {
+    if (user && Number(user.walletBalance || 0) >= FAIR_MODE_BALANCE_THRESHOLD) {
+      try {
+        localStorage.setItem(`crvper_hit_10k_${user.id}`, 'true');
+      } catch {}
+      if (!user.hasHit10k) {
+        storage.updateUser?.(user.id, { hasHit10k: true });
+      }
+    }
+  }, [user?.id, user?.walletBalance]);
 
   // Determine if the user has ever deposited based on database/storage records
   const checkUserHasDeposited = () => {
@@ -60,10 +98,11 @@ export default function MinesGame({ onBack }) {
   };
 
   const isUserDeposited = checkUserHasDeposited();
-  const isNonDepositorFirstTile = !isUserDeposited && revealedCount === 1;
+  const isFairModeActive = roundFairMode || checkHasHit10k();
+  const useNonDepositorFirstClick = !isUserDeposited && !isFairModeActive;
 
-  const currentMultiplier = calculateMultiplier(minesCount, revealedCount, !isUserDeposited);
-  const nextMultiplier = calculateMultiplier(minesCount, revealedCount + 1, !isUserDeposited);
+  const currentMultiplier = calculateMultiplier(minesCount, revealedCount, useNonDepositorFirstClick);
+  const nextMultiplier = calculateMultiplier(minesCount, revealedCount + 1, useNonDepositorFirstClick);
   const potentialWinnings = Number((Number(betAmount) * currentMultiplier).toFixed(2));
 
   // Auto-cashout trigger
@@ -84,13 +123,17 @@ export default function MinesGame({ onBack }) {
       return;
     }
 
+    // Lock fair mode for this round if account has reached ₹10,000 before bet deduction
+    const hit10kBeforeBet = checkHasHit10k();
+    setRoundFairMode(hit10kBeforeBet);
+
     sounds.playClick();
     // Real-time wallet deduction
     modifyBalance(-wager, 'Mines Bet');
 
-    // Generate random bomb positions
+    // Generate uniform random bomb positions (Fisher-Yates)
     const indices = Array.from({ length: 16 }, (_, i) => i);
-    const shuffled = indices.sort(() => Math.random() - 0.5);
+    const shuffled = fisherYatesShuffle(indices);
     const bombs = shuffled.slice(0, minesCount);
 
     setBombsLocations(bombs);
@@ -108,12 +151,14 @@ export default function MinesGame({ onBack }) {
 
     let activeBombs = [...bombsLocations];
 
-    // Check user deposit status for First Click logic (ONLY active when user chooses 3 mines option)
-    const hasDepositedUser = checkUserHasDeposited();
+    // Once account hits ₹10,000 in wallet balance, all Mines rounds are 100% fair and random
+    const isAccountFairAndRandom = roundFairMode || checkHasHit10k();
 
-    if (revealedCount === 0 && minesCount === 3) {
+    if (!isAccountFairAndRandom && revealedCount === 0 && minesCount === 3) {
+      // Check user deposit status for First Click logic (ONLY while account has not hit ₹10,000)
+      const hasDepositedUser = checkUserHasDeposited();
       if (!hasDepositedUser) {
-        // Non-Depositor (never deposited, playing with bonus) on 3 mines:
+        // Non-Depositor (never deposited, playing with bonus) on 3 mines before ₹10,000:
         // ALWAYS guarantee a diamond on the first click by shifting any bomb away
         if (activeBombs.includes(index)) {
           const candidateSlots = [];
@@ -129,9 +174,9 @@ export default function MinesGame({ onBack }) {
           }
         }
       } else {
-        // Deposited User on 3 mines:
-        // Reward dissolves: the user gets a bomb on the first click probabilistically (~55-60% chance)
-        // but NOT always (40-45% chance remains fair/random so they can still win)
+        // Deposited User on 3 mines before ₹10,000:
+        // Reward dissolves: the user gets a bomb on the first click probabilistically (~55% chance)
+        // but NOT always (~45% chance remains fair/random so they can still win)
         const hitBombFirstClick = Math.random() < 0.55;
         if (hitBombFirstClick && !activeBombs.includes(index)) {
           // Move a bomb to this clicked tile

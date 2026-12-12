@@ -34,13 +34,15 @@ export async function syncClockWithServer() {
       });
       if (res.ok) {
         const data = await res.json();
-        const t1 = Date.now();
-        const rtt = Math.max(0, t1 - t0);
-        const serverTime = data.serverTime;
-        offset = (serverTime + Math.round(rtt / 2)) - t1;
+        if (typeof data?.serverTime === 'number' && Number.isFinite(data.serverTime)) {
+          const t1 = Date.now();
+          const rtt = Math.max(0, t1 - t0);
+          const serverTime = data.serverTime;
+          offset = (serverTime + Math.round(rtt / 2)) - t1;
+        }
       }
     } catch {
-      // Endpoint unavailable (e.g. static CDN deploy)
+      // Endpoint unavailable (e.g. static CDN deploy without serverless functions)
     }
 
     // Method 2: HTTP HEAD request to origin reading the standard HTTP 'Date' header
@@ -54,26 +56,11 @@ export async function syncClockWithServer() {
         const dateStr = res.headers.get('date');
         if (dateStr) {
           const serverTime = new Date(dateStr).getTime();
-          const t1 = Date.now();
-          const rtt = Math.max(0, t1 - t0);
-          offset = (serverTime + Math.round(rtt / 2)) - t1;
-        }
-      } catch {}
-    }
-
-    // Method 3: Fallback to reliable public atomic UTC time API
-    if (offset === null) {
-      try {
-        const t0 = Date.now();
-        const res = await fetch('https://worldtimeapi.org/api/timezone/Etc/UTC', {
-          cache: 'no-store'
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const serverTime = data.unixtime * 1000;
-          const t1 = Date.now();
-          const rtt = Math.max(0, t1 - t0);
-          offset = (serverTime + Math.round(rtt / 2)) - t1;
+          if (Number.isFinite(serverTime)) {
+            const t1 = Date.now();
+            const rtt = Math.max(0, t1 - t0);
+            offset = (serverTime + Math.round(rtt / 2)) - t1;
+          }
         }
       } catch {}
     }
@@ -109,8 +96,8 @@ export function getServerTimeOffset() {
   return serverTimeOffset;
 }
 
-// Auto-activate synchronization in browser environment
-if (typeof window !== 'undefined') {
+// Auto-activate synchronization in real browser environment only (avoid hanging Node test runners)
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   syncClockWithServer();
   // Quick re-sample after 1.5s to filter any initial network jitter
   setTimeout(syncClockWithServer, 1500);
@@ -119,13 +106,11 @@ if (typeof window !== 'undefined') {
 
   // Instant re-sync when user returns to tab or wakes up phone screen
   window.addEventListener('focus', () => syncClockWithServer());
-  if (typeof document !== 'undefined') {
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        syncClockWithServer();
-      }
-    });
-  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      syncClockWithServer();
+    }
+  });
 }
 
 // Seeded pseudorandom generator (Mulberry32) — 100% deterministic
