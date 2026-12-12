@@ -285,6 +285,7 @@ async function pushSupabaseConfig(partial) {
     let currentQr = '';
     let currentModes = {};
     let currentData = {};
+    let extraEnvelope = {};
 
     try {
       const parsed = JSON.parse(existing?.qr_image_url || '{}');
@@ -292,6 +293,8 @@ async function pushSupabaseConfig(partial) {
         currentQr = parsed.qr || '';
         currentModes = parsed.soundModes || {};
         currentData = parsed.soundData || {};
+        const { qr: _q, soundModes: _m, soundData: _d, ...rest } = parsed;
+        extraEnvelope = rest;
       } else {
         currentQr = existing?.qr_image_url || '';
       }
@@ -300,6 +303,7 @@ async function pushSupabaseConfig(partial) {
     }
 
     const mergedEnvelope = JSON.stringify({
+      ...extraEnvelope,
       qr: partial.qr !== undefined ? partial.qr : currentQr,
       soundModes: { ...currentModes, ...(partial.soundModes || {}) },
       soundData: { ...currentData, ...(partial.soundData || {}) }

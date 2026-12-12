@@ -14,7 +14,8 @@ const STORAGE_KEYS = {
   WITHDRAWALS: 'crvper_withdrawals_v1',
   ADMIN_SETTINGS: 'crvper_admin_settings_v1',
   SUPPORT_CHATS: 'crvper_support_chats_v1',
-  TRANSACTIONS: 'crvper_transactions_v1'
+  TRANSACTIONS: 'crvper_transactions_v1',
+  PROMOTER_PAYOUTS: 'crvper_promoter_payouts_v1'
 };
 
 // Default QR Code SVG as data URL (Clean modern UPI QR template)
@@ -447,7 +448,7 @@ export const storage = {
 
   // Helper: parse qr_image_url which may be a plain data URI or our JSON envelope
   _parseQrEnvelope(raw) {
-    if (!raw) return { qrImageUrl: DEFAULT_UPI_QR, soundModes: {}, soundData: {}, promotions: {}, auditLogs: [] };
+    if (!raw) return { qrImageUrl: DEFAULT_UPI_QR, soundModes: {}, soundData: {}, promotions: {}, auditLogs: [], promoterPayouts: [] };
     try {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object' && parsed.qr !== undefined) {
@@ -456,22 +457,24 @@ export const storage = {
           soundModes: parsed.soundModes || {},
           soundData: parsed.soundData || {},
           promotions: parsed.promotions || {},
-          auditLogs: parsed.auditLogs || []
+          auditLogs: parsed.auditLogs || [],
+          promoterPayouts: Array.isArray(parsed.promoterPayouts) ? parsed.promoterPayouts : []
         };
       }
     } catch {}
     // Plain string (legacy — just the QR data URI)
-    return { qrImageUrl: raw, soundModes: {}, soundData: {}, promotions: {}, auditLogs: [] };
+    return { qrImageUrl: raw, soundModes: {}, soundData: {}, promotions: {}, auditLogs: [], promoterPayouts: [] };
   },
 
   // Build JSON envelope for storing in qr_image_url
-  _buildQrEnvelope(qrImageUrl, soundModes, soundData, promotions = {}, auditLogs = []) {
+  _buildQrEnvelope(qrImageUrl, soundModes, soundData, promotions = {}, auditLogs = [], promoterPayouts = []) {
     return JSON.stringify({
       qr: qrImageUrl || DEFAULT_UPI_QR,
       soundModes: soundModes || {},
       soundData: soundData || {},
       promotions: promotions || {},
-      auditLogs: auditLogs || []
+      auditLogs: auditLogs || [],
+      promoterPayouts: Array.isArray(promoterPayouts) ? promoterPayouts : []
     });
   },
 
@@ -498,8 +501,12 @@ export const storage = {
           aviatorWingoLimitMultiplier: Number(envelope.promotions?.aviatorWingoLimitMultiplier ?? DEFAULT_ADMIN_SETTINGS.aviatorWingoLimitMultiplier),
           eligibleGames: envelope.promotions?.eligibleGames || DEFAULT_ADMIN_SETTINGS.eligibleGames,
           auditLogs: envelope.auditLogs || [],
+          promoterPayouts: envelope.promoterPayouts || [],
           soundModes: envelope.soundModes,
         };
+        if (Array.isArray(envelope.promoterPayouts)) {
+          safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, envelope.promoterPayouts);
+        }
         safeStorageSet(STORAGE_KEYS.ADMIN_SETTINGS, settings);
 
         // Dispatch events for changed sounds without storing multi-MB audio in localStorage
@@ -574,6 +581,7 @@ export const storage = {
         eligibleGames: updated.eligibleGames || DEFAULT_ADMIN_SETTINGS.eligibleGames
       };
       let auditLogs = updated.auditLogs || [];
+      let promoterPayouts = updated.promoterPayouts || this.getPromoterPayouts();
 
       try {
         const parsed = JSON.parse(existing?.qr_image_url || '{}');
@@ -583,10 +591,13 @@ export const storage = {
           soundData = parsed.soundData || {};
           promotions = { ...(parsed.promotions || {}), ...promotions };
           auditLogs = updated.auditLogs || parsed.auditLogs || [];
+          promoterPayouts = newSettings.promoterPayouts !== undefined
+            ? newSettings.promoterPayouts
+            : (Array.isArray(parsed.promoterPayouts) ? parsed.promoterPayouts : promoterPayouts);
         }
       } catch {}
 
-      const envelope = this._buildQrEnvelope(currentQr, soundModes, soundData, promotions, auditLogs);
+      const envelope = this._buildQrEnvelope(currentQr, soundModes, soundData, promotions, auditLogs, promoterPayouts);
 
       await supabase.from('admin_settings').upsert({
         id: 1,
@@ -762,12 +773,25 @@ export const storage = {
       }
     }
 
-    // Check promoter code
+    // Check promoter code (sync from Supabase first so referral works on any device)
     let validPromoCode = null;
     if (inviteCode && inviteCode.trim()) {
       const codeClean = inviteCode.trim().toUpperCase();
-      const promoters = this.getPromoters();
-      const matchedPromo = promoters.find(p => p.code.toUpperCase() === codeClean);
+      const promoters = await this.getPromotersAsync();
+      let matchedPromo = promoters.find(p => String(p.code || '').toUpperCase() === codeClean);
+      if (!matchedPromo && isSupabaseReady()) {
+        try {
+          const { data: dbPromo } = await supabase
+            .from('promoters')
+            .select('*')
+            .ilike('code', codeClean)
+            .maybeSingle();
+          if (dbPromo) {
+            matchedPromo = dbPromoterToApp(dbPromo);
+            promoters.push(matchedPromo);
+          }
+        } catch {}
+      }
       if (matchedPromo) {
         validPromoCode = matchedPromo.code;
         matchedPromo.totalInvited = (matchedPromo.totalInvited || 0) + 1;
@@ -778,6 +802,13 @@ export const storage = {
             .update({ total_invited: matchedPromo.totalInvited })
             .eq('id', matchedPromo.id);
         }
+        const currentPromo = this.getCurrentPromoter();
+        if (currentPromo && currentPromo.id === matchedPromo.id) {
+          currentPromo.totalInvited = matchedPromo.totalInvited;
+          safeStorageSet(STORAGE_KEYS.CURRENT_PROMOTER, currentPromo);
+        }
+        window.dispatchEvent(new Event('crvper_promoter_updated'));
+        broadcastRealtime('promoter_updated', { promoterId: matchedPromo.id, totalInvited: matchedPromo.totalInvited });
       }
     }
 
@@ -1560,11 +1591,11 @@ export const storage = {
     const promoCode = dep.promoterCode || (users[uIdx] && users[uIdx].referredBy);
     if (promoCode) {
       const promoters = await this.getPromotersAsync();
-      const pIdx = promoters.findIndex(p => p.code.toUpperCase() === promoCode.toUpperCase());
+      const pIdx = promoters.findIndex(p => String(p.code || '').toUpperCase() === String(promoCode).toUpperCase());
       if (pIdx !== -1) {
-        const commission = Number((dep.amount * 0.20).toFixed(2));
-        promoters[pIdx].commissionBalance = (promoters[pIdx].commissionBalance || 0) + commission;
-        promoters[pIdx].totalDepositsFromInvited = (promoters[pIdx].totalDepositsFromInvited || 0) + dep.amount;
+        const commission = Number((Number(dep.amount) * 0.20).toFixed(2));
+        promoters[pIdx].commissionBalance = Number(((Number(promoters[pIdx].commissionBalance) || 0) + commission).toFixed(2));
+        promoters[pIdx].totalDepositsFromInvited = Number(((Number(promoters[pIdx].totalDepositsFromInvited) || 0) + Number(dep.amount)).toFixed(2));
         this.savePromoters(promoters);
 
         if (isSupabaseReady()) {
@@ -1578,9 +1609,14 @@ export const storage = {
         if (currentPromo && currentPromo.id === promoters[pIdx].id) {
           currentPromo.commissionBalance = promoters[pIdx].commissionBalance;
           currentPromo.totalDepositsFromInvited = promoters[pIdx].totalDepositsFromInvited;
-          localStorage.setItem(STORAGE_KEYS.CURRENT_PROMOTER, JSON.stringify(currentPromo));
-          window.dispatchEvent(new Event('crvper_promoter_updated'));
+          safeStorageSet(STORAGE_KEYS.CURRENT_PROMOTER, currentPromo);
         }
+        window.dispatchEvent(new Event('crvper_promoter_updated'));
+        broadcastRealtime('promoter_updated', {
+          promoterId: promoters[pIdx].id,
+          commissionAdded: commission,
+          depositId: dep.id
+        });
       }
     }
 
@@ -1934,7 +1970,7 @@ export const storage = {
   },
 
   savePromoters(promoters) {
-    localStorage.setItem(STORAGE_KEYS.PROMOTERS, JSON.stringify(promoters));
+    safeStorageSet(STORAGE_KEYS.PROMOTERS, promoters);
   },
 
   getCurrentPromoter() {
@@ -1943,21 +1979,43 @@ export const storage = {
 
   setCurrentPromoter(promoter) {
     if (promoter) {
-      localStorage.setItem(STORAGE_KEYS.CURRENT_PROMOTER, JSON.stringify(promoter));
+      safeStorageSet(STORAGE_KEYS.CURRENT_PROMOTER, promoter);
       const promoters = this.getPromoters();
       const idx = promoters.findIndex(p => p.id === promoter.id);
       if (idx !== -1) promoters[idx] = promoter;
       else promoters.push(promoter);
       this.savePromoters(promoters);
     } else {
-      localStorage.removeItem(STORAGE_KEYS.CURRENT_PROMOTER);
+      try { localStorage.removeItem(STORAGE_KEYS.CURRENT_PROMOTER); } catch {}
+      inMemoryStore.delete(STORAGE_KEYS.CURRENT_PROMOTER);
     }
     window.dispatchEvent(new Event('crvper_promoter_updated'));
   },
 
+  async refreshCurrentPromoterFromSupabase() {
+    const current = this.getCurrentPromoter();
+    if (!current || !isSupabaseReady()) return current;
+    try {
+      const { data, error } = await supabase
+        .from('promoters')
+        .select('*')
+        .eq('id', current.id)
+        .maybeSingle();
+      if (!error && data) {
+        const fresh = dbPromoterToApp(data);
+        this.setCurrentPromoter(fresh);
+        return fresh;
+      }
+    } catch (e) {
+      console.warn('[Storage] refreshCurrentPromoterFromSupabase error:', e?.message);
+    }
+    return current;
+  },
+
   async registerPromoter({ phone, socialUsername, password }) {
-    const promoters = this.getPromoters();
-    if (promoters.find(p => p.phone === phone)) {
+    const cleanPhone = String(phone || '').replace(/\D/g, '').trim();
+    const promoters = await this.getPromotersAsync();
+    if (promoters.find(p => String(p.phone || '').replace(/\D/g, '').trim() === cleanPhone)) {
       throw new Error('A promoter with this phone number already exists!');
     }
 
@@ -1966,7 +2024,7 @@ export const storage = {
 
     const newPromoter = {
       id: 'prm_' + Date.now(),
-      phone,
+      phone: cleanPhone || phone,
       socialUsername,
       password,
       code: uniqueCode,
@@ -1977,34 +2035,40 @@ export const storage = {
     };
 
     if (isSupabaseReady()) {
-      const { error } = await supabase.from('promoters').insert({
-        id: newPromoter.id,
-        phone: newPromoter.phone,
-        social_username: newPromoter.socialUsername,
-        password: newPromoter.password,
-        code: newPromoter.code,
-        total_invited: 0,
-        total_deposits_from_invited: 0,
-        commission_balance: 0,
-        created_at: newPromoter.createdAt
-      });
+      const { error } = await withSupabaseRetry(() =>
+        supabase.from('promoters').insert({
+          id: newPromoter.id,
+          phone: newPromoter.phone,
+          social_username: newPromoter.socialUsername,
+          password: newPromoter.password,
+          code: newPromoter.code,
+          total_invited: 0,
+          total_deposits_from_invited: 0,
+          commission_balance: 0,
+          created_at: newPromoter.createdAt
+        })
+      );
       if (error) console.error('[Supabase] registerPromoter error:', error.message);
     }
 
     promoters.push(newPromoter);
     this.savePromoters(promoters);
     this.setCurrentPromoter(newPromoter);
+    broadcastRealtime('promoter_updated', { promoterId: newPromoter.id });
     return newPromoter;
   },
 
   async loginPromoter(phone, password) {
+    const cleanPhone = String(phone || '').replace(/\D/g, '').trim() || phone;
     if (isSupabaseReady()) {
-      const { data, error } = await supabase
-        .from('promoters')
-        .select('*')
-        .eq('phone', phone)
-        .eq('password', password)
-        .maybeSingle();
+      const { data, error } = await withSupabaseRetry(() =>
+        supabase
+          .from('promoters')
+          .select('*')
+          .eq('phone', cleanPhone)
+          .eq('password', password)
+          .maybeSingle()
+      );
       if (!error && data) {
         const p = dbPromoterToApp(data);
         const promoters = this.getPromoters();
@@ -2016,10 +2080,154 @@ export const storage = {
       }
     }
     const promoters = this.getPromoters();
-    const p = promoters.find(item => item.phone === phone && item.password === password);
+    const p = promoters.find(item => (String(item.phone).replace(/\D/g, '').trim() === cleanPhone || item.phone === phone) && item.password === password);
     if (!p) throw new Error('Invalid promoter credentials');
     this.setCurrentPromoter(p);
     return p;
+  },
+
+  // ── Promoter Commission Payouts ────────────────────────────────────────────
+
+  getPromoterPayouts(promoterId = null) {
+    const parsed = safeJsonParse(safeStorageGet(STORAGE_KEYS.PROMOTER_PAYOUTS), []);
+    const list = Array.isArray(parsed) ? parsed : [];
+    if (promoterId) return list.filter(p => p.promoterId === promoterId);
+    return list;
+  },
+
+  async getPromoterPayoutsAsync(promoterId = null) {
+    await this.getAdminSettingsAsync();
+    return this.getPromoterPayouts(promoterId);
+  },
+
+  async createPromoterPayoutRequest({ promoterId, amount, upiId }) {
+    if (!promoterId) throw new Error('Promoter session expired. Please sign in again.');
+    const cleanUpi = String(upiId || '').trim();
+    if (!cleanUpi) throw new Error('Please enter your UPI ID or Bank account details.');
+
+    const promoters = await this.getPromotersAsync();
+    const pIdx = promoters.findIndex(p => p.id === promoterId);
+    if (pIdx === -1) throw new Error('Promoter account not found.');
+
+    const prom = promoters[pIdx];
+    const available = Number((Number(prom.commissionBalance) || 0).toFixed(2));
+    const reqAmount = Number(Number(amount).toFixed(2));
+
+    if (!Number.isFinite(reqAmount) || reqAmount < 100) {
+      throw new Error('Minimum promoter commission withdrawal is ₹100.');
+    }
+    if (reqAmount > available) {
+      throw new Error(`Requested amount (₹${reqAmount.toFixed(2)}) exceeds available commission wallet (₹${available.toFixed(2)}).`);
+    }
+
+    // Deduct commission balance immediately
+    const nextBalance = Number((available - reqAmount).toFixed(2));
+    prom.commissionBalance = nextBalance;
+    this.savePromoters(promoters);
+
+    if (isSupabaseReady()) {
+      const { error } = await supabase
+        .from('promoters')
+        .update({ commission_balance: nextBalance })
+        .eq('id', prom.id);
+      if (error) console.error('[Supabase] promoter payout deduction error:', error.message);
+    }
+
+    const currentPromo = this.getCurrentPromoter();
+    if (currentPromo && currentPromo.id === prom.id) {
+      currentPromo.commissionBalance = nextBalance;
+      safeStorageSet(STORAGE_KEYS.CURRENT_PROMOTER, currentPromo);
+    }
+
+    const newPayout = {
+      id: 'ppay_' + Date.now() + Math.random().toString(36).substring(2, 5),
+      promoterId: prom.id,
+      promoterPhone: prom.phone,
+      promoterHandle: prom.socialUsername,
+      promoterCode: prom.code,
+      amount: reqAmount,
+      upiId: cleanUpi,
+      status: 'PENDING',
+      createdAt: new Date().toISOString()
+    };
+
+    const existingPayouts = await this.getPromoterPayoutsAsync();
+    const updatedPayouts = [newPayout, ...existingPayouts].slice(0, 100);
+    safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, updatedPayouts);
+    await this.updateAdminSettings({ promoterPayouts: updatedPayouts });
+
+    window.dispatchEvent(new Event('crvper_promoter_updated'));
+    broadcastRealtime('promoter_updated', { promoterId: prom.id, payoutId: newPayout.id, status: 'PENDING' });
+    return newPayout;
+  },
+
+  async approvePromoterPayout(payoutId) {
+    const payouts = await this.getPromoterPayoutsAsync();
+    const idx = payouts.findIndex(p => p.id === payoutId);
+    if (idx === -1 || payouts[idx].status !== 'PENDING') return null;
+
+    payouts[idx] = {
+      ...payouts[idx],
+      status: 'COMPLETED',
+      completedAt: new Date().toISOString()
+    };
+    safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, payouts);
+    await this.updateAdminSettings({ promoterPayouts: payouts });
+
+    window.dispatchEvent(new Event('crvper_promoter_updated'));
+    broadcastRealtime('promoter_updated', {
+      promoterId: payouts[idx].promoterId,
+      payoutId,
+      status: 'COMPLETED'
+    });
+    return payouts[idx];
+  },
+
+  async rejectPromoterPayout(payoutId, reason = 'Invalid UPI / Payout details') {
+    const payouts = await this.getPromoterPayoutsAsync();
+    const idx = payouts.findIndex(p => p.id === payoutId);
+    if (idx === -1 || payouts[idx].status !== 'PENDING') return null;
+
+    const payout = payouts[idx];
+    payouts[idx] = {
+      ...payout,
+      status: 'REJECTED',
+      rejectionReason: reason,
+      rejectedAt: new Date().toISOString()
+    };
+    safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, payouts);
+    await this.updateAdminSettings({ promoterPayouts: payouts });
+
+    // Refund amount back to promoter commission wallet
+    const promoters = await this.getPromotersAsync();
+    const pIdx = promoters.findIndex(p => p.id === payout.promoterId);
+    if (pIdx !== -1) {
+      const refundedBalance = Number(((Number(promoters[pIdx].commissionBalance) || 0) + Number(payout.amount)).toFixed(2));
+      promoters[pIdx].commissionBalance = refundedBalance;
+      this.savePromoters(promoters);
+
+      if (isSupabaseReady()) {
+        await supabase
+          .from('promoters')
+          .update({ commission_balance: refundedBalance })
+          .eq('id', promoters[pIdx].id);
+      }
+
+      const currentPromo = this.getCurrentPromoter();
+      if (currentPromo && currentPromo.id === promoters[pIdx].id) {
+        currentPromo.commissionBalance = refundedBalance;
+        safeStorageSet(STORAGE_KEYS.CURRENT_PROMOTER, currentPromo);
+      }
+    }
+
+    window.dispatchEvent(new Event('crvper_promoter_updated'));
+    broadcastRealtime('promoter_updated', {
+      promoterId: payout.promoterId,
+      payoutId,
+      status: 'REJECTED',
+      reason
+    });
+    return payouts[idx];
   },
 
   // ── Support Chats ───────────────────────────────────────────────────────────

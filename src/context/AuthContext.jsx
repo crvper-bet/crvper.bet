@@ -83,14 +83,14 @@ export const AuthProvider = ({ children }) => {
     setAdminLoggedIn(false);
   };
 
-  const loginPromoter = (phone, password) => {
-    const p = storage.loginPromoter(phone, password);
+  const loginPromoter = async (phone, password) => {
+    const p = await storage.loginPromoter(phone, password);
     setPromoter(p);
     return p;
   };
 
-  const registerPromoter = (phone, socialUsername, password) => {
-    const p = storage.registerPromoter({ phone, socialUsername, password });
+  const registerPromoter = async (phone, socialUsername, password) => {
+    const p = await storage.registerPromoter({ phone, socialUsername, password });
     setPromoter(p);
     return p;
   };

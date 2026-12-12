@@ -366,4 +366,78 @@ describe('CRVPER Platform Specifications Test Suite', () => {
     assert.strictEqual(settings.auditLogs[0].setting, 'Registration Bonus');
   });
 
+  test('7. Promoter Tracking, 20% Commission & Payout Withdrawals', async () => {
+    const initialPayouts = await storage.getPromoterPayoutsAsync();
+    try {
+      const promoPhone = randomPhone();
+      const promo = await storage.registerPromoter({
+        phone: promoPhone,
+        socialUsername: '@test_creator',
+        password: 'promoPass123'
+      });
+      assert.ok(promo.id);
+      assert.ok(promo.code);
+      assert.strictEqual(promo.totalInvited, 0);
+      assert.strictEqual(promo.commissionBalance, 0);
+
+      // Register referred player using promoter code
+      const player = await storage.registerUser({
+        phone: randomPhone(),
+        password: 'playerPass123',
+        inviteCode: promo.code
+      });
+      assert.strictEqual(player.referredBy, promo.code);
+
+      const promoAfterInvite = storage.getCurrentPromoter();
+      assert.strictEqual(promoAfterInvite.totalInvited, 1, 'Promoter totalInvited must increment');
+
+      // Player deposits ₹1000 and admin approves -> Promoter earns 20% = ₹200
+      const dep = await storage.createDepositRequest({
+        userId: player.id,
+        userPhone: player.phone,
+        amount: 1000,
+        utr: '554433221100',
+        promoterCode: promo.code
+      });
+      await storage.approveDeposit(dep.id);
+
+      const promoAfterDep = storage.getCurrentPromoter();
+      assert.strictEqual(promoAfterDep.totalDepositsFromInvited, 1000);
+      assert.strictEqual(promoAfterDep.commissionBalance, 200);
+
+      // Rejecting withdrawal below ₹100
+      await assert.rejects(
+        () => storage.createPromoterPayoutRequest({ promoterId: promo.id, amount: 50, upiId: 'creator@upi' }),
+        /Minimum promoter commission withdrawal/
+      );
+
+      // Valid payout request ₹150 -> commissionBalance drops to ₹50
+      const p1 = await storage.createPromoterPayoutRequest({
+        promoterId: promo.id,
+        amount: 150,
+        upiId: 'creator@upi'
+      });
+      assert.strictEqual(p1.status, 'PENDING');
+      assert.strictEqual(storage.getCurrentPromoter().commissionBalance, 50);
+
+      // Admin rejects payout -> ₹150 refunded back to ₹200
+      const p1Rej = await storage.rejectPromoterPayout(p1.id, 'Invalid UPI');
+      assert.strictEqual(p1Rej.status, 'REJECTED');
+      assert.strictEqual(storage.getCurrentPromoter().commissionBalance, 200);
+
+      // Request ₹120 and admin approves -> COMPLETED, balance stays ₹80
+      const p2 = await storage.createPromoterPayoutRequest({
+        promoterId: promo.id,
+        amount: 120,
+        upiId: 'creator@okaxis'
+      });
+      const p2App = await storage.approvePromoterPayout(p2.id);
+      assert.strictEqual(p2App.status, 'COMPLETED');
+      assert.strictEqual(storage.getCurrentPromoter().commissionBalance, 80);
+    } finally {
+      // Restore initial promoter payouts list in shared admin_settings
+      await storage.updateAdminSettings({ promoterPayouts: initialPayouts });
+    }
+  });
+
 });

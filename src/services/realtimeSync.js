@@ -99,6 +99,17 @@ class RealtimeSyncService {
         window.dispatchEvent(new CustomEvent('crvper_support_updated', { detail: payload }));
       });
 
+      this.channel.on('broadcast', { event: 'promoter_updated' }, async (event) => {
+        try {
+          await Promise.allSettled([
+            storage.refreshCurrentPromoterFromSupabase?.(),
+            storage.getPromotersAsync(),
+            storage.getAdminSettingsAsync()
+          ]);
+        } catch {}
+        window.dispatchEvent(new CustomEvent('crvper_promoter_updated', { detail: event.payload }));
+      });
+
       // ── Postgres Changes (Safety Net for direct DB updates) ──
       this.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'admin_settings' }, async () => {
         try {

@@ -1,11 +1,31 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Users, Share2, Copy, Check, DollarSign, ArrowUpRight, TrendingUp, 
-  ShieldCheck, ArrowLeft, LogOut, Sparkles, CheckCircle2 
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+  Users, Share2, Copy, Check, DollarSign, ArrowUpRight, TrendingUp,
+  ArrowLeft, LogOut, Sparkles, Clock, CheckCircle2, XCircle, RefreshCw, ArrowDownLeft
 } from 'lucide-react';
 import { storage } from '../services/storage';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
+
+function maskPhone(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length < 6) return phone || 'Player';
+  return `+91 ${digits.slice(0, 2)}****${digits.slice(-4)}`;
+}
+
+function formatDateTime(iso) {
+  if (!iso) return '—';
+  try {
+    return new Date(iso).toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  } catch {
+    return '—';
+  }
+}
 
 export default function PromoterPage({ onExit }) {
   const { promoter, loginPromoter, registerPromoter, logoutPromoter } = useAuth();
@@ -15,28 +35,220 @@ export default function PromoterPage({ onExit }) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
-  const [payoutRequested, setPayoutRequested] = useState(false);
-  const [payoutUpi, setPayoutUpi] = useState('');
 
+  // Payout form states
+  const [payoutAmount, setPayoutAmount] = useState('');
+  const [payoutUpi, setPayoutUpi] = useState('');
+  const [payoutError, setPayoutError] = useState('');
+  const [payoutSuccess, setPayoutSuccess] = useState('');
+  const [submittingPayout, setSubmittingPayout] = useState(false);
+
+  // Real-time synced dashboard state
   const [livePromoter, setLivePromoter] = useState(promoter);
+  const [allUsers, setAllUsers] = useState(() => storage.getUsers());
+  const [allDeposits, setAllDeposits] = useState(() => storage.getDeposits());
+  const [payouts, setPayouts] = useState(() =>
+    promoter?.id ? storage.getPromoterPayouts(promoter.id) : []
+  );
+  const [activeTab, setActiveTab] = useState('players'); // 'players' | 'deposits' | 'payouts'
+  const [syncing, setSyncing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
+
+  const syncDashboardData = useCallback(async (showSpinner = false) => {
+    const current = storage.getCurrentPromoter();
+    if (!current) {
+      setLivePromoter(null);
+      return;
+    }
+    if (showSpinner) setSyncing(true);
+    try {
+      const [freshPromoRes, usersRes, depsRes, payoutsRes] = await Promise.allSettled([
+        storage.refreshCurrentPromoterFromSupabase(),
+        storage.getUsersAsync(),
+        storage.getDepositsAsync(),
+        storage.getPromoterPayoutsAsync(current.id)
+      ]);
+
+      const latestPromo =
+        freshPromoRes.status === 'fulfilled' && freshPromoRes.value
+          ? freshPromoRes.value
+          : storage.getCurrentPromoter();
+      setLivePromoter(latestPromo);
+
+      if (usersRes.status === 'fulfilled' && Array.isArray(usersRes.value)) {
+        setAllUsers(usersRes.value);
+      } else {
+        setAllUsers(storage.getUsers());
+      }
+
+      if (depsRes.status === 'fulfilled' && Array.isArray(depsRes.value)) {
+        setAllDeposits(depsRes.value);
+      } else {
+        setAllDeposits(storage.getDeposits());
+      }
+
+      if (payoutsRes.status === 'fulfilled' && Array.isArray(payoutsRes.value)) {
+        setPayouts(payoutsRes.value);
+      } else {
+        setPayouts(storage.getPromoterPayouts(current.id));
+      }
+
+      setLastSyncedAt(new Date());
+    } catch (e) {
+      console.warn('[PromoterPage] sync error:', e?.message);
+    } finally {
+      if (showSpinner) setSyncing(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const update = () => {
-      setLivePromoter(storage.getCurrentPromoter());
-    };
-    update();
-    window.addEventListener('crvper_promoter_updated', update);
-    return () => window.removeEventListener('crvper_promoter_updated', update);
-  }, [promoter]);
+    const curr = storage.getCurrentPromoter();
+    setLivePromoter(curr);
+    if (!curr) return;
 
-  const handleAuth = (e) => {
+    syncDashboardData(false);
+
+    // 5-second live polling for deposits, invites, commissions, and payout approvals
+    const poll = setInterval(() => {
+      syncDashboardData(false);
+    }, 5000);
+
+    const handleQuickLocalRefresh = () => {
+      const latest = storage.getCurrentPromoter();
+      setLivePromoter(latest);
+      setAllUsers(storage.getUsers());
+      setAllDeposits(storage.getDeposits());
+      if (latest?.id) setPayouts(storage.getPromoterPayouts(latest.id));
+      syncDashboardData(false);
+    };
+
+    window.addEventListener('crvper_promoter_updated', handleQuickLocalRefresh);
+    window.addEventListener('crvper_user_updated', handleQuickLocalRefresh);
+    window.addEventListener('crvper_deposits_changed', handleQuickLocalRefresh);
+    window.addEventListener('crvper_deposits_updated', handleQuickLocalRefresh);
+    window.addEventListener('crvper_settings_updated', handleQuickLocalRefresh);
+    window.addEventListener('focus', handleQuickLocalRefresh);
+
+    return () => {
+      clearInterval(poll);
+      window.removeEventListener('crvper_promoter_updated', handleQuickLocalRefresh);
+      window.removeEventListener('crvper_user_updated', handleQuickLocalRefresh);
+      window.removeEventListener('crvper_deposits_changed', handleQuickLocalRefresh);
+      window.removeEventListener('crvper_deposits_updated', handleQuickLocalRefresh);
+      window.removeEventListener('crvper_settings_updated', handleQuickLocalRefresh);
+      window.removeEventListener('focus', handleQuickLocalRefresh);
+    };
+  }, [promoter?.id, syncDashboardData]);
+
+  // Real-time reconciled referral analytics
+  const analytics = useMemo(() => {
+    if (!livePromoter?.code) {
+      return {
+        referredUsers: [],
+        referredDeposits: [],
+        totalInvited: 0,
+        depositVolume: 0,
+        pendingDepositVolume: 0,
+        totalCommissionEarned: 0,
+        availableCommission: 0,
+        pendingPayoutTotal: 0,
+        completedPayoutTotal: 0
+      };
+    }
+
+    const codeUpper = String(livePromoter.code).toUpperCase();
+
+    const referredUsersRaw = allUsers.filter(
+      (u) => String(u.referredBy || '').trim().toUpperCase() === codeUpper
+    );
+    const referredUserIds = new Set(referredUsersRaw.map((u) => u.id));
+
+    const referredDeposits = allDeposits
+      .filter(
+        (d) =>
+          String(d.promoterCode || '').trim().toUpperCase() === codeUpper ||
+          referredUserIds.has(d.userId)
+      )
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+    // Enrich each referred player with real deposit & commission totals from actual ledger
+    const referredUsers = referredUsersRaw
+      .map((u) => {
+        const userDeps = referredDeposits.filter((d) => d.userId === u.id);
+        const approvedSum = userDeps
+          .filter((d) => d.status === 'APPROVED')
+          .reduce((sum, d) => sum + Number(d.amount || 0), 0);
+        const pendingSum = userDeps
+          .filter((d) => d.status === 'PENDING')
+          .reduce((sum, d) => sum + Number(d.amount || 0), 0);
+        const effectiveDeposited = Math.max(approvedSum, Number(u.totalDeposited || 0));
+        return {
+          ...u,
+          approvedDepositTotal: Number(effectiveDeposited.toFixed(2)),
+          pendingDepositTotal: Number(pendingSum.toFixed(2)),
+          commissionGenerated: Number((effectiveDeposited * 0.20).toFixed(2)),
+          depositCount: userDeps.filter((d) => d.status === 'APPROVED').length
+        };
+      })
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+    const approvedDepositVolume = Number(
+      referredDeposits
+        .filter((d) => d.status === 'APPROVED')
+        .reduce((sum, d) => sum + Number(d.amount || 0), 0)
+        .toFixed(2)
+    );
+    const pendingDepositVolume = Number(
+      referredDeposits
+        .filter((d) => d.status === 'PENDING')
+        .reduce((sum, d) => sum + Number(d.amount || 0), 0)
+        .toFixed(2)
+    );
+
+    const totalInvited = Math.max(referredUsers.length, Number(livePromoter.totalInvited || 0));
+    const depositVolume = Math.max(
+      approvedDepositVolume,
+      Number(livePromoter.totalDepositsFromInvited || 0)
+    );
+    const totalCommissionEarned = Number((depositVolume * 0.20).toFixed(2));
+    const availableCommission = Number((Number(livePromoter.commissionBalance) || 0).toFixed(2));
+
+    const pendingPayoutTotal = Number(
+      payouts
+        .filter((p) => p.status === 'PENDING')
+        .reduce((s, p) => s + Number(p.amount || 0), 0)
+        .toFixed(2)
+    );
+    const completedPayoutTotal = Number(
+      payouts
+        .filter((p) => p.status === 'COMPLETED')
+        .reduce((s, p) => s + Number(p.amount || 0), 0)
+        .toFixed(2)
+    );
+
+    return {
+      referredUsers,
+      referredDeposits,
+      totalInvited,
+      depositVolume,
+      pendingDepositVolume,
+      totalCommissionEarned,
+      availableCommission,
+      pendingPayoutTotal,
+      completedPayoutTotal
+    };
+  }, [livePromoter, allUsers, allDeposits, payouts]);
+
+  const handleAuth = async (e) => {
     e.preventDefault();
     setError('');
     sounds.playClick();
 
-    if (!phone || phone.length < 10) {
+    const cleanPhone = phone.replace(/\D/g, '').trim();
+    if (!cleanPhone || cleanPhone.length < 10) {
       setError('Please enter a valid 10-digit mobile number.');
       return;
     }
@@ -55,54 +267,94 @@ export default function PromoterPage({ onExit }) {
         setError('Passwords do not match.');
         return;
       }
-      try {
-        registerPromoter(phone, socialUsername.trim(), password);
-        sounds.playWin();
-      } catch (err) {
-        setError(err.message || 'Registration failed');
+    }
+
+    setAuthLoading(true);
+    try {
+      if (isRegister) {
+        await registerPromoter(cleanPhone, socialUsername.trim(), password);
+      } else {
+        await loginPromoter(cleanPhone, password);
       }
-    } else {
-      try {
-        loginPromoter(phone, password);
-        sounds.playWin();
-      } catch (err) {
-        setError(err.message || 'Login failed');
-      }
+      sounds.playWin();
+      await syncDashboardData(false);
+    } catch (err) {
+      setError(err.message || (isRegister ? 'Registration failed' : 'Invalid promoter credentials'));
+    } finally {
+      setAuthLoading(false);
     }
   };
 
-  const inviteLink = livePromoter 
-    ? `${window.location.origin}/?ref=${livePromoter.code}` 
+  const inviteLink = livePromoter
+    ? `${window.location.origin}/?ref=${livePromoter.code}`
     : '';
 
+  const copyTextSafe = (text) => {
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+    }
+  };
+
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(inviteLink);
+    copyTextSafe(inviteLink);
     setCopiedLink(true);
     sounds.playClick();
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
   const handleCopyCode = () => {
-    navigator.clipboard.writeText(livePromoter.code);
+    copyTextSafe(livePromoter.code);
     setCopiedCode(true);
     sounds.playClick();
     setTimeout(() => setCopiedCode(false), 2000);
   };
 
-  const handleRequestPayout = (e) => {
+  const handleRequestPayout = async (e) => {
     e.preventDefault();
-    if (!livePromoter || livePromoter.commissionBalance < 100) {
-      alert('Minimum promoter commission withdrawal is ₹100.');
+    setPayoutError('');
+    setPayoutSuccess('');
+    sounds.playClick();
+
+    if (!livePromoter) return;
+
+    const reqAmt = Number(payoutAmount || analytics.availableCommission);
+    if (!Number.isFinite(reqAmt) || reqAmt < 100) {
+      setPayoutError('Minimum promoter commission withdrawal is ₹100.');
+      return;
+    }
+    if (reqAmt > analytics.availableCommission) {
+      setPayoutError(`Amount exceeds available commission wallet (₹${analytics.availableCommission.toFixed(2)}).`);
       return;
     }
     if (!payoutUpi.trim()) {
-      alert('Please enter your UPI ID or Bank details for payout.');
+      setPayoutError('Please enter your UPI ID or Bank details for payout.');
       return;
     }
 
-    // Submit request
-    alert(`Commission payout request of ₹${livePromoter.commissionBalance} sent to CRVPER Finance team!`);
-    setPayoutRequested(true);
+    setSubmittingPayout(true);
+    try {
+      const req = await storage.createPromoterPayoutRequest({
+        promoterId: livePromoter.id,
+        amount: reqAmt,
+        upiId: payoutUpi.trim()
+      });
+      sounds.playWithdraw();
+      setPayoutAmount('');
+      setPayoutSuccess(`Commission withdrawal request of ₹${req.amount.toFixed(2)} submitted to CRVPER Finance!`);
+      setActiveTab('payouts');
+      await syncDashboardData(false);
+    } catch (err) {
+      setPayoutError(err.message || 'Failed to submit commission withdrawal request.');
+    } finally {
+      setSubmittingPayout(false);
+    }
   };
 
   if (!livePromoter) {
@@ -219,9 +471,14 @@ export default function PromoterPage({ onExit }) {
 
             <button
               type="submit"
-              className="w-full mt-2 py-3 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white font-black rounded-xl text-sm transition transform active:scale-95 shadow-lg shadow-purple-500/25"
+              disabled={authLoading}
+              className="w-full mt-2 py-3 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white font-black rounded-xl text-sm transition transform active:scale-95 shadow-lg shadow-purple-500/25 disabled:opacity-50"
             >
-              {isRegister ? 'Join & Generate Invite Link' : 'Log In to Promoter Dashboard'}
+              {authLoading
+                ? 'Connecting...'
+                : isRegister
+                ? 'Join & Generate Invite Link'
+                : 'Log In to Promoter Dashboard'}
             </button>
           </form>
 
@@ -255,81 +512,374 @@ export default function PromoterPage({ onExit }) {
                   20% Commission
                 </span>
               </h1>
-              <p className="text-[11px] text-slate-400">@{livePromoter.socialUsername} ({livePromoter.phone})</p>
+              <p className="text-[11px] text-slate-400">
+                {livePromoter.socialUsername} ({livePromoter.phone})
+                {lastSyncedAt && (
+                  <span className="ml-2 text-emerald-400/80 font-mono">
+                    • Live {lastSyncedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                  </span>
+                )}
+              </p>
             </div>
           </div>
 
-          <button
-            onClick={logoutPromoter}
-            className="p-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-400 border border-rose-800 transition"
-            title="Log out"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+          <div className="flex items-center space-x-2">
+            <button
+              onClick={() => syncDashboardData(true)}
+              className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition"
+              title="Refresh live data"
+            >
+              <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin text-purple-400' : ''}`} />
+            </button>
+            <button
+              onClick={logoutPromoter}
+              className="p-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-400 border border-rose-800 transition"
+              title="Log out"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* 20% Commission Wallet Card */}
         <div className="bg-gradient-to-r from-purple-950/80 via-indigo-950/80 to-[#0f1826] border border-purple-500/40 rounded-3xl p-5 sm:p-6 shadow-2xl relative overflow-hidden">
           <div className="absolute right-[-20px] top-[-20px] w-40 h-40 bg-purple-500/10 rounded-full blur-2xl pointer-events-none" />
-          
+
           <div className="flex items-center justify-between">
             <div>
               <span className="text-xs font-bold text-purple-300 uppercase tracking-wider block">
                 Available Commission Wallet
               </span>
               <div className="text-3xl sm:text-4xl font-black font-mono text-white mt-1">
-                ₹{Number(livePromoter.commissionBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                ₹{analytics.availableCommission.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
               <p className="text-[11px] text-purple-200/80 mt-1">
-                20% automatic cut on every single deposit by your referred players.
+                20% automatic cut on every approved deposit by your referred players.
               </p>
+              <div className="flex flex-wrap gap-3 mt-2 text-[11px] font-mono">
+                <span className="text-emerald-300">
+                  Total Earned: ₹{analytics.totalCommissionEarned.toFixed(2)}
+                </span>
+                {analytics.pendingPayoutTotal > 0 && (
+                  <span className="text-amber-300">
+                    Pending Payout: ₹{analytics.pendingPayoutTotal.toFixed(2)}
+                  </span>
+                )}
+                {analytics.completedPayoutTotal > 0 && (
+                  <span className="text-slate-300">
+                    Withdrawn: ₹{analytics.completedPayoutTotal.toFixed(2)}
+                  </span>
+                )}
+              </div>
             </div>
 
-            <div className="w-14 h-14 rounded-2xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-400">
+            <div className="w-14 h-14 rounded-2xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-400 shrink-0">
               <DollarSign className="w-8 h-8" />
             </div>
           </div>
 
           {/* Withdraw Commission form */}
-          <div className="mt-5 pt-4 border-t border-purple-500/20 flex flex-col sm:flex-row items-center gap-2">
-            <input
-              type="text"
-              value={payoutUpi}
-              onChange={(e) => setPayoutUpi(e.target.value)}
-              placeholder="Your UPI ID or Bank Account for Payout"
-              className="flex-1 w-full bg-[#0b0f19]/80 border border-purple-500/40 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-400"
-            />
-            <button
-              onClick={handleRequestPayout}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-black font-black text-xs transition transform active:scale-95 shadow-md flex items-center justify-center space-x-1.5"
-            >
-              <span>Request Payout</span>
-              <ArrowUpRight className="w-4 h-4" />
-            </button>
-          </div>
+          <form onSubmit={handleRequestPayout} className="mt-5 pt-4 border-t border-purple-500/20 space-y-2.5">
+            {payoutError && (
+              <div className="p-2.5 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-300 text-xs font-bold">
+                {payoutError}
+              </div>
+            )}
+            {payoutSuccess && (
+              <div className="p-2.5 rounded-xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center space-x-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>{payoutSuccess}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <div className="sm:col-span-4 relative flex items-center bg-[#0b0f19]/80 border border-purple-500/40 rounded-xl px-3 py-2">
+                <span className="text-xs font-mono font-bold text-purple-400 mr-1.5">₹</span>
+                <input
+                  type="number"
+                  min="100"
+                  step="0.01"
+                  value={payoutAmount}
+                  onChange={(e) => setPayoutAmount(e.target.value)}
+                  placeholder="Amount (Min ₹100)"
+                  className="w-full bg-transparent text-xs text-white font-mono placeholder-slate-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setPayoutAmount(String(analytics.availableCommission))}
+                  className="ml-1 px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-bold hover:bg-purple-500/30"
+                >
+                  MAX
+                </button>
+              </div>
+
+              <input
+                type="text"
+                value={payoutUpi}
+                onChange={(e) => setPayoutUpi(e.target.value)}
+                placeholder="Your UPI ID or Bank Account for Payout"
+                className="sm:col-span-5 w-full bg-[#0b0f19]/80 border border-purple-500/40 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-400"
+              />
+
+              <button
+                type="submit"
+                disabled={submittingPayout || analytics.availableCommission < 100}
+                className="sm:col-span-3 w-full px-4 py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-black font-black text-xs transition transform active:scale-95 shadow-md flex items-center justify-center space-x-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span>{submittingPayout ? 'Sending...' : 'Withdraw'}</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
+            </div>
+          </form>
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <div className="bg-[#0f1826] border border-slate-800 rounded-2xl p-4">
             <div className="flex items-center space-x-2 text-slate-400 mb-1">
               <Users className="w-4 h-4 text-emerald-400" />
-              <span className="text-xs font-bold">Total Players Invited</span>
+              <span className="text-xs font-bold">Total Invited</span>
             </div>
             <span className="text-2xl font-black font-mono text-white">
-              {livePromoter.totalInvited || 0}
+              {analytics.totalInvited}
+            </span>
+            <span className="block text-[10px] text-slate-500 mt-0.5">
+              {analytics.referredUsers.filter((u) => u.approvedDepositTotal > 0).length} active depositors
             </span>
           </div>
 
           <div className="bg-[#0f1826] border border-slate-800 rounded-2xl p-4">
             <div className="flex items-center space-x-2 text-slate-400 mb-1">
               <TrendingUp className="w-4 h-4 text-emerald-400" />
-              <span className="text-xs font-bold">Referred Deposits Volume</span>
+              <span className="text-xs font-bold">Approved Deposits</span>
             </div>
             <span className="text-2xl font-black font-mono text-emerald-400">
-              ₹{(livePromoter.totalDepositsFromInvited || 0).toLocaleString()}
+              ₹{analytics.depositVolume.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+            {analytics.pendingDepositVolume > 0 && (
+              <span className="block text-[10px] text-amber-400 font-mono mt-0.5">
+                +₹{analytics.pendingDepositVolume.toFixed(2)} pending
+              </span>
+            )}
+          </div>
+
+          <div className="col-span-2 sm:col-span-1 bg-[#0f1826] border border-slate-800 rounded-2xl p-4">
+            <div className="flex items-center space-x-2 text-slate-400 mb-1">
+              <DollarSign className="w-4 h-4 text-purple-400" />
+              <span className="text-xs font-bold">20% Earned Total</span>
+            </div>
+            <span className="text-2xl font-black font-mono text-purple-300">
+              ₹{analytics.totalCommissionEarned.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+            <span className="block text-[10px] text-slate-500 mt-0.5">
+              Lifetime commission
             </span>
           </div>
+        </div>
+
+        {/* Live Movements Tabs: Invited Players / Deposits / Commission Payouts */}
+        <div className="bg-[#0f1826] border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-4">
+          <div className="grid grid-cols-3 gap-1.5 bg-[#131f33] p-1 rounded-2xl border border-slate-800">
+            <button
+              type="button"
+              onClick={() => setActiveTab('players')}
+              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black transition ${
+                activeTab === 'players'
+                  ? 'bg-purple-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Players ({analytics.referredUsers.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('deposits')}
+              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black transition ${
+                activeTab === 'deposits'
+                  ? 'bg-emerald-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Deposits ({analytics.referredDeposits.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('payouts')}
+              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black transition ${
+                activeTab === 'payouts'
+                  ? 'bg-indigo-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Withdrawals ({payouts.length})
+            </button>
+          </div>
+
+          {/* Tab 1: Invited Players Movements */}
+          {activeTab === 'players' && (
+            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+              {analytics.referredUsers.length === 0 ? (
+                <p className="text-xs text-slate-500 text-center py-8">
+                  No referred players yet. Share your link or code below to start earning 20% commission!
+                </p>
+              ) : (
+                analytics.referredUsers.map((u) => (
+                  <div
+                    key={u.id}
+                    className="flex items-center justify-between p-3 bg-[#131f33] border border-slate-800/80 rounded-2xl text-xs"
+                  >
+                    <div>
+                      <div className="flex items-center space-x-2">
+                        <span className="font-mono font-bold text-white">{maskPhone(u.phone)}</span>
+                        <span
+                          className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                            u.approvedDepositTotal > 0
+                              ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/40'
+                              : 'bg-slate-800 text-slate-300 border border-slate-700'
+                          }`}
+                        >
+                          {u.approvedDepositTotal > 0 ? 'Depositor ✓' : 'Joined'}
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-slate-400 block mt-0.5">
+                        Joined: {formatDateTime(u.createdAt)} • Wallet: ₹{Number(u.walletBalance || 0).toFixed(2)}
+                      </span>
+                    </div>
+
+                    <div className="text-right font-mono">
+                      <span className="text-xs font-black text-emerald-400 block">
+                        Dep: ₹{u.approvedDepositTotal.toFixed(2)}
+                      </span>
+                      <span className="text-[10px] font-bold text-purple-300 block">
+                        +₹{u.commissionGenerated.toFixed(2)} (20%)
+                      </span>
+                      {u.pendingDepositTotal > 0 && (
+                        <span className="text-[9px] text-amber-400 block">
+                          Pending: ₹{u.pendingDepositTotal.toFixed(2)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* Tab 2: Referred Players Deposits Feed */}
+          {activeTab === 'deposits' && (
+            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+              {analytics.referredDeposits.length === 0 ? (
+                <p className="text-xs text-slate-500 text-center py-8">
+                  No deposits recorded from your invited players yet.
+                </p>
+              ) : (
+                analytics.referredDeposits.map((d) => {
+                  const comm = Number((Number(d.amount || 0) * 0.20).toFixed(2));
+                  return (
+                    <div
+                      key={d.id}
+                      className="flex items-center justify-between p-3 bg-[#131f33] border border-slate-800/80 rounded-2xl text-xs"
+                    >
+                      <div className="flex items-center space-x-2.5">
+                        <div
+                          className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                            d.status === 'APPROVED'
+                              ? 'bg-emerald-500/15 text-emerald-400'
+                              : d.status === 'REJECTED'
+                              ? 'bg-rose-500/15 text-rose-400'
+                              : 'bg-amber-500/15 text-amber-400'
+                          }`}
+                        >
+                          <ArrowDownLeft className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <span className="font-mono font-bold text-white block">
+                            {maskPhone(d.userPhone)} • ₹{Number(d.amount || 0).toFixed(2)}
+                          </span>
+                          <span className="text-[10px] text-slate-400 block">
+                            {formatDateTime(d.createdAt)} • UTR: {d.utr || 'N/A'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        <span
+                          className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full inline-block ${
+                            d.status === 'APPROVED'
+                              ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/40'
+                              : d.status === 'REJECTED'
+                              ? 'bg-rose-950 text-rose-400 border border-rose-500/40'
+                              : 'bg-amber-950 text-amber-400 border border-amber-500/40'
+                          }`}
+                        >
+                          {d.status}
+                        </span>
+                        <span
+                          className={`block text-[10px] font-mono font-bold mt-1 ${
+                            d.status === 'APPROVED'
+                              ? 'text-purple-300'
+                              : d.status === 'REJECTED'
+                              ? 'text-slate-500 line-through'
+                              : 'text-amber-300'
+                          }`}
+                        >
+                          {d.status === 'APPROVED'
+                            ? `+₹${comm.toFixed(2)} Credited`
+                            : d.status === 'PENDING'
+                            ? `Pending +₹${comm.toFixed(2)}`
+                            : `₹${comm.toFixed(2)} Void`}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          {/* Tab 3: Commission Withdrawals History */}
+          {activeTab === 'payouts' && (
+            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+              {payouts.length === 0 ? (
+                <p className="text-xs text-slate-500 text-center py-8">
+                  No commission withdrawal requests yet. Minimum payout is ₹100.
+                </p>
+              ) : (
+                payouts.map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between p-3 bg-[#131f33] border border-slate-800/80 rounded-2xl text-xs"
+                  >
+                    <div>
+                      <span className="font-mono font-black text-white block">
+                        ₹{Number(p.amount || 0).toFixed(2)}
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-mono block">
+                        To: {p.upiId} • {formatDateTime(p.createdAt)}
+                      </span>
+                      {p.status === 'REJECTED' && p.rejectionReason && (
+                        <span className="text-[10px] text-rose-400 block mt-0.5">
+                          Refunded ({p.rejectionReason})
+                        </span>
+                      )}
+                    </div>
+
+                    <span
+                      className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-full ${
+                        p.status === 'COMPLETED'
+                          ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/40'
+                          : p.status === 'REJECTED'
+                          ? 'bg-rose-950 text-rose-400 border border-rose-500/40'
+                          : 'bg-amber-950 text-amber-400 border border-amber-500/40'
+                      }`}
+                    >
+                      {p.status}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
         </div>
 
         {/* Unique Invite Link & Promo Code Share */}

@@ -33,6 +33,9 @@ export default function AdminPage({ onExit }) {
   const [promoters, setPromoters] = useState(() => {
     try { return storage.getPromoters() || []; } catch { return []; }
   });
+  const [promoterPayouts, setPromoterPayouts] = useState(() => {
+    try { return storage.getPromoterPayouts() || []; } catch { return []; }
+  });
   const [adminSettings, setAdminSettings] = useState(() => {
     try { return storage.getAdminSettings(); } catch { return null; }
   });
@@ -150,6 +153,7 @@ export default function AdminPage({ onExit }) {
       if (proms && Array.isArray(proms)) setPromoters(proms);
       if (settings) {
         setAdminSettings(settings);
+        setPromoterPayouts(Array.isArray(settings?.promoterPayouts) ? settings.promoterPayouts : storage.getPromoterPayouts());
         setSoundModes(settings?.soundModes || {});
         setNewUpiId(settings?.upiId || '');
         setNewPayeeName(settings?.payeeName || '');
@@ -1704,34 +1708,123 @@ export default function AdminPage({ onExit }) {
                       <th className="p-3">Invite Code</th>
                       <th className="p-3">Users Invited</th>
                       <th className="p-3">Deposit Volume</th>
-                      <th className="p-3">20% Earned</th>
+                      <th className="p-3">Commission Wallet</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800">
-                    {filteredPromoters.map((p) => (
-                      <tr key={p.id} className="hover:bg-[#131b2e]/50">
-                        <td className="p-3">
-                          <span className="font-bold text-white block">@{p.socialUsername}</span>
-                          <span className="text-[10px] text-slate-400 font-mono">{p.phone}</span>
-                        </td>
-                        <td className="p-3 font-mono font-black text-cyan-400">
-                          {p.code}
-                        </td>
-                        <td className="p-3 font-bold text-white">
-                          {p.totalInvited || 0}
-                        </td>
-                        <td className="p-3 font-mono text-slate-300">
-                          ₹{(p.totalDepositsFromInvited || 0).toLocaleString('en-IN')}
-                        </td>
-                        <td className="p-3 font-mono font-black text-purple-400 text-sm">
-                          ₹{(p.commissionBalance || 0).toLocaleString('en-IN')}
-                        </td>
-                      </tr>
-                    ))}
+                    {filteredPromoters.map((p) => {
+                      const codeUpper = String(p.code || '').toUpperCase();
+                      const liveRefCount = Math.max(
+                        users.filter(u => String(u.referredBy || '').toUpperCase() === codeUpper).length,
+                        Number(p.totalInvited || 0)
+                      );
+                      const liveApprovedDepSum = Number(
+                        deposits
+                          .filter(d => d.status === 'APPROVED' && String(d.promoterCode || '').toUpperCase() === codeUpper)
+                          .reduce((s, d) => s + Number(d.amount || 0), 0)
+                          .toFixed(2)
+                      );
+                      const liveDepVol = Math.max(liveApprovedDepSum, Number(p.totalDepositsFromInvited || 0));
+                      return (
+                        <tr key={p.id} className="hover:bg-[#131b2e]/50">
+                          <td className="p-3">
+                            <span className="font-bold text-white block">{p.socialUsername}</span>
+                            <span className="text-[10px] text-slate-400 font-mono">{p.phone}</span>
+                          </td>
+                          <td className="p-3 font-mono font-black text-cyan-400">
+                            {p.code}
+                          </td>
+                          <td className="p-3 font-bold text-white">
+                            {liveRefCount}
+                          </td>
+                          <td className="p-3 font-mono text-slate-300">
+                            ₹{liveDepVol.toLocaleString('en-IN')}
+                          </td>
+                          <td className="p-3 font-mono font-black text-purple-400 text-sm">
+                            ₹{Number(p.commissionBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             )}
+
+            {/* Promoter Commission Withdrawal Requests */}
+            <div className="pt-4 border-t border-slate-800 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-black text-white">Promoter Commission Payout Requests</h3>
+                <span className="text-[11px] font-mono text-amber-400 font-bold">
+                  {promoterPayouts.filter(x => x.status === 'PENDING').length} Pending
+                </span>
+              </div>
+
+              {promoterPayouts.length === 0 ? (
+                <p className="text-xs text-slate-500 text-center py-6 bg-[#131b2e]/40 rounded-xl border border-slate-800/60">
+                  No promoter commission withdrawal requests yet.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {promoterPayouts.map((pp) => (
+                    <div
+                      key={pp.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-[#131b2e] border border-slate-800 rounded-xl text-xs"
+                    >
+                      <div>
+                        <div className="flex items-center space-x-2">
+                          <span className="font-mono font-black text-white text-sm">
+                            ₹{Number(pp.amount || 0).toFixed(2)}
+                          </span>
+                          <span className="text-purple-300 font-bold">
+                            {pp.promoterHandle} ({pp.promoterCode})
+                          </span>
+                          <span
+                            className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
+                              pp.status === 'COMPLETED'
+                                ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/40'
+                                : pp.status === 'REJECTED'
+                                ? 'bg-rose-950 text-rose-400 border border-rose-500/40'
+                                : 'bg-amber-950 text-amber-400 border border-amber-500/40'
+                            }`}
+                          >
+                            {pp.status}
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-slate-400 font-mono block mt-0.5">
+                          Phone: {pp.promoterPhone} • UPI/Bank: <strong className="text-cyan-300">{pp.upiId}</strong>
+                        </span>
+                      </div>
+
+                      {pp.status === 'PENDING' && (
+                        <div className="flex items-center space-x-2 shrink-0">
+                          <button
+                            onClick={async () => {
+                              await storage.approvePromoterPayout(pp.id);
+                              sounds.playWin();
+                              await loadData();
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
+                          >
+                            Approve Payout
+                          </button>
+                          <button
+                            onClick={async () => {
+                              await storage.rejectPromoterPayout(pp.id, 'Rejected by Admin');
+                              sounds.playLoss();
+                              await loadData();
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/40 font-bold text-xs transition"
+                          >
+                            Reject & Refund
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
