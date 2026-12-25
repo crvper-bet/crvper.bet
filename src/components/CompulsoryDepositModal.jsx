@@ -1,59 +1,58 @@
 import React from 'react';
-import { AlertTriangle, ArrowRight, ShieldAlert, Sparkles, X } from 'lucide-react';
+import { ArrowRight, ShieldAlert, Sparkles, X } from 'lucide-react';
 
 export default function CompulsoryDepositModal({ isOpen, onClose, onGoToDeposit }) {
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="w-full max-w-sm bg-[#0f172a] border-2 border-amber-500/40 rounded-3xl p-6 shadow-2xl relative text-center">
+      <div className="w-full max-w-sm fintech-card border-amber-500/30 rounded-3xl p-6 relative text-center animate-modal-in">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-full bg-slate-800/60"
+          className="absolute top-4 right-4 text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800/70 transition"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
-        {/* Glowing Icon */}
-        <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-tr from-amber-500/20 to-yellow-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shadow-lg shadow-amber-500/20">
-          <ShieldAlert className="w-8 h-8" />
+        <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-amber-500/12 border border-amber-500/25 flex items-center justify-center text-amber-400">
+          <ShieldAlert className="w-7 h-7" />
         </div>
 
-        <h3 className="text-xl font-black text-white tracking-wide">
-          Deposit Required
+        <h3 className="text-lg font-extrabold text-white tracking-tight">
+          Verification Deposit Required
         </h3>
 
-        <p className="text-sm text-slate-200 mt-2 font-semibold leading-relaxed">
-          You need to deposit at least minimum <span className="text-amber-400 font-black">₹100</span>.
+        <p className="text-sm text-slate-300 mt-2 leading-relaxed">
+          Complete a minimum deposit of <span className="text-amber-300 font-bold tabular-nums-mono">₹100</span> to unlock account withdrawals.
         </p>
 
-        <div className="bg-[#162032] border border-amber-500/20 rounded-2xl p-3.5 my-4 text-left">
-          <div className="flex items-center space-x-2 text-xs text-amber-300 font-medium">
-            <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-            <span>Complete a deposit of ≥ ₹100 to verify and unlock withdrawals.</span>
+        <div className="fintech-subcard border-amber-500/20 rounded-2xl p-3.5 my-4 text-left">
+          <div className="flex items-start gap-2 text-xs text-amber-200 font-medium">
+            <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <span>Your current balance and winnings stay 100% protected in your vault.</span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1 pl-6">
-            All your balance and winnings remain 100% safe in your wallet!
-          </p>
         </div>
 
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           <button
+            type="button"
             onClick={() => {
               onClose();
               onGoToDeposit();
             }}
-            className="w-full py-3.5 px-4 bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-black font-extrabold rounded-2xl flex items-center justify-center space-x-2 shadow-xl shadow-amber-500/20 transition transform active:scale-95"
+            className="btn-primary w-full py-3 px-4 text-sm flex items-center justify-center gap-2"
           >
             <span>Deposit ₹100 Now</span>
             <ArrowRight className="w-4 h-4" />
           </button>
 
           <button
+            type="button"
             onClick={onClose}
-            className="w-full py-2.5 text-xs text-slate-400 hover:text-white transition"
+            className="w-full py-2.5 text-xs font-medium text-slate-400 hover:text-white transition"
           >
-            Continue Playing & Win More
+            Continue Playing
           </button>
         </div>
       </div>

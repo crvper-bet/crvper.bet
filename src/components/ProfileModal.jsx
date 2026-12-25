@@ -1,7 +1,8 @@
 import React from 'react';
-import { User, ShieldCheck, LogOut, X, Gift, Phone, Award } from 'lucide-react';
+import { User, LogOut, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
+import { AnimatedNumber, StatusBadge } from './ui/DesignSystem';
 
 export default function ProfileModal({ isOpen, onClose }) {
   const { user, logout } = useAuth();
@@ -9,59 +10,58 @@ export default function ProfileModal({ isOpen, onClose }) {
   if (!isOpen || !user) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-sm bg-[#0f172a] border border-slate-800 rounded-3xl p-6 shadow-2xl relative space-y-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fade-in">
+      <div className="w-full max-w-sm fintech-card rounded-3xl p-6 relative space-y-4 animate-modal-in">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-full bg-slate-800"
+          className="absolute top-4 right-4 text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800/70 transition"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
-        {/* Avatar & Header */}
         <div className="text-center">
-          <div className="w-16 h-16 rounded-full bg-cyan-500/10 border-2 border-cyan-500/40 text-cyan-400 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-cyan-500/20">
-            <User className="w-8 h-8" />
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500/20 to-violet-500/20 border border-blue-500/30 text-blue-300 flex items-center justify-center mx-auto mb-3 shadow-glow-blue">
+            <User className="w-7 h-7" />
           </div>
-          <h3 className="text-lg font-black text-white">Player Profile</h3>
-          <p className="text-xs font-mono text-cyan-400 mt-0.5">+91 {user.phone}</p>
+          <h3 className="text-lg font-extrabold text-white tracking-tight">Player Profile</h3>
+          <p className="text-xs tabular-nums-mono text-blue-300 mt-0.5">+91 {user.phone}</p>
         </div>
 
-        {/* Status Pills */}
-        <div className="bg-[#131b2e] border border-slate-700/80 rounded-2xl p-3.5 space-y-2 text-xs">
+        <div className="fintech-subcard rounded-2xl p-4 space-y-2.5 text-xs">
+          <div className="flex justify-between items-center gap-2">
+            <span className="text-slate-400">Verification</span>
+            {user.hasDeposited ? (
+              <StatusBadge status="APPROVED" labelOverride="Unlocked" />
+            ) : (
+              <StatusBadge status="PENDING" labelOverride="₹100 Required" />
+            )}
+          </div>
+
           <div className="flex justify-between items-center">
-            <span className="text-slate-400">Withdrawal Verification:</span>
-            <span className={`font-bold font-mono px-2 py-0.5 rounded-full ${
-              user.hasDeposited 
-                ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/30' 
-                : 'bg-amber-950 text-amber-400 border border-amber-500/30'
-            }`}>
-              {user.hasDeposited ? 'VERIFIED (Unlocked)' : '100₹ DEPOSIT REQUIRED'}
+            <span className="text-slate-400">Wallet Balance</span>
+            <span className="font-bold text-white">
+              <AnimatedNumber value={Number(user.walletBalance || 0)} prefix="₹" decimals={2} />
             </span>
           </div>
 
           <div className="flex justify-between items-center">
-            <span className="text-slate-400">Wallet Balance:</span>
-            <span className="font-mono font-bold text-white">₹{Number(user.walletBalance).toFixed(2)}</span>
-          </div>
-
-          <div className="flex justify-between items-center">
-            <span className="text-slate-400">Invited By:</span>
-            <span className="font-mono text-cyan-400 font-bold">{user.referredBy || 'Direct'}</span>
+            <span className="text-slate-400">Invited By</span>
+            <span className="tabular-nums-mono text-violet-300 font-semibold">{user.referredBy || 'Direct'}</span>
           </div>
         </div>
 
-        {/* Logout Button */}
         <button
+          type="button"
           onClick={() => {
             sounds.playClick();
             logout();
             onClose();
           }}
-          className="w-full py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-rose-400 border border-rose-500/30 font-bold text-xs flex items-center justify-center space-x-2 transition"
+          className="w-full py-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/18 text-rose-300 border border-rose-500/25 font-semibold text-xs flex items-center justify-center gap-2 transition"
         >
           <LogOut className="w-4 h-4" />
-          <span>Log Out of CRVPER</span>
+          <span>Sign Out</span>
         </button>
       </div>
     </div>

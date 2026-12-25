@@ -234,43 +234,45 @@ export default function GamesGrid({ onSelectGame }) {
   });
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 mt-6 select-none">
-      {/* Lobby Header with Active Players Beacon */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 px-1">
+    <div className="w-full max-w-5xl mx-auto px-4 mt-7 select-none">
+      {/* Lobby Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <div className="flex items-center space-x-2">
-            <Flame className="w-5 h-5 text-emerald-400 animate-pulse" />
-            <h3 className="text-xl font-black text-white tracking-wide font-sans">
-              Casino Originals
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400">
+              <Flame className="w-4 h-4" />
+            </div>
+            <h3 className="text-lg sm:text-xl font-bold text-white tracking-tight">
+              Featured Games
             </h3>
           </div>
           <p className="text-xs text-slate-400 mt-0.5">
-            Provably Fair • Instant INR Settlements • Zero Latency
+            Provably fair algorithms • Instant INR wallet settlement
           </p>
         </div>
 
-        {/* Live Active Players Beacon */}
-        <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-[#0e1726] border border-slate-800 text-xs text-slate-300">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0d1424] border border-slate-800/90 text-xs text-slate-300 self-start sm:self-auto">
+          <span className="w-2 h-2 rounded-full bg-emerald-400" />
           <Users className="w-3.5 h-3.5 text-slate-400" />
-          <span className="font-mono font-bold text-white">16,080</span>
-          <span className="text-[11px] text-slate-400">Online</span>
+          <span className="tabular-nums-mono font-semibold text-white">16,080</span>
+          <span className="text-[11px] text-slate-400">online</span>
         </div>
       </div>
 
-      {/* Category Pills Slider */}
-      <div className="flex items-center space-x-2 overflow-x-auto pb-2 mb-3 scrollbar-none">
+      {/* Category Filter Pills */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar">
         {CATEGORIES.map((cat) => (
           <button
             key={cat.id}
+            type="button"
             onClick={() => {
               sounds.playClick();
               setSelectedCategory(cat.id);
             }}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition transform active:scale-95 ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 border ${
               selectedCategory === cat.id
-                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
-                : 'bg-[#101929] border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white border-blue-400/30 shadow-glow-blue'
+                : 'bg-[#0d1424] border-slate-800/90 text-slate-400 hover:text-white hover:border-slate-700'
             }`}
           >
             {cat.label}
@@ -278,7 +280,7 @@ export default function GamesGrid({ onSelectGame }) {
         ))}
       </div>
 
-      {/* 2x3 Grid matching user layout */}
+      {/* 2x3 Game Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         {filteredGames.map((game) => (
           <div
@@ -287,42 +289,41 @@ export default function GamesGrid({ onSelectGame }) {
               sounds.playClick();
               onSelectGame(game.id);
             }}
-            className={`group relative overflow-hidden rounded-3xl bg-gradient-to-br ${game.gradient} border ${game.border} p-5 flex items-center justify-between cursor-pointer transition-all duration-200 transform hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/70 active:scale-[0.97]`}
+            className="fintech-card-hover group relative overflow-hidden rounded-3xl p-5 flex items-center justify-between cursor-pointer active:scale-[0.985]"
           >
-            {/* Ambient Shimmer */}
-            <div className="absolute inset-0 bg-white/[0.03] opacity-0 group-hover:opacity-100 transition duration-300 pointer-events-none" />
+            <div
+              className="absolute -right-12 -top-12 w-40 h-40 rounded-full opacity-[0.12] blur-3xl pointer-events-none transition-opacity duration-300 group-hover:opacity-[0.22]"
+              style={{ background: game.accentColor }}
+            />
 
-            {/* Left Content */}
-            <div className="relative z-10 flex-1 pr-3">
-              <div className="flex items-center space-x-2 mb-1.5">
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-lg bg-white/10 text-white tracking-wider">
+            <div className="relative z-10 flex-1 pr-3 min-w-0">
+              <div className="flex items-center flex-wrap gap-2 mb-1.5">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800/90 border border-slate-700/70 text-slate-200 tracking-wider uppercase">
                   {game.badge}
                 </span>
-                <span className="text-[10px] font-bold font-mono text-emerald-400">
+                <span className="text-[10px] font-semibold tabular-nums-mono text-emerald-400">
                   {game.rtp}
                 </span>
               </div>
 
-              <h4 className="text-xl sm:text-2xl font-black text-white tracking-tight group-hover:text-emerald-300 transition">
+              <h4 className="text-lg sm:text-xl font-extrabold text-white tracking-tight group-hover:text-blue-300 transition-colors truncate">
                 {game.name}
               </h4>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 font-semibold tracking-wider uppercase mt-0.5">
+              <p className="text-[11px] text-slate-400 font-medium tracking-wide uppercase mt-0.5 truncate">
                 {game.tag}
               </p>
 
-              {/* Real-time continuous live outcomes ticker */}
               {game.liveBadge}
 
-              <div className="inline-flex items-center space-x-1.5 text-xs font-black text-emerald-400 mt-3 group-hover:text-emerald-300">
-                <div className="w-5 h-5 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-400 mt-3.5 group-hover:text-blue-300">
+                <div className="w-5 h-5 rounded-lg bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 group-hover:scale-105 transition">
                   <Play className="w-2.5 h-2.5 fill-current" />
                 </div>
                 <span>Play Now</span>
-                <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition" />
+                <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </div>
 
-            {/* Right Graphic Preview */}
             <div className="relative z-10 shrink-0 pl-2">
               {game.previewSvg}
             </div>

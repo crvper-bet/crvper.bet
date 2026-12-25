@@ -4,16 +4,19 @@ import {
   Trash2, Send, CheckCircle2, XCircle, LogOut, RefreshCw, Eye, Edit3, DollarSign, Activity,
   Volume2, Play, Upload, RotateCcw, Music, Sparkles, Search, Filter, Calendar, TrendingUp,
   AlertCircle, ExternalLink, Copy, Check, ChevronLeft, ChevronRight, Info, Lock, Unlock,
-  MessageSquare, UserCheck, Wallet, Clock, ArrowRight, Loader2, BadgeCheck
+  MessageSquare, UserCheck, Wallet, Clock, ArrowRight, Loader2, BadgeCheck,
+  Menu, X, BarChart3, Zap
 } from 'lucide-react';
 import { storage, normalizePayoutStatus, canTransitionPromoterPayout } from '../services/storage';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
 import { soundStorage } from '../services/soundStorage';
+import { AnimatedNumber, StatusBadge, MiniBarChart } from '../components/ui/DesignSystem';
 
 export default function AdminPage({ onExit }) {
   const { adminLoggedIn, loginAdmin, logoutAdmin } = useAuth();
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview', 'deposits', 'withdrawals', 'users', 'promoters', 'support', 'promotions', 'qr', 'audio'
+  const [activeTab, setActiveTab] = useState('overview');
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   // Admin login form states
   const [username, setUsername] = useState('');
@@ -831,14 +834,17 @@ export default function AdminPage({ onExit }) {
   // If not logged in, render Admin Login screen
   if (!adminLoggedIn) {
     return (
-      <div className="min-h-screen bg-[#090e17] flex flex-col items-center justify-center p-4 selection:bg-emerald-500 selection:text-black">
-        <div className="w-full max-w-sm bg-[#0f1826] border border-slate-800 rounded-3xl p-6 shadow-2xl relative">
+      <div className="min-h-screen bg-[#060b14] flex flex-col items-center justify-center p-4 selection:bg-blue-500/30 selection:text-white relative overflow-hidden">
+        <div className="absolute -top-32 left-1/4 w-96 h-96 bg-blue-600/12 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-32 right-1/4 w-96 h-96 bg-violet-600/12 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="w-full max-w-sm fintech-card rounded-3xl p-6 sm:p-8 relative z-10 animate-fade-up">
           <div className="text-center mb-6">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mx-auto mb-3 shadow-lg shadow-emerald-500/20">
-              <ShieldCheck className="w-7 h-7" />
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500/20 to-violet-500/20 border border-blue-500/30 flex items-center justify-center text-blue-300 mx-auto mb-3 shadow-glow-blue">
+              <ShieldCheck className="w-6 h-6" />
             </div>
-            <h2 className="text-xl font-black text-white tracking-wide">
-              CRVPER Master Admin
+            <h2 className="text-xl font-extrabold text-white tracking-tight">
+              CRVPER Admin Console
             </h2>
             <p className="text-xs text-slate-400 mt-1">
               Authorized personnel control terminal
@@ -846,14 +852,14 @@ export default function AdminPage({ onExit }) {
           </div>
 
           {loginError && (
-            <div className="mb-4 p-2.5 rounded-xl bg-red-950/60 border border-red-500/40 text-red-300 text-xs text-center font-bold">
+            <div className="mb-4 p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-300 text-xs text-center font-medium">
               {loginError}
             </div>
           )}
 
           <form onSubmit={handleAdminLogin} className="space-y-3.5">
             <div>
-              <label className="text-[11px] font-bold text-slate-400 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1.5">
                 Username
               </label>
               <input
@@ -861,13 +867,13 @@ export default function AdminPage({ onExit }) {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Enter username"
-                className="w-full bg-[#131f33] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white font-mono placeholder-slate-600 focus:outline-none focus:border-emerald-500"
+                className="fintech-input tabular-nums-mono"
                 required
               />
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-400 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1.5">
                 Password
               </label>
               <input
@@ -875,186 +881,359 @@ export default function AdminPage({ onExit }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter password"
-                className="w-full bg-[#131f33] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500"
+                className="fintech-input"
                 required
               />
             </div>
 
             <button
               type="submit"
-              className="w-full mt-2 py-3 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black rounded-xl text-sm transition transform active:scale-95 shadow-lg shadow-emerald-500/25"
+              className="btn-primary w-full mt-2 py-3 text-sm"
             >
               Authenticate &amp; Enter
             </button>
           </form>
 
-
           <button
+            type="button"
             onClick={onExit}
-            className="w-full mt-4 text-xs text-slate-500 hover:text-slate-300 transition text-center"
+            className="w-full mt-4 text-xs text-slate-400 hover:text-white transition text-center"
           >
-            ← Return to CRVPER Game Platform
+            ← Return to Platform
           </button>
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-[#090e17] text-slate-100 flex flex-col selection:bg-emerald-500 selection:text-black">
-      {/* Admin Top Bar */}
-      <header className="bg-[#0f1826] border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-40 backdrop-blur-md bg-opacity-95">
-        <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center font-black">
-            C
+  const navGroups = [
+    {
+      title: 'Overview',
+      items: [
+        { id: 'overview', label: 'Analytics', icon: Activity }
+      ]
+    },
+    {
+      title: 'Operations',
+      items: [
+        { id: 'deposits', label: 'Deposits', icon: ArrowDownLeft, badge: pendingDeposits.length, alert: pendingDeposits.length > 0 },
+        { id: 'withdrawals', label: 'Withdrawals', icon: ArrowUpRight, badge: pendingWithdrawals.length, alert: pendingWithdrawals.length > 0 },
+        { id: 'promoter_payouts', label: 'Promoter Payouts', icon: Wallet, badge: payoutMetrics.activeCount, alert: payoutMetrics.activeCount > 0 }
+      ]
+    },
+    {
+      title: 'Network',
+      items: [
+        { id: 'users', label: 'Players', icon: Users, count: users.length },
+        { id: 'promoters', label: 'Promoters', icon: DollarSign, count: promoters.length },
+        { id: 'support', label: 'Live Support', icon: Headphones, count: supportChats.length }
+      ]
+    },
+    {
+      title: 'Configuration',
+      items: [
+        { id: 'promotions', label: 'Promotions & Risk', icon: Sparkles },
+        { id: 'qr', label: 'Payment QR Setup', icon: QrCode },
+        { id: 'audio', label: 'Audio & FX Studio', icon: Volume2 }
+      ]
+    }
+  ];
+
+  const allNavItems = navGroups.flatMap((g) => g.items);
+  const activeNavMeta = allNavItems.find((i) => i.id === activeTab) || allNavItems[0];
+
+  const renderSidebarContent = () => (
+    <div className="flex flex-col h-full">
+      {/* Brand */}
+      <div className="px-4 py-4 border-b border-slate-800/80 flex items-center justify-between">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 p-[1px] shadow-glow-blue shrink-0">
+            <div className="w-full h-full bg-[#080e1a] rounded-[11px] flex items-center justify-center">
+              <Zap className="w-4 h-4 text-blue-400 fill-blue-400/20" />
+            </div>
           </div>
-          <div>
-            <h1 className="text-base font-black text-white flex items-center space-x-1.5">
-              <span>CRVPER Admin Control Center</span>
-              <span className="text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-500/40 px-1.5 py-0.2 rounded font-bold flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                LIVE DB
-              </span>
-            </h1>
-            <p className="text-[11px] text-slate-400 flex items-center gap-2">
-              <span>Syncd with Supabase PostgreSQL</span>
-              <span className="text-slate-600">•</span>
-              <span>Updated {lastUpdated.toLocaleTimeString()}</span>
-            </p>
+          <div className="min-w-0">
+            <span className="text-sm font-extrabold text-white tracking-tight block truncate">CRVPER Admin</span>
+            <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              Live PostgreSQL
+            </span>
           </div>
         </div>
-
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={() => loadData(false)}
-            disabled={isRefreshing}
-            className={`p-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 transition flex items-center gap-1 text-xs font-bold ${
-              isRefreshing ? 'opacity-50 cursor-not-allowed' : ''
-            }`}
-            title="Refresh All Database Data"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-emerald-400' : ''}`} />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
-          <button
-            onClick={onExit}
-            className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs font-bold text-slate-300 transition"
-          >
-            To Platform
-          </button>
-          <button
-            onClick={logoutAdmin}
-            className="p-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-400 border border-rose-800 transition"
-            title="Log Out"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
-        </div>
-      </header>
-
-      {/* Admin Navigation Tabs */}
-      <div className="bg-[#0c1220] border-b border-slate-800 px-4 py-2 flex items-center space-x-2 overflow-x-auto text-xs font-bold no-scrollbar sticky top-[61px] z-30">
-        {[
-          { id: 'overview', label: 'Dashboard Stats', icon: Activity },
-          { id: 'deposits', label: `Deposits (${pendingDeposits.length})`, icon: ArrowDownLeft, alert: pendingDeposits.length > 0 },
-          { id: 'withdrawals', label: `Withdrawals (${pendingWithdrawals.length})`, icon: ArrowUpRight, alert: pendingWithdrawals.length > 0 },
-          { id: 'users', label: `Players (${users.length})`, icon: Users },
-          { id: 'promoters', label: `Promoters (${promoters.length})`, icon: DollarSign },
-          { id: 'promoter_payouts', label: `Promoter Payouts (${payoutMetrics.activeCount})`, icon: Wallet, alert: payoutMetrics.activeCount > 0 },
-          { id: 'support', label: `Live Support (${supportChats.length})`, icon: Headphones },
-          { id: 'promotions', label: 'Promotions & Risk', icon: Sparkles },
-          { id: 'qr', label: 'Payment QR Setup', icon: QrCode },
-          { id: 'audio', label: 'Audio & FX Studio', icon: Volume2 },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl transition shrink-0 ${
-                isActive
-                  ? 'bg-emerald-500 text-slate-950 font-black shadow-md'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{tab.label}</span>
-              {tab.alert && (
-                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-              )}
-            </button>
-          );
-        })}
+        <button
+          type="button"
+          onClick={() => setMobileSidebarOpen(false)}
+          className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+        >
+          <X className="w-4 h-4" />
+        </button>
       </div>
 
-      {/* Main Container */}
-      <main className="flex-1 p-4 max-w-6xl w-full mx-auto">
-        
+      {/* Nav Groups */}
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        {navGroups.map((group) => (
+          <div key={group.title} className="space-y-1">
+            <span className="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 block mb-1.5">
+              {group.title}
+            </span>
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setMobileSidebarOpen(false);
+                  }}
+                  className={`relative w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                    isActive
+                      ? 'bg-gradient-to-r from-blue-600/20 to-violet-600/15 text-white border border-blue-500/30 shadow-sm'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/50 border border-transparent'
+                  }`}
+                >
+                  {isActive && (
+                    <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r-full bg-gradient-to-b from-blue-400 to-violet-400" />
+                  )}
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-blue-400' : 'text-slate-400'}`} />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {typeof item.badge === 'number' && item.badge > 0 ? (
+                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums-mono ${
+                      item.alert
+                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                        : 'bg-slate-800 text-slate-300'
+                    }`}>
+                      {item.badge}
+                    </span>
+                  ) : typeof item.count === 'number' ? (
+                    <span className="text-[10px] tabular-nums-mono text-slate-500 font-semibold">
+                      {item.count}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+
+      {/* Sidebar Footer */}
+      <div className="p-3 border-t border-slate-800/80 space-y-1.5">
+        <button
+          type="button"
+          onClick={onExit}
+          className="w-full btn-ghost px-3 py-2 text-xs flex items-center justify-center gap-1.5"
+        >
+          <span>View Platform</span>
+          <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+        </button>
+        <button
+          type="button"
+          onClick={logoutAdmin}
+          className="w-full px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#060b14] text-slate-100 flex selection:bg-blue-500/30 selection:text-white">
+      {/* Desktop Persistent Sidebar */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-[#080e1a]/95 backdrop-blur-xl border-r border-slate-800/80 z-40">
+        {renderSidebarContent()}
+      </aside>
+
+      {/* Mobile Drawer Sidebar */}
+      {mobileSidebarOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm animate-fade-in"
+            onClick={() => setMobileSidebarOpen(false)}
+          />
+          <aside className="relative w-64 max-w-[82vw] bg-[#080e1a] border-r border-slate-800 h-full z-10 animate-drawer-in">
+            {renderSidebarContent()}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Shell */}
+      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
+        {/* Top Bar */}
+        <header className="sticky top-0 z-30 bg-[#060b14]/85 backdrop-blur-xl border-b border-slate-800/70 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-xl bg-[#0d1424] border border-slate-800 text-slate-300 hover:text-white transition"
+              aria-label="Open menu"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-extrabold text-white tracking-tight truncate">
+                {activeNavMeta.label}
+              </h1>
+              <p className="text-[11px] text-slate-400 truncate">
+                Synced with Supabase • Updated {lastUpdated.toLocaleTimeString()}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => loadData(false)}
+              disabled={isRefreshing}
+              className="btn-ghost px-3 py-2 text-xs flex items-center gap-1.5 disabled:opacity-50"
+              title="Refresh All Database Data"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-blue-400' : ''}`} />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+            <button
+              type="button"
+              onClick={onExit}
+              className="hidden sm:inline-flex btn-ghost px-3 py-2 text-xs"
+            >
+              To Platform
+            </button>
+          </div>
+        </header>
+
+        {/* Main Container */}
+        <main className="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto">
+
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {/* OVERVIEW STATS TAB */}
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {activeTab === 'overview' && (
-          <div className="space-y-6">
+          <div className="space-y-6 animate-fade-up">
             {/* Top Stat Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 relative overflow-hidden">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs text-slate-400 font-bold">Registered Players</span>
-                  <Users className="w-4 h-4 text-emerald-400" />
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div className="fintech-card-hover rounded-2xl p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Players</span>
+                  <div className="w-8 h-8 rounded-xl bg-blue-500/12 border border-blue-500/20 flex items-center justify-center text-blue-400">
+                    <Users className="w-4 h-4" />
+                  </div>
                 </div>
-                <div className="text-2xl font-black font-mono text-white">
+                <div className="text-2xl font-extrabold tabular-nums-mono text-white">
                   {users.length}
                 </div>
-                <div className="text-[11px] text-emerald-400/90 font-medium mt-1">
-                  {users.filter(u => u.hasDeposited).length} deposited players
+                <div className="text-[11px] text-emerald-400 font-medium mt-1">
+                  {users.filter(u => u.hasDeposited).length} deposited accounts
                 </div>
               </div>
 
-              <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 relative overflow-hidden">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs text-slate-400 font-bold">Approved Deposits</span>
-                  <ArrowDownLeft className="w-4 h-4 text-emerald-400" />
+              <div className="fintech-card-hover rounded-2xl p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Approved Deposits</span>
+                  <div className="w-8 h-8 rounded-xl bg-emerald-500/12 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                    <ArrowDownLeft className="w-4 h-4" />
+                  </div>
                 </div>
-                <div className="text-2xl font-black font-mono text-emerald-400">
-                  ₹{totalApprovedDepositAmount.toLocaleString('en-IN')}
+                <div className="text-2xl font-extrabold text-emerald-400">
+                  <AnimatedNumber value={totalApprovedDepositAmount} prefix="₹" decimals={0} />
                 </div>
-                <div className="text-[11px] text-slate-400 font-mono mt-1">
-                  {approvedDeposits.length} approved transactions
+                <div className="text-[11px] text-slate-400 mt-1">
+                  {approvedDeposits.length} confirmed deposits
                 </div>
               </div>
 
-              <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 relative overflow-hidden">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs text-slate-400 font-bold">Completed Withdrawals</span>
-                  <ArrowUpRight className="w-4 h-4 text-rose-400" />
+              <div className="fintech-card-hover rounded-2xl p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">User Payouts</span>
+                  <div className="w-8 h-8 rounded-xl bg-rose-500/12 border border-rose-500/20 flex items-center justify-center text-rose-400">
+                    <ArrowUpRight className="w-4 h-4" />
+                  </div>
                 </div>
-                <div className="text-2xl font-black font-mono text-rose-400">
-                  ₹{totalCompletedWithdrawAmount.toLocaleString('en-IN')}
+                <div className="text-2xl font-extrabold text-slate-100">
+                  <AnimatedNumber value={totalCompletedWithdrawAmount} prefix="₹" decimals={0} />
                 </div>
-                <div className="text-[11px] text-slate-400 font-mono mt-1">
+                <div className="text-[11px] text-slate-400 mt-1">
                   {completedWithdrawals.length} completed payouts
                 </div>
               </div>
 
-              <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 relative overflow-hidden">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs text-slate-400 font-bold">Net House Cash Flow</span>
-                  <TrendingUp className="w-4 h-4 text-cyan-400" />
+              <div className="fintech-card-hover rounded-2xl p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Net Cash Flow</span>
+                  <div className="w-8 h-8 rounded-xl bg-violet-500/12 border border-violet-500/20 flex items-center justify-center text-violet-400">
+                    <TrendingUp className="w-4 h-4" />
+                  </div>
                 </div>
-                <div className={`text-2xl font-black font-mono ${netPlatformCashFlow >= 0 ? 'text-cyan-400' : 'text-rose-400'}`}>
-                  ₹{netPlatformCashFlow.toLocaleString('en-IN')}
+                <div className={`text-2xl font-extrabold ${netPlatformCashFlow >= 0 ? 'text-blue-300' : 'text-rose-400'}`}>
+                  <AnimatedNumber value={netPlatformCashFlow} prefix="₹" decimals={0} />
                 </div>
-                <div className="text-[11px] text-slate-400 font-medium mt-1">
-                  Gross inflows − Outflows
+                <div className="text-[11px] text-slate-400 mt-1">
+                  Approved inflows − outflows
                 </div>
+              </div>
+            </div>
+
+            {/* Responsive Analytics Charts Row */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="fintech-card rounded-2xl p-5">
+                <div className="flex items-center justify-between mb-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                      <BarChart3 className="w-4 h-4 text-blue-400" />
+                      <span>Platform Capital Flow</span>
+                    </h3>
+                    <p className="text-[11px] text-slate-400">Deposits vs withdrawals vs pending queues</p>
+                  </div>
+                </div>
+                <MiniBarChart
+                  height={165}
+                  data={[
+                    { label: 'Deposits', value: totalApprovedDepositAmount, barClass: 'bg-gradient-to-t from-emerald-600/80 to-emerald-400' },
+                    { label: 'Dep. Queue', value: totalPendingDepositAmount, barClass: 'bg-gradient-to-t from-amber-600/80 to-amber-400' },
+                    { label: 'Withdrawals', value: totalCompletedWithdrawAmount, barClass: 'bg-gradient-to-t from-blue-600/80 to-blue-400' },
+                    { label: 'Wth. Queue', value: totalPendingWithdrawAmount, barClass: 'bg-gradient-to-t from-rose-600/80 to-rose-400' }
+                  ]}
+                />
+              </div>
+
+              <div className="fintech-card rounded-2xl p-5">
+                <div className="flex items-center justify-between mb-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                      <Wallet className="w-4 h-4 text-violet-400" />
+                      <span>Promoter Payout Pipeline</span>
+                    </h3>
+                    <p className="text-[11px] text-slate-400">Live commission payout totals by status</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('promoter_payouts')}
+                    className="text-[11px] font-semibold text-blue-400 hover:text-blue-300 flex items-center gap-1"
+                  >
+                    <span>Manage</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                </div>
+                <MiniBarChart
+                  height={165}
+                  data={[
+                    { label: 'Pending', value: payoutMetrics.pendingAmount, barClass: 'bg-gradient-to-t from-amber-600/80 to-amber-400' },
+                    { label: 'Processing', value: payoutMetrics.processingAmount, barClass: 'bg-gradient-to-t from-blue-600/80 to-cyan-400' },
+                    { label: 'Successful', value: payoutMetrics.successfulAmount, barClass: 'bg-gradient-to-t from-emerald-600/80 to-emerald-400' },
+                    { label: 'Rejected', value: payoutMetrics.rejectedAmount, barClass: 'bg-gradient-to-t from-rose-600/80 to-rose-400' }
+                  ]}
+                />
               </div>
             </div>
 
             {/* Inflows vs Outflows Detailed Breakdown */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Deposits Breakdown */}
-              <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 shadow-xl">
+              <div className="fintech-card border-slate-800/70 rounded-2xl p-5 shadow-xl">
                 <div className="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
                   <h3 className="text-sm font-black text-white flex items-center gap-2">
                     <ArrowDownLeft className="w-4 h-4 text-emerald-400" />
@@ -1070,7 +1249,7 @@ export default function AdminPage({ onExit }) {
                 </div>
 
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#131b2e] border border-slate-800">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0d1424]/80 border border-slate-800/80">
                     <div>
                       <span className="text-xs font-bold text-amber-400 block">Pending Verification</span>
                       <span className="text-[11px] text-slate-400">{pendingDeposits.length} requests waiting</span>
@@ -1093,7 +1272,7 @@ export default function AdminPage({ onExit }) {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#131b2e] border border-slate-800">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0d1424]/80 border border-slate-800/80">
                     <div>
                       <span className="text-xs font-bold text-emerald-400 block">Approved &amp; Credited</span>
                       <span className="text-[11px] text-slate-400">{approvedDeposits.length} confirmed</span>
@@ -1103,7 +1282,7 @@ export default function AdminPage({ onExit }) {
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#131b2e] border border-slate-800">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0d1424]/80 border border-slate-800/80">
                     <div>
                       <span className="text-xs font-bold text-rose-400 block">Rejected / Failed</span>
                       <span className="text-[11px] text-slate-400">{rejectedDeposits.length} rejected</span>
@@ -1116,7 +1295,7 @@ export default function AdminPage({ onExit }) {
               </div>
 
               {/* Withdrawals Breakdown */}
-              <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 shadow-xl">
+              <div className="fintech-card border-slate-800/70 rounded-2xl p-5 shadow-xl">
                 <div className="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
                   <h3 className="text-sm font-black text-white flex items-center gap-2">
                     <ArrowUpRight className="w-4 h-4 text-rose-400" />
@@ -1132,7 +1311,7 @@ export default function AdminPage({ onExit }) {
                 </div>
 
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#131b2e] border border-slate-800">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0d1424]/80 border border-slate-800/80">
                     <div>
                       <span className="text-xs font-bold text-amber-400 block">Pending Outstanding Payouts</span>
                       <span className="text-[11px] text-slate-400">{pendingWithdrawals.length} awaiting transfer</span>
@@ -1155,7 +1334,7 @@ export default function AdminPage({ onExit }) {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#131b2e] border border-slate-800">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0d1424]/80 border border-slate-800/80">
                     <div>
                       <span className="text-xs font-bold text-emerald-400 block">Completed Payouts</span>
                       <span className="text-[11px] text-slate-400">{completedWithdrawals.length} sent successfully</span>
@@ -1165,7 +1344,7 @@ export default function AdminPage({ onExit }) {
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#131b2e] border border-slate-800">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0d1424]/80 border border-slate-800/80">
                     <div>
                       <span className="text-xs font-bold text-rose-400 block">Rejected &amp; Refunded</span>
                       <span className="text-[11px] text-slate-400">{rejectedWithdrawals.length} returned to player vault</span>
@@ -1180,7 +1359,7 @@ export default function AdminPage({ onExit }) {
 
             {/* Operational Summary Row: Promoters & Support */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+              <div className="fintech-card border-slate-800/70 rounded-2xl p-4 flex items-center justify-between">
                 <div>
                   <span className="text-xs text-slate-400 font-bold block">Promoter Network</span>
                   <span className="text-lg font-black text-white">{promoters.length} Registered Promoters</span>
@@ -1196,7 +1375,7 @@ export default function AdminPage({ onExit }) {
                 </button>
               </div>
 
-              <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+              <div className="fintech-card border-slate-800/70 rounded-2xl p-4 flex items-center justify-between">
                 <div>
                   <span className="text-xs text-slate-400 font-bold block">Live Support Tickets</span>
                   <span className="text-lg font-black text-white">{supportChats.length} Active User Conversations</span>
@@ -1214,7 +1393,7 @@ export default function AdminPage({ onExit }) {
             </div>
 
             {/* Recent Live Platform Activity Stream */}
-            <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 shadow-xl">
+            <div className="fintech-card border-slate-800/70 rounded-2xl p-5 shadow-xl">
               <div className="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
                 <div>
                   <h3 className="text-sm font-black text-white flex items-center gap-2">
@@ -1281,7 +1460,7 @@ export default function AdminPage({ onExit }) {
         {/* DEPOSITS TAB */}
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {activeTab === 'deposits' && (
-          <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+          <div className="fintech-card border-slate-800/70 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
               <div>
                 <h2 className="text-base font-black text-white flex items-center gap-2">
@@ -1327,7 +1506,7 @@ export default function AdminPage({ onExit }) {
                   value={depositSearch}
                   onChange={(e) => { setDepositSearch(e.target.value); setDepositPage(1); }}
                   placeholder="Search by UTR or Phone..."
-                  className="w-full sm:w-64 bg-[#131b2e] border border-slate-700 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                  className="w-full sm:w-64 bg-[#0b1220] border border-slate-700/70 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                 />
               </div>
             </div>
@@ -1478,7 +1657,7 @@ export default function AdminPage({ onExit }) {
         {/* WITHDRAWALS TAB */}
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {activeTab === 'withdrawals' && (
-          <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+          <div className="fintech-card border-slate-800/70 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
               <div>
                 <h2 className="text-base font-black text-white flex items-center gap-2">
@@ -1524,7 +1703,7 @@ export default function AdminPage({ onExit }) {
                   value={withdrawalSearch}
                   onChange={(e) => { setWithdrawalSearch(e.target.value); setWithdrawalPage(1); }}
                   placeholder="Search by UPI or Phone..."
-                  className="w-full sm:w-64 bg-[#131b2e] border border-slate-700 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
+                  className="w-full sm:w-64 bg-[#0b1220] border border-slate-700/70 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
                 />
               </div>
             </div>
@@ -1669,7 +1848,7 @@ export default function AdminPage({ onExit }) {
         {/* PLAYERS / USERS TAB */}
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {activeTab === 'users' && (
-          <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+          <div className="fintech-card border-slate-800/70 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
               <div>
                 <h2 className="text-base font-black text-white flex items-center gap-2">
@@ -1712,7 +1891,7 @@ export default function AdminPage({ onExit }) {
                 <select
                   value={userSort}
                   onChange={(e) => setUserSort(e.target.value)}
-                  className="bg-[#131b2e] border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-emerald-500"
+                  className="bg-[#0b1220] border border-slate-700/70 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-emerald-500"
                 >
                   <option value="NEWEST">Newest Registered</option>
                   <option value="OLDEST">Oldest Registered</option>
@@ -1727,7 +1906,7 @@ export default function AdminPage({ onExit }) {
                     value={userSearch}
                     onChange={(e) => { setUserSearch(e.target.value); setUserPage(1); }}
                     placeholder="Search phone or ID..."
-                    className="w-40 sm:w-48 bg-[#131b2e] border border-slate-700 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                    className="w-40 sm:w-48 bg-[#0b1220] border border-slate-700/70 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
@@ -1829,7 +2008,7 @@ export default function AdminPage({ onExit }) {
         {/* PROMOTERS TAB */}
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {activeTab === 'promoters' && (
-          <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+          <div className="fintech-card border-slate-800/70 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
               <div>
                 <h2 className="text-base font-black text-white flex items-center gap-2">
@@ -1854,7 +2033,7 @@ export default function AdminPage({ onExit }) {
                   value={promoterSearch}
                   onChange={(e) => setPromoterSearch(e.target.value)}
                   placeholder="Search handle, phone or code..."
-                  className="w-full bg-[#131b2e] border border-slate-700 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                  className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
                 />
               </div>
 
@@ -1969,7 +2148,7 @@ export default function AdminPage({ onExit }) {
             )}
 
             {/* Header & KPI Cards */}
-            <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+            <div className="fintech-card rounded-2xl p-4 sm:p-5 space-y-4 animate-fade-up">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
                 <div>
                   <h2 className="text-base font-black text-white flex items-center gap-2">
@@ -2055,7 +2234,7 @@ export default function AdminPage({ onExit }) {
                     value={promoterPayoutSearch}
                     onChange={(e) => setPromoterPayoutSearch(e.target.value)}
                     placeholder="Search Withdrawal ID, promoter name, phone, code..."
-                    className="w-full bg-[#131b2e] border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                    className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
                   />
                 </div>
               </div>
@@ -2228,7 +2407,7 @@ export default function AdminPage({ onExit }) {
                           ? 'bg-rose-950 text-rose-300 border border-rose-500/40'
                           : 'bg-amber-950 text-amber-300 border border-amber-500/40';
                       return (
-                        <div key={pp.id} className="p-3.5 bg-[#131b2e] border border-slate-800 rounded-2xl text-xs space-y-2.5">
+                        <div key={pp.id} className="p-3.5 bg-[#0d1424]/80 border border-slate-800/80 rounded-2xl text-xs space-y-2.5">
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <span className="font-mono font-black text-white text-base">
@@ -2331,7 +2510,7 @@ export default function AdminPage({ onExit }) {
         {activeTab === 'support' && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 h-[600px]">
             {/* Conversation list */}
-            <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-3 flex flex-col overflow-hidden">
+            <div className="fintech-card border-slate-800/70 rounded-2xl p-3 flex flex-col overflow-hidden">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">User Tickets</h3>
                 <span className="text-[10px] font-mono bg-cyan-950 text-cyan-400 px-1.5 py-0.5 rounded">
@@ -2347,7 +2526,7 @@ export default function AdminPage({ onExit }) {
                   value={supportSearch}
                   onChange={(e) => setSupportSearch(e.target.value)}
                   placeholder="Filter tickets..."
-                  className="w-full bg-[#131b2e] border border-slate-700 rounded-lg pl-8 pr-2 py-1 text-xs text-white placeholder-slate-500 focus:outline-none"
+                  className="w-full bg-[#0b1220] border border-slate-700/70 rounded-lg pl-8 pr-2 py-1 text-xs text-white placeholder-slate-500 focus:outline-none"
                 />
               </div>
 
@@ -2384,7 +2563,7 @@ export default function AdminPage({ onExit }) {
             </div>
 
             {/* Chat Box */}
-            <div className="md:col-span-2 bg-[#0f172a] border border-slate-800 rounded-2xl flex flex-col overflow-hidden">
+            <div className="md:col-span-2 fintech-card border-slate-800/70 rounded-2xl flex flex-col overflow-hidden">
               {selectedChatUser ? (
                 <>
                   <div className="p-3 bg-[#131b2e] border-b border-slate-800 flex items-center justify-between">
@@ -2479,7 +2658,7 @@ export default function AdminPage({ onExit }) {
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {activeTab === 'promotions' && (
           <div className="space-y-6 max-w-4xl mx-auto">
-            <div className="bg-[#0f172a] border border-slate-800 rounded-3xl p-6 shadow-xl">
+            <div className="fintech-card border-slate-800/70 rounded-3xl p-6 shadow-xl">
               <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-5">
                 <div>
                   <h2 className="text-base font-black text-white flex items-center space-x-2">
@@ -2510,7 +2689,7 @@ export default function AdminPage({ onExit }) {
               )}
 
               <form onSubmit={handleSavePromotions} className="space-y-5">
-                <div className="p-4 rounded-2xl bg-[#131b2e] border border-slate-700/60 flex items-center justify-between">
+                <div className="p-4 rounded-2xl bg-[#0b1220] border border-slate-700/70/60 flex items-center justify-between">
                   <div>
                     <span className="text-sm font-black text-white block">Promotional Welcome Program</span>
                     <span className="text-xs text-slate-400">Enable promotional bonus credits for new user accounts</span>
@@ -2537,7 +2716,7 @@ export default function AdminPage({ onExit }) {
                       min="0"
                       value={signupBonus}
                       onChange={(e) => setSignupBonus(Number(e.target.value))}
-                      className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-4 py-2.5 text-sm font-mono text-cyan-300 focus:outline-none focus:border-cyan-500"
+                      className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl px-4 py-2.5 text-sm font-mono text-cyan-300 focus:outline-none focus:border-cyan-500"
                       required
                     />
                     <span className="text-[10px] text-slate-500 mt-1 block">Credited once to newly registered accounts (Default: ₹150)</span>
@@ -2553,7 +2732,7 @@ export default function AdminPage({ onExit }) {
                       min="1"
                       value={minQualifyingDeposit}
                       onChange={(e) => setMinQualifyingDeposit(Number(e.target.value))}
-                      className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-4 py-2.5 text-sm font-mono text-emerald-300 focus:outline-none focus:border-cyan-500"
+                      className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl px-4 py-2.5 text-sm font-mono text-emerald-300 focus:outline-none focus:border-cyan-500"
                       required
                     />
                     <span className="text-[10px] text-slate-500 mt-1 block">Required to unlock promotional withdrawal eligibility (Default: ₹100)</span>
@@ -2570,7 +2749,7 @@ export default function AdminPage({ onExit }) {
                       max="500"
                       value={wageringPercentage}
                       onChange={(e) => setWageringPercentage(Number(e.target.value))}
-                      className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-4 py-2.5 text-sm font-mono text-purple-300 focus:outline-none focus:border-cyan-500"
+                      className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl px-4 py-2.5 text-sm font-mono text-purple-300 focus:outline-none focus:border-cyan-500"
                       required
                     />
                     <span className="text-[10px] text-slate-500 mt-1 block">Percentage of qualifying wallet to wager before withdrawal (Default: 50%)</span>
@@ -2587,7 +2766,7 @@ export default function AdminPage({ onExit }) {
                       min="1.0"
                       value={aviatorWingoLimitMultiplier}
                       onChange={(e) => setAviatorWingoLimitMultiplier(Number(e.target.value))}
-                      className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-4 py-2.5 text-sm font-mono text-amber-300 focus:outline-none focus:border-cyan-500"
+                      className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl px-4 py-2.5 text-sm font-mono text-amber-300 focus:outline-none focus:border-cyan-500"
                       required
                     />
                     <span className="text-[10px] text-slate-500 mt-1 block">Threshold = Qualifying Deposit × Multiplier (Default: 3.0× = ₹300 for ₹100 deposit)</span>
@@ -2615,7 +2794,7 @@ export default function AdminPage({ onExit }) {
             </div>
 
             {/* Audit Logs */}
-            <div className="bg-[#0f172a] border border-slate-800 rounded-3xl p-6 shadow-xl">
+            <div className="fintech-card border-slate-800/70 rounded-3xl p-6 shadow-xl">
               <div className="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
                 <h3 className="text-base font-black text-white flex items-center space-x-2">
                   <Activity className="w-4 h-4 text-emerald-400" />
@@ -2674,7 +2853,7 @@ export default function AdminPage({ onExit }) {
         {/* PAYMENT SETTINGS & QR UPDATE TAB */}
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {activeTab === 'qr' && (
-          <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 shadow-xl max-w-xl mx-auto">
+          <div className="fintech-card border-slate-800/70 rounded-2xl p-6 shadow-xl max-w-xl mx-auto">
             <h2 className="text-base font-black text-white mb-1">Update Platform UPI QR &amp; Payee Details</h2>
             <p className="text-xs text-slate-400 mb-5">
               Strictly controls the exact QR code and UPI ID shown to all users on the deposit page.
@@ -2687,7 +2866,7 @@ export default function AdminPage({ onExit }) {
                   type="text"
                   value={newUpiId}
                   onChange={(e) => setNewUpiId(e.target.value)}
-                  className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-4 py-2.5 text-sm font-mono text-cyan-300 focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl px-4 py-2.5 text-sm font-mono text-cyan-300 focus:outline-none focus:border-cyan-500"
                   required
                 />
               </div>
@@ -2698,7 +2877,7 @@ export default function AdminPage({ onExit }) {
                   type="text"
                   value={newPayeeName}
                   onChange={(e) => setNewPayeeName(e.target.value)}
-                  className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500"
                   required
                 />
               </div>
@@ -2738,7 +2917,7 @@ export default function AdminPage({ onExit }) {
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {activeTab === 'audio' && (
           <div className="space-y-4">
-            <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 shadow-xl">
+            <div className="fintech-card border-slate-800/70 rounded-2xl p-5 shadow-xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
                 <div>
                   <h2 className="text-base font-black text-white flex items-center space-x-2">
@@ -2879,6 +3058,7 @@ export default function AdminPage({ onExit }) {
           </div>
         )}
       </main>
+      </div>
 
       {/* ═══════════════════════════════════════════════════════════════════ */}
       {/* SCREENSHOT / PROOF VIEWER MODAL */}
@@ -2919,8 +3099,8 @@ export default function AdminPage({ onExit }) {
       {/* REJECTION REASON MODAL */}
       {/* ═══════════════════════════════════════════════════════════════════ */}
       {rejectionModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0f172a] border border-rose-500/40 rounded-2xl p-5 max-w-md w-full shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
+          <div className="fintech-card border-rose-500/35 rounded-2xl p-5 max-w-md w-full animate-modal-in">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-sm font-black text-white flex items-center gap-2">
                 <XCircle className="w-4 h-4 text-rose-400" />
@@ -2950,7 +3130,7 @@ export default function AdminPage({ onExit }) {
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
                   placeholder="Enter rejection reason..."
-                  className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-500"
+                  className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-500"
                   required
                 />
               </div>
@@ -3000,8 +3180,8 @@ export default function AdminPage({ onExit }) {
       {/* PLAYER DETAILS & LEDGER MODAL */}
       {/* ═══════════════════════════════════════════════════════════════════ */}
       {selectedPlayer && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0f172a] border border-emerald-500/30 rounded-3xl p-5 sm:p-6 max-w-2xl w-full shadow-2xl max-h-[90vh] flex flex-col">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
+          <div className="fintech-card border-blue-500/30 rounded-3xl p-5 sm:p-6 max-w-2xl w-full max-h-[90vh] flex flex-col animate-modal-in">
             <div className="flex items-start justify-between border-b border-slate-800 pb-4">
               <div>
                 <h3 className="text-base font-black text-white flex items-center gap-2">
@@ -3023,25 +3203,25 @@ export default function AdminPage({ onExit }) {
             <div className="flex-1 overflow-y-auto py-4 space-y-4 no-scrollbar">
               {/* Balances Breakdown */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3 rounded-xl bg-[#131b2e] border border-slate-800">
+                <div className="p-3 rounded-xl bg-[#0d1424]/80 border border-slate-800/80">
                   <span className="text-[10px] text-slate-400 font-bold block uppercase">Total Balance</span>
                   <span className="text-base font-black font-mono text-emerald-400">
                     ₹{Number(selectedPlayer.walletBalance || 0).toFixed(2)}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-[#131b2e] border border-slate-800">
+                <div className="p-3 rounded-xl bg-[#0d1424]/80 border border-slate-800/80">
                   <span className="text-[10px] text-slate-400 font-bold block uppercase">Deposit Cash</span>
                   <span className="text-base font-black font-mono text-cyan-300">
                     ₹{Number(selectedPlayer.depositBalance || 0).toFixed(2)}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-[#131b2e] border border-slate-800">
+                <div className="p-3 rounded-xl bg-[#0d1424]/80 border border-slate-800/80">
                   <span className="text-[10px] text-slate-400 font-bold block uppercase">Bonus Locked</span>
                   <span className="text-base font-black font-mono text-amber-300">
                     ₹{Number(selectedPlayer.bonusBalance || 0).toFixed(2)}
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-[#131b2e] border border-slate-800">
+                <div className="p-3 rounded-xl bg-[#0d1424]/80 border border-slate-800/80">
                   <span className="text-[10px] text-slate-400 font-bold block uppercase">Winnings Vault</span>
                   <span className="text-base font-black font-mono text-purple-300">
                     ₹{Number(selectedPlayer.winningsBalance || 0).toFixed(2)}
@@ -3050,7 +3230,7 @@ export default function AdminPage({ onExit }) {
               </div>
 
               {/* Promotional Wagering Progress */}
-              <div className="p-4 rounded-xl bg-[#131b2e] border border-slate-800 space-y-2">
+              <div className="p-4 rounded-xl bg-[#0d1424]/80 border border-slate-800/80 space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-slate-300">Promotional Wagering Status</span>
                   <span className="font-mono text-slate-400">
@@ -3205,8 +3385,8 @@ export default function AdminPage({ onExit }) {
         const history = Array.isArray(selectedPayout.statusHistory) ? selectedPayout.statusHistory : [];
 
         return (
-          <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#0f172a] border border-purple-500/40 rounded-3xl p-5 sm:p-6 max-w-xl w-full shadow-2xl max-h-[90vh] flex flex-col">
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
+            <div className="fintech-card border-violet-500/35 rounded-3xl p-5 sm:p-6 max-w-xl w-full max-h-[90vh] flex flex-col animate-modal-in">
               <div className="flex items-start justify-between border-b border-slate-800 pb-3.5">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -3238,13 +3418,13 @@ export default function AdminPage({ onExit }) {
 
               <div className="flex-1 overflow-y-auto py-4 space-y-4 no-scrollbar text-xs">
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 rounded-2xl bg-[#131b2e] border border-slate-800">
+                  <div className="p-3 rounded-2xl bg-[#0d1424]/80 border border-slate-800/80">
                     <span className="text-[10px] text-slate-400 uppercase font-bold block">Requested Amount</span>
                     <span className="text-xl font-black font-mono text-white">
                       ₹{Number(selectedPayout.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </span>
                   </div>
-                  <div className="p-3 rounded-2xl bg-[#131b2e] border border-slate-800">
+                  <div className="p-3 rounded-2xl bg-[#0d1424]/80 border border-slate-800/80">
                     <span className="text-[10px] text-slate-400 uppercase font-bold block">Available Balance</span>
                     <span className="text-xl font-black font-mono text-purple-300">
                       ₹{Number(freshPromo?.commissionBalance ?? selectedPayout.liveAvailableBalance ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
@@ -3252,7 +3432,7 @@ export default function AdminPage({ onExit }) {
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-[#131b2e] border border-slate-800 space-y-1.5">
+                <div className="p-3.5 rounded-2xl bg-[#0d1424]/80 border border-slate-800/80 space-y-1.5">
                   <span className="text-[10px] text-purple-300 uppercase font-black block">Promoter Information</span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div><span className="text-slate-500">Name / Handle:</span> <strong className="text-white">{selectedPayout.promoterName || freshPromo?.socialUsername || '—'}</strong></div>
@@ -3262,7 +3442,7 @@ export default function AdminPage({ onExit }) {
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-[#131b2e] border border-slate-800 space-y-1.5">
+                <div className="p-3.5 rounded-2xl bg-[#0d1424]/80 border border-slate-800/80 space-y-1.5">
                   <span className="text-[10px] text-cyan-300 uppercase font-black block">Payment Details</span>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-sm text-cyan-200 break-all font-bold">
@@ -3305,7 +3485,7 @@ export default function AdminPage({ onExit }) {
                     value={payoutRemarksDraft}
                     onChange={(e) => setPayoutRemarksDraft(e.target.value)}
                     placeholder="Add UTR / payment reference number, verification note, or rejection reason..."
-                    className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                    className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
                   />
                   <div className="flex flex-wrap gap-1.5">
                     {[
@@ -3408,11 +3588,11 @@ export default function AdminPage({ onExit }) {
       {/* PROMOTER PAYOUT STATUS CONFIRMATION MODAL (SUCCESSFUL / REJECTED) */}
       {/* ═══════════════════════════════════════════════════════════════════ */}
       {payoutConfirmAction && (
-        <div className="fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className={`bg-[#0f172a] border rounded-2xl p-5 max-w-md w-full shadow-2xl space-y-3 ${
+        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
+          <div className={`fintech-card rounded-2xl p-5 max-w-md w-full space-y-3 animate-modal-in ${
             payoutConfirmAction.targetStatus === 'SUCCESSFUL'
-              ? 'border-emerald-500/50'
-              : 'border-rose-500/50'
+              ? 'border-emerald-500/45'
+              : 'border-rose-500/45'
           }`}>
             <h3 className="text-sm font-black text-white flex items-center gap-2">
               {payoutConfirmAction.targetStatus === 'SUCCESSFUL' ? (
@@ -3442,7 +3622,7 @@ export default function AdminPage({ onExit }) {
                 value={payoutConfirmAction.remarks}
                 onChange={(e) => setPayoutConfirmAction(prev => ({ ...prev, remarks: e.target.value }))}
                 placeholder={payoutConfirmAction.targetStatus === 'SUCCESSFUL' ? 'e.g., Paid via UPI UTR 123456789012' : 'e.g., Invalid UPI ID / verification failed'}
-                className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
               />
             </div>
 
@@ -3478,8 +3658,8 @@ export default function AdminPage({ onExit }) {
 
       {/* Confirmation Action Modal */}
       {confirmationModal && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0f172a] border border-emerald-500/40 rounded-2xl p-5 max-w-md w-full shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
+          <div className="fintech-card border-blue-500/35 rounded-2xl p-5 max-w-md w-full animate-modal-in">
             <h3 className="text-sm font-black text-white flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-emerald-400" />
               <span>{confirmationModal.title}</span>

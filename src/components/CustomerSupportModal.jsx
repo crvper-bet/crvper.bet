@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MessageSquare, X, Send, Bot, ShieldCheck, Headphones } from 'lucide-react';
+import { X, Send, ShieldCheck, Headphones } from 'lucide-react';
 import { storage } from '../services/storage';
 import { useAuth } from '../context/AuthContext';
 
@@ -38,7 +38,6 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
   const handleSend = async (e) => {
     e.preventDefault();
     if (!input.trim() || !user) return;
-
     const textToSend = input.trim();
     setInput('');
     await storage.sendSupportMessage(user.id, user.phone, textToSend, 'user');
@@ -47,56 +46,57 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-      <div className="w-full max-w-md h-[560px] bg-[#0f172a] border border-cyan-500/30 rounded-2xl flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fade-in">
+      <div className="w-full max-w-md h-[560px] fintech-card rounded-3xl flex flex-col overflow-hidden animate-modal-in">
         {/* Header */}
-        <div className="bg-[#151f33] px-4 py-3.5 border-b border-slate-800 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-full bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+        <div className="bg-[#0d1424] px-4 py-3.5 border-b border-slate-800/80 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400">
               <Headphones className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center space-x-1.5">
-                <span className="font-bold text-white text-sm">CRVPER VIP Support</span>
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-white text-sm">CRVPER Support Desk</span>
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
               </div>
-              <p className="text-xs text-slate-400">Online 24/7 • Instant manual assistance</p>
+              <p className="text-[11px] text-slate-400">Online 24/7 • Direct admin assistance</p>
             </div>
           </div>
-          <button 
+          <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+            className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/70 transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Notice Pill */}
-        <div className="bg-cyan-950/40 border-b border-cyan-900/40 px-4 py-2 flex items-center space-x-2 text-xs text-cyan-300">
-          <ShieldCheck className="w-4 h-4 shrink-0 text-cyan-400" />
-          <span>Support tickets are reviewed by official CRVPER Admins.</span>
+        {/* Notice */}
+        <div className="bg-blue-500/8 border-b border-blue-500/15 px-4 py-2 flex items-center gap-2 text-xs text-blue-200">
+          <ShieldCheck className="w-4 h-4 shrink-0 text-blue-400" />
+          <span>Support tickets are reviewed directly by official admins.</span>
         </div>
 
-        {/* Message Thread */}
-        <div className="flex-1 p-4 overflow-y-auto space-y-3">
+        {/* Messages */}
+        <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[#080e1a]/60">
           {messages.map((m) => {
             const isAdmin = m.sender === 'admin';
             return (
-              <div 
-                key={m.id} 
+              <div
+                key={m.id}
                 className={`flex flex-col ${isAdmin ? 'items-start' : 'items-end'}`}
               >
-                <div 
+                <div
                   className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed ${
-                    isAdmin 
-                      ? 'bg-[#1e293b] text-slate-200 border border-slate-700/60 rounded-tl-sm' 
-                      : 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-tr-sm shadow-md'
+                    isAdmin
+                      ? 'bg-[#121b2f] text-slate-200 border border-slate-700/60 rounded-tl-sm'
+                      : 'bg-gradient-to-r from-blue-600 to-violet-600 text-white rounded-tr-sm shadow-glow-blue'
                   }`}
                 >
                   {m.text}
                 </div>
                 <span className="text-[10px] text-slate-500 mt-1 px-1">
-                  {isAdmin ? 'CRVPER Agent' : 'You'} • {m.time}
+                  {isAdmin ? 'Support Agent' : 'You'} • {m.time}
                 </span>
               </div>
             );
@@ -104,19 +104,19 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input Bar */}
-        <form onSubmit={handleSend} className="p-3 bg-[#151f33] border-t border-slate-800 flex items-center space-x-2">
+        {/* Input */}
+        <form onSubmit={handleSend} className="p-3 bg-[#0d1424] border-t border-slate-800/80 flex items-center gap-2">
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Type your message or deposit issue..."
-            className="flex-1 bg-[#0b1120] border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition"
+            placeholder="Describe your question or issue..."
+            className="fintech-input py-2.5"
           />
           <button
             type="submit"
             disabled={!input.trim()}
-            className="w-10 h-10 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-black font-bold transition shadow-lg shadow-cyan-500/20"
+            className="btn-primary w-10 h-10 shrink-0 flex items-center justify-center"
           >
             <Send className="w-4 h-4" />
           </button>

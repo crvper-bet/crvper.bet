@@ -1,35 +1,35 @@
 import React from 'react';
-import { Flame, LineChart, Wallet, User, Plus, CreditCard } from 'lucide-react';
+import { Flame, LineChart, Wallet, User, Plus } from 'lucide-react';
 import { sounds } from '../services/audio';
 
-export default function BottomNav({ activeTab, onChangeTab, onOpenSupport }) {
+export default function BottomNav({ activeTab, onChangeTab }) {
   const tabs = [
-    { id: 'home', label: 'Casino', icon: Flame },
+    { id: 'home', label: 'Games', icon: Flame },
     { id: 'wallet', label: 'Wallet', icon: Wallet },
-    // Center Deposit Action is rendered custom below
     { id: 'deposit', label: 'Deposit', isCenter: true },
     { id: 'activity', label: 'Activity', icon: LineChart },
-    { id: 'account', label: 'Profile', icon: User },
+    { id: 'account', label: 'Account', icon: User },
   ];
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 px-3 pb-2.5 pt-1 pointer-events-none select-none">
-      <nav className="max-w-md mx-auto bg-[#0d1524]/95 backdrop-blur-xl border border-slate-800/90 rounded-2xl sm:rounded-3xl p-1.5 shadow-2xl shadow-black/80 flex items-center justify-between pointer-events-auto">
+    <div className="fixed bottom-0 left-0 right-0 z-40 px-3 pb-3 pt-1 pointer-events-none select-none">
+      <nav className="max-w-md mx-auto bg-[#0a1120]/90 backdrop-blur-2xl border border-slate-700/40 rounded-2xl p-1.5 shadow-[0_18px_40px_-10px_rgba(0,0,0,0.9)] flex items-center justify-between pointer-events-auto">
         {tabs.map((tab) => {
           if (tab.isCenter) {
             return (
-              <div key="center-deposit" className="relative -top-3.5 flex flex-col items-center">
+              <div key="center-deposit" className="relative -top-3 flex flex-col items-center px-1">
                 <button
+                  type="button"
                   onClick={() => {
                     sounds.playDeposit();
                     onChangeTab('deposit');
                   }}
-                  className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 via-teal-400 to-emerald-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 flex items-center justify-center shadow-lg shadow-emerald-500/40 transition transform active:scale-90 border-2 border-[#090e17]"
+                  className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 hover:from-blue-400 hover:to-violet-500 text-white flex items-center justify-center shadow-glow-blue transition-all duration-150 active:scale-95 ring-4 ring-[#060b14]"
                   title="Instant Deposit"
                 >
-                  <Plus className="w-6 h-6 stroke-[3]" />
+                  <Plus className="w-5 h-5 stroke-[2.5]" />
                 </button>
-                <span className="text-[9px] font-black uppercase tracking-wider text-emerald-400 mt-0.5">
+                <span className="text-[9px] font-semibold uppercase tracking-wider text-blue-300 mt-1">
                   Deposit
                 </span>
               </div>
@@ -42,25 +42,24 @@ export default function BottomNav({ activeTab, onChangeTab, onOpenSupport }) {
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => {
                 sounds.playClick();
                 onChangeTab(tab.id);
               }}
-              className={`flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition duration-150 ${
+              className={`relative flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-200 ${
                 isActive
-                  ? 'text-emerald-400'
-                  : 'text-slate-400 hover:text-slate-200 active:scale-95'
+                  ? 'text-blue-400 bg-blue-500/10'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/30 active:scale-95'
               }`}
             >
-              <div className="relative">
-                <Icon className={`w-5 h-5 transition-transform duration-200 ${isActive ? 'scale-110 stroke-[2.5]' : 'stroke-[1.8]'}`} />
-                {isActive && (
-                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-emerald-400 shadow-[0_0_8px_#00e701]" />
-                )}
-              </div>
-              <span className={`text-[10px] font-black tracking-tight mt-1 ${isActive ? 'text-white' : 'text-slate-400'}`}>
+              <Icon className={`w-4 h-4 transition-transform duration-200 ${isActive ? 'scale-105 stroke-[2.25]' : 'stroke-[1.75]'}`} />
+              <span className={`text-[10px] font-semibold tracking-tight mt-1 transition-colors ${isActive ? 'text-white' : 'text-slate-400'}`}>
                 {tab.label}
               </span>
+              {isActive && (
+                <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-gradient-to-r from-blue-400 to-violet-400 transition-all duration-200" />
+              )}
             </button>
           );
         })}

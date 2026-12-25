@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Copy, Check, Upload, QrCode, ShieldCheck, Clock, CheckCircle2, XCircle } from 'lucide-react';
+import { ArrowLeft, Copy, Check, Upload, ShieldCheck, Clock, CheckCircle2, Loader2 } from 'lucide-react';
 import { storage } from '../services/storage';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
+import { StatusBadge } from '../components/ui/DesignSystem';
 
 const QUICK_AMOUNTS = [100, 200, 500, 1000, 2000, 5000];
 
 export default function DepositPage({ onBack }) {
   const { user } = useAuth();
-  const [step, setStep] = useState(1); // 1: Select Amount, 2: Scan QR & Upload Proof
+  const [step, setStep] = useState(1);
   const [amount, setAmount] = useState('100');
   const [adminSettings, setAdminSettings] = useState(() => storage.getAdminSettings());
   const [copied, setCopied] = useState(false);
@@ -17,20 +18,15 @@ export default function DepositPage({ onBack }) {
   const [submitting, setSubmitting] = useState(false);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
   const [depositHistory, setDepositHistory] = useState([]);
-
   const [loadingSettings, setLoadingSettings] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
-
-    // Dynamically fetch latest UPI QR & payment details from Supabase admin_settings
     const fetchLiveSettings = async () => {
       try {
         setLoadingSettings(true);
         const live = await storage.getAdminSettingsAsync();
-        if (isMounted && live) {
-          setAdminSettings(live);
-        }
+        if (isMounted && live) setAdminSettings(live);
       } catch (err) {
         console.warn('[DepositPage] Failed to fetch live Supabase admin settings:', err);
       } finally {
@@ -45,13 +41,10 @@ export default function DepositPage({ onBack }) {
       }
     };
 
-    // Immediate dynamic fetch on load
     fetchLiveSettings();
     loadUserDeposits();
-
     window.addEventListener('crvper_deposits_updated', loadUserDeposits);
     window.addEventListener('crvper_settings_updated', fetchLiveSettings);
-
     return () => {
       isMounted = false;
       window.removeEventListener('crvper_deposits_updated', loadUserDeposits);
@@ -70,9 +63,7 @@ export default function DepositPage({ onBack }) {
     const file = e.target.files[0];
     if (file) {
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreviewUrl(reader.result);
-      };
+      reader.onloadend = () => setPreviewUrl(reader.result);
       reader.readAsDataURL(file);
     }
   };
@@ -117,78 +108,103 @@ export default function DepositPage({ onBack }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#090e17] p-4 pb-24 selection:bg-emerald-500 selection:text-black">
-      <div className="max-w-md mx-auto">
+    <div className="min-h-screen bg-[#060b14] p-4 pb-24 selection:bg-blue-500/30 selection:text-white">
+      <div className="max-w-md mx-auto animate-fade-up">
         {/* Header */}
-        <div className="flex items-center space-x-3 mb-5">
+        <div className="flex items-center gap-3 mb-5">
           <button
-            onClick={() => {
-              sounds.playClick();
-              onBack();
-            }}
-            className="p-2.5 rounded-2xl bg-[#0f1826] hover:bg-slate-800 border border-slate-800 text-slate-300 transition"
+            type="button"
+            onClick={() => { sounds.playClick(); onBack(); }}
+            className="p-2.5 rounded-xl bg-[#0d1424] hover:bg-[#131d33] border border-slate-800 text-slate-300 transition"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-xl font-black text-white tracking-wide">Deposit INR</h1>
-            <p className="text-xs text-slate-400">Official Direct UPI Instant Transfer</p>
+            <h1 className="text-lg font-extrabold text-white tracking-tight">Deposit INR</h1>
+            <p className="text-xs text-slate-400">Official direct UPI transfer</p>
           </div>
         </div>
 
+        {/* Step Indicator */}
+        {!submittedSuccess && (
+          <div className="grid grid-cols-2 gap-2 mb-4">
+            {[
+              { n: 1, label: 'Select Amount' },
+              { n: 2, label: 'Pay & Verify' }
+            ].map((s) => (
+              <div
+                key={s.n}
+                className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 transition ${
+                  step === s.n
+                    ? 'bg-blue-500/12 border-blue-500/30 text-blue-200'
+                    : step > s.n
+                    ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
+                    : 'bg-[#0d1424] border-slate-800 text-slate-500'
+                }`}
+              >
+                <span className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center ${
+                  step === s.n ? 'bg-blue-500 text-white' : step > s.n ? 'bg-emerald-500 text-white' : 'bg-slate-800 text-slate-400'
+                }`}>
+                  {step > s.n ? '✓' : s.n}
+                </span>
+                <span>{s.label}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
         {submittedSuccess ? (
-          <div className="bg-[#0f1826] border border-emerald-500/40 rounded-3xl p-6 text-center shadow-2xl animate-fade-in">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto mb-4">
-              <CheckCircle2 className="w-8 h-8" />
+          <div className="fintech-card border-emerald-500/30 rounded-3xl p-6 text-center animate-modal-in">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 className="w-7 h-7" />
             </div>
-            <h2 className="text-xl font-black text-white">Deposit Submitted!</h2>
+            <h2 className="text-xl font-extrabold text-white">Deposit Submitted</h2>
             <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-              Your deposit of <span className="text-emerald-400 font-bold font-mono">₹{amount}</span> and payment screenshot have been submitted to CRVPER Admin verification queue.
+              Your deposit of <span className="text-emerald-400 font-bold tabular-nums-mono">₹{amount}</span> has been queued for verification.
             </p>
-            <div className="bg-[#142033] border border-slate-800 rounded-2xl p-3.5 my-4 text-xs text-slate-300 text-left">
-              <div className="flex items-center space-x-2 text-emerald-400 font-bold mb-1">
+            <div className="fintech-subcard rounded-2xl p-3.5 my-4 text-xs text-slate-300 text-left">
+              <div className="flex items-center gap-2 text-emerald-400 font-semibold mb-1">
                 <Clock className="w-4 h-4" />
-                <span>Verification Time: 2 - 5 Minutes</span>
+                <span>Estimated Verification: 2 – 5 Minutes</span>
               </div>
               <p className="text-[11px] text-slate-400">
-                Once confirmed by admin, your balance will update immediately and unlock full platform withdrawals!
+                Once approved by admin, your balance updates automatically across all devices.
               </p>
             </div>
             <button
+              type="button"
               onClick={() => {
                 setSubmittedSuccess(false);
                 setStep(1);
                 onBack();
               }}
-              className="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 text-slate-950 font-black rounded-2xl text-sm transition shadow-lg shadow-emerald-500/25"
+              className="btn-primary w-full py-3 text-sm"
             >
-              Back to Games
+              Back to Dashboard
             </button>
           </div>
         ) : step === 1 ? (
-          /* Step 1: Select Amount */
-          <div className="bg-[#0f1826] border border-slate-800/90 rounded-3xl p-5 shadow-2xl space-y-4">
+          <div className="fintech-card rounded-3xl p-5 space-y-4">
             <div>
-              <label className="text-xs font-black text-slate-400 uppercase tracking-wider block mb-2">
+              <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-2">
                 Deposit Amount (Min ₹100)
               </label>
-              <div className="relative flex items-center bg-[#131f33] border border-slate-700/80 rounded-2xl overflow-hidden focus-within:border-emerald-500 transition">
-                <span className="pl-4 pr-2 text-xl font-black text-emerald-400 font-mono">₹</span>
+              <div className="relative flex items-center bg-[#0b1220] border border-slate-700/80 rounded-xl overflow-hidden focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition">
+                <span className="pl-4 pr-2 text-xl font-bold text-blue-400 tabular-nums-mono">₹</span>
                 <input
                   type="number"
                   min="100"
                   step="10"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="w-full bg-transparent py-3.5 pr-4 text-xl font-black text-white font-mono focus:outline-none"
+                  className="w-full bg-transparent py-3 pr-4 text-2xl font-bold text-white tabular-nums-mono focus:outline-none"
                   placeholder="100"
                 />
               </div>
             </div>
 
-            {/* Quick Chips */}
             <div>
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">
+              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-2">
                 Quick Select
               </span>
               <div className="grid grid-cols-3 gap-2">
@@ -196,35 +212,31 @@ export default function DepositPage({ onBack }) {
                   <button
                     key={amt}
                     type="button"
-                    onClick={() => {
-                      sounds.playClick();
-                      setAmount(String(amt));
-                    }}
-                    className={`py-2.5 rounded-xl border font-mono font-bold text-xs transition transform active:scale-95 ${
+                    onClick={() => { sounds.playClick(); setAmount(String(amt)); }}
+                    className={`py-2.5 rounded-xl border tabular-nums-mono font-semibold text-xs transition active:scale-[0.98] ${
                       amount === String(amt)
-                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 shadow-sm shadow-emerald-500/30'
-                        : 'bg-[#142033] border-slate-800 text-slate-300 hover:border-slate-700'
+                        ? 'bg-blue-500/18 border-blue-500/50 text-blue-200'
+                        : 'fintech-subcard text-slate-300 hover:border-slate-600'
                     }`}
                   >
-                    +₹{amt}
+                    +₹{amt.toLocaleString('en-IN')}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Notice */}
-            <div className="bg-emerald-950/30 border border-emerald-800/40 rounded-2xl p-3 flex items-start space-x-2.5">
-              <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-              <p className="text-[11px] text-emerald-200/90 leading-snug">
-                Completing a ₹100 real deposit unlocks permanent instant withdrawals and full platform gaming!
+            <div className="fintech-subcard border-emerald-500/20 rounded-2xl p-3 flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <p className="text-[11px] text-slate-300 leading-relaxed">
+                A minimum ₹100 deposit permanently unlocks account withdrawals and full platform access.
               </p>
             </div>
 
             <button
+              type="button"
               onClick={() => {
-                const min = 100;
-                if (Number(amount) < min) {
-                  alert(`Minimum deposit amount is ₹${min}.`);
+                if (Number(amount) < 100) {
+                  alert('Minimum deposit amount is ₹100.');
                   return;
                 }
                 sounds.playClick();
@@ -233,66 +245,60 @@ export default function DepositPage({ onBack }) {
                 });
                 setStep(2);
               }}
-              className="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black rounded-2xl text-sm transition transform active:scale-95 shadow-lg shadow-emerald-500/25 flex items-center justify-center space-x-2"
+              className="btn-primary w-full py-3.5 text-sm"
             >
-              <span>Proceed to Pay ₹{amount}</span>
+              Proceed to Pay ₹{amount}
             </button>
           </div>
         ) : (
-          /* Step 2: Show Admin-Uploaded Official UPI QR Code */
-          <div className="bg-[#0f1826] border border-slate-800/90 rounded-3xl p-5 shadow-2xl space-y-4 animate-fade-in">
+          <div className="fintech-card rounded-3xl p-5 space-y-4 animate-fade-in">
             <div className="text-center">
-              <div className="inline-flex items-center space-x-1.5 bg-emerald-950/70 border border-emerald-500/30 px-3 py-1 rounded-full text-[11px] font-bold text-emerald-300 mb-1">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>OFFICIAL VERIFIED UPI QR</span>
+              <div className="inline-flex items-center gap-1.5 bg-emerald-500/12 border border-emerald-500/25 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span>Verified Official UPI QR</span>
               </div>
-              <h3 className="text-2xl font-black font-mono text-white mt-1">
-                ₹{amount}
+              <h3 className="text-3xl font-extrabold tabular-nums-mono text-white mt-2">
+                ₹{Number(amount).toLocaleString('en-IN')}
               </h3>
             </div>
 
-            {/* Full UPI QR Image */}
-            <div className="bg-white p-5 rounded-2xl max-w-[280px] mx-auto shadow-2xl flex flex-col items-center justify-center min-h-[240px]">
+            <div className="bg-white p-4 rounded-2xl max-w-[260px] mx-auto shadow-xl flex flex-col items-center justify-center min-h-[220px]">
               {loadingSettings && !adminSettings.qrImageUrl ? (
-                <div className="flex flex-col items-center justify-center p-8 space-y-2 text-slate-400">
-                  <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-                  <span className="text-xs font-bold text-slate-600">Loading Live QR…</span>
+                <div className="flex flex-col items-center justify-center p-8 space-y-2 text-slate-500">
+                  <Loader2 className="w-7 h-7 text-blue-500 animate-spin" />
+                  <span className="text-xs font-semibold">Loading Live QR…</span>
                 </div>
               ) : (
                 <img
                   src={adminSettings.qrImageUrl}
                   alt="UPI QR Code"
-                  className="w-56 h-56 sm:w-64 sm:h-64 object-contain rounded-lg"
+                  className="w-52 h-52 sm:w-60 sm:h-60 object-contain rounded-lg"
                 />
               )}
             </div>
 
-            {/* Payee Name & Official UPI ID */}
-            <div className="bg-[#131f33] border border-slate-700/80 rounded-2xl p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-slate-400 block uppercase font-bold tracking-wider">Payee Name</span>
-                  <span className="text-xs font-bold text-white select-all">
+            <div className="fintech-subcard rounded-2xl p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="text-[10px] text-slate-400 block uppercase font-semibold tracking-wider">Payee Name</span>
+                  <span className="text-xs font-bold text-white select-all truncate block">
                     {adminSettings.payeeName || 'CRVPER ENTERTAINMENT PVT LTD'}
                   </span>
                 </div>
-                <span className="text-[10px] bg-emerald-950/80 text-emerald-400 border border-emerald-500/40 px-2.5 py-0.5 rounded-full font-bold flex items-center">
-                  <CheckCircle2 className="w-3 h-3 mr-1 text-emerald-400" />
-                  Live Verified
-                </span>
+                <StatusBadge status="APPROVED" labelOverride="Verified" />
               </div>
 
-              <div className="border-t border-slate-800/80 pt-2 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-slate-400 block uppercase font-bold tracking-wider">UPI ID</span>
-                  <span className="text-xs font-bold text-emerald-400 font-mono select-all">
+              <div className="border-t border-slate-800 pt-2.5 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="text-[10px] text-slate-400 block uppercase font-semibold tracking-wider">UPI ID</span>
+                  <span className="text-xs font-bold text-blue-300 tabular-nums-mono select-all truncate block">
                     {adminSettings.upiId}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={handleCopyUPI}
-                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center space-x-1.5 transition active:scale-95"
+                  className="btn-ghost px-3 py-1.5 text-xs flex items-center gap-1.5 shrink-0"
                 >
                   {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copied ? 'Copied' : 'Copy'}</span>
@@ -300,15 +306,14 @@ export default function DepositPage({ onBack }) {
               </div>
             </div>
 
-            {/* Upload Screenshot & Enter UTR form */}
-            <form onSubmit={handleSubmitProof} className="space-y-3 pt-2">
+            <form onSubmit={handleSubmitProof} className="space-y-3 pt-1">
               <div>
-                <label className="text-[11px] font-bold text-slate-300 block mb-1">
+                <label className="text-[11px] font-semibold text-slate-300 block mb-1.5">
                   Upload Payment Screenshot <span className="text-rose-400">*</span>
                 </label>
-                <div className={`relative border-2 border-dashed ${
-                  previewUrl ? 'border-emerald-500 bg-emerald-950/10' : 'border-slate-700 hover:border-emerald-500 bg-[#131f33]'
-                } rounded-2xl p-4 text-center cursor-pointer transition`}>
+                <div className={`relative border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition ${
+                  previewUrl ? 'border-emerald-500/60 bg-emerald-500/8' : 'border-slate-700 hover:border-blue-500/60 bg-[#0b1220]'
+                }`}>
                   <input
                     type="file"
                     accept="image/*"
@@ -318,26 +323,22 @@ export default function DepositPage({ onBack }) {
                   />
                   {previewUrl ? (
                     <div className="flex flex-col items-center">
-                      <img
-                        src={previewUrl}
-                        alt="Preview"
-                        className="max-h-28 rounded-lg object-contain mb-1"
-                      />
-                      <span className="text-[11px] text-emerald-400 font-bold">Screenshot Attached ✓</span>
+                      <img src={previewUrl} alt="Preview" className="max-h-28 rounded-lg object-contain mb-1.5" />
+                      <span className="text-[11px] text-emerald-400 font-semibold">Screenshot attached</span>
                     </div>
                   ) : (
-                    <div className="flex flex-col items-center space-y-1 text-slate-400">
-                      <Upload className="w-6 h-6 text-emerald-400" />
-                      <span className="text-xs font-semibold text-slate-300">Click to upload payment screenshot</span>
-                      <span className="text-[10px] text-slate-500">Must be attached before submitting</span>
+                    <div className="flex flex-col items-center gap-1 text-slate-400">
+                      <Upload className="w-5 h-5 text-blue-400" />
+                      <span className="text-xs font-semibold text-slate-200">Tap to upload payment proof</span>
+                      <span className="text-[10px] text-slate-500">PNG / JPG screenshot required</span>
                     </div>
                   )}
                 </div>
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-400 block mb-1">
-                  12-Digit UTR / Transaction Reference Number
+                <label className="text-[11px] font-semibold text-slate-400 block mb-1.5">
+                  12-Digit UTR / Reference Number
                 </label>
                 <input
                   type="text"
@@ -345,67 +346,53 @@ export default function DepositPage({ onBack }) {
                   value={utr}
                   onChange={(e) => setUtr(e.target.value)}
                   placeholder="e.g. 429188204912"
-                  className="w-full bg-[#131f33] border border-slate-700 rounded-2xl px-4 py-3 text-sm text-white font-mono placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                  className="fintech-input tabular-nums-mono"
                 />
               </div>
 
-              <div className="flex items-center space-x-2 pt-1">
+              <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="w-1/3 py-3 rounded-2xl bg-slate-800 text-xs font-bold text-slate-300 hover:bg-slate-700 transition"
+                  className="btn-ghost w-1/3 py-3 text-xs"
                 >
-                  Change Amount
+                  Back
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || !previewUrl}
-                  className={`flex-1 py-3 font-black rounded-2xl text-xs sm:text-sm transition transform active:scale-95 shadow-lg ${
-                    previewUrl
-                      ? 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 hover:from-emerald-400 text-slate-950 shadow-emerald-500/25'
-                      : 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700'
-                  }`}
+                  className="btn-primary flex-1 py-3 text-xs sm:text-sm flex items-center justify-center gap-1.5"
                 >
-                  {submitting
-                    ? 'Submitting...'
-                    : previewUrl
-                    ? 'Submit Payment Proof'
-                    : 'Upload Screenshot to Proceed'}
+                  {submitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Submitting...</span>
+                    </>
+                  ) : previewUrl ? (
+                    <span>Submit Payment Proof</span>
+                  ) : (
+                    <span>Upload Screenshot</span>
+                  )}
                 </button>
               </div>
             </form>
           </div>
         )}
 
-        {/* Deposit History */}
+        {/* History */}
         {depositHistory.length > 0 && (
-          <div className="mt-6 bg-[#0f1826] border border-slate-800/90 rounded-2xl p-4 shadow-xl">
-            <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider mb-3">
+          <div className="mt-6 fintech-card rounded-2xl p-4">
+            <h4 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">
               Deposit History
             </h4>
             <div className="space-y-2">
               {depositHistory.map((d) => (
-                <div
-                  key={d.id}
-                  className="flex items-center justify-between p-2.5 bg-[#131f33] rounded-xl text-xs"
-                >
+                <div key={d.id} className="fintech-subcard flex items-center justify-between p-3 rounded-xl text-xs">
                   <div>
-                    <span className="font-mono font-bold text-white block">₹{d.amount}</span>
-                    <span className="text-[10px] text-slate-400 font-mono">UTR: {d.utr}</span>
+                    <span className="tabular-nums-mono font-bold text-white block">₹{d.amount}</span>
+                    <span className="text-[10px] text-slate-400 tabular-nums-mono">UTR: {d.utr}</span>
                   </div>
-                  <div>
-                    <span
-                      className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
-                        (d.status === 'APPROVED' || d.status === 'CONFIRMED')
-                          ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/40'
-                          : d.status === 'REJECTED'
-                          ? 'bg-rose-950 text-rose-400 border border-rose-500/40'
-                          : 'bg-amber-950 text-amber-400 border border-amber-500/40'
-                      }`}
-                    >
-                      {(d.status === 'APPROVED' || d.status === 'CONFIRMED') ? 'CONFIRMED' : d.status}
-                    </span>
-                  </div>
+                  <StatusBadge status={d.status} />
                 </div>
               ))}
             </div>

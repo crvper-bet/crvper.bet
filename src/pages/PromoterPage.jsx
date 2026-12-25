@@ -7,30 +7,31 @@ import {
 import { storage, normalizePayoutStatus } from '../services/storage';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
+import { AnimatedNumber, StatusBadge, EmptyState } from '../components/ui/DesignSystem';
 
 const STATUS_META = {
   PENDING: {
     label: 'Pending',
     description: 'Request submitted and waiting for admin review.',
-    badgeClass: 'bg-amber-950/90 text-amber-300 border border-amber-500/40',
+    badgeClass: 'bg-amber-500/12 text-amber-300 border border-amber-500/30',
     icon: Clock
   },
   PROCESSING: {
     label: 'Processing',
     description: 'Admin is reviewing or processing your payment.',
-    badgeClass: 'bg-sky-950/90 text-sky-300 border border-sky-500/40',
+    badgeClass: 'bg-blue-500/15 text-blue-300 border border-blue-500/35',
     icon: Loader2
   },
   REJECTED: {
     label: 'Rejected',
     description: 'Request rejected. Amount returned to your available commission.',
-    badgeClass: 'bg-rose-950/90 text-rose-300 border border-rose-500/40',
+    badgeClass: 'bg-rose-500/12 text-rose-300 border border-rose-500/30',
     icon: XCircle
   },
   SUCCESSFUL: {
     label: 'Successful',
     description: 'Payment has been completed and confirmed.',
-    badgeClass: 'bg-emerald-950/90 text-emerald-300 border border-emerald-500/40',
+    badgeClass: 'bg-emerald-500/12 text-emerald-300 border border-emerald-500/30',
     icon: CheckCircle2
   }
 };
@@ -447,42 +448,39 @@ export default function PromoterPage({ onExit }) {
 
   if (!livePromoter) {
     return (
-      <div className="min-h-screen bg-[#090e17] flex flex-col items-center justify-center p-4 selection:bg-purple-500 selection:text-white">
-        <div className="w-full max-w-sm bg-[#0f1826] border border-slate-800 rounded-3xl p-6 shadow-2xl relative">
+      <div className="min-h-screen bg-[#060b14] flex flex-col items-center justify-center p-4 selection:bg-violet-500/30 selection:text-white relative overflow-hidden">
+        <div className="absolute -top-32 right-1/4 w-96 h-96 bg-violet-600/12 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-32 left-1/4 w-96 h-96 bg-blue-600/12 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="w-full max-w-sm fintech-card rounded-3xl p-6 sm:p-7 relative z-10 animate-fade-up">
           <div className="text-center mb-5">
-            <div className="w-14 h-14 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 mx-auto mb-3 shadow-lg shadow-purple-500/20">
-              <Sparkles className="w-7 h-7" />
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500/20 to-blue-500/20 border border-violet-500/30 flex items-center justify-center text-violet-300 mx-auto mb-3 shadow-glow-violet">
+              <Sparkles className="w-6 h-6" />
             </div>
-            <h2 className="text-xl font-black text-white tracking-wide">
-              {isRegister ? 'Become a CRVPER Promoter' : 'Promoter / Influencer Portal'}
+            <h2 className="text-xl font-extrabold text-white tracking-tight">
+              {isRegister ? 'Become a Partner' : 'Promoter Portal'}
             </h2>
-            <p className="text-xs text-purple-300 font-semibold mt-1">
-              Earn 20% Recurring Commission on Every Deposit!
+            <p className="text-xs text-violet-300/90 font-medium mt-1">
+              Earn 20% recurring commission on every deposit
             </p>
           </div>
 
-          {/* Segmented Switcher for Sign In / Create Account */}
-          <div className="grid grid-cols-2 gap-1 bg-[#131f33] p-1 rounded-2xl mb-4 border border-slate-800">
+          {/* Segmented Switcher */}
+          <div className="grid grid-cols-2 gap-1 bg-[#080e1a] p-1 rounded-2xl mb-4 border border-slate-800/90">
             <button
               type="button"
-              onClick={() => {
-                setIsRegister(false);
-                setError('');
-              }}
-              className={`py-2 rounded-xl text-xs font-black transition ${
-                !isRegister ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+              onClick={() => { setIsRegister(false); setError(''); }}
+              className={`py-2 rounded-xl text-xs font-semibold transition-all ${
+                !isRegister ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white shadow-glow-violet' : 'text-slate-400 hover:text-white'
               }`}
             >
               Sign In
             </button>
             <button
               type="button"
-              onClick={() => {
-                setIsRegister(true);
-                setError('');
-              }}
-              className={`py-2 rounded-xl text-xs font-black transition ${
-                isRegister ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400 hover:text-white'
+              onClick={() => { setIsRegister(true); setError(''); }}
+              className={`py-2 rounded-xl text-xs font-semibold transition-all ${
+                isRegister ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white shadow-glow-violet' : 'text-slate-400 hover:text-white'
               }`}
             >
               Create Account
@@ -490,14 +488,14 @@ export default function PromoterPage({ onExit }) {
           </div>
 
           {error && (
-            <div className="mb-4 p-2.5 rounded-xl bg-red-950/60 border border-red-500/40 text-red-300 text-xs text-center font-bold">
+            <div className="mb-4 p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-300 text-xs text-center font-medium">
               {error}
             </div>
           )}
 
           <form onSubmit={handleAuth} className="space-y-3.5">
             <div>
-              <label className="text-[11px] font-bold text-slate-400 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
                 Phone Number
               </label>
               <input
@@ -506,29 +504,29 @@ export default function PromoterPage({ onExit }) {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
                 placeholder="10-digit mobile number"
-                className="w-full bg-[#131f33] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white font-mono placeholder-slate-600 focus:outline-none focus:border-purple-500"
+                className="fintech-input tabular-nums-mono"
                 required
               />
             </div>
 
             {isRegister && (
               <div>
-                <label className="text-[11px] font-bold text-slate-400 block mb-1">
-                  Social Username (IG / YouTube / Telegram)
+                <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                  Social Username
                 </label>
                 <input
                   type="text"
                   value={socialUsername}
                   onChange={(e) => setSocialUsername(e.target.value)}
                   placeholder="@crvper_creator"
-                  className="w-full bg-[#131f33] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-purple-500"
+                  className="fintech-input"
                   required
                 />
               </div>
             )}
 
             <div>
-              <label className="text-[11px] font-bold text-slate-400 block mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
                 Password
               </label>
               <input
@@ -536,14 +534,14 @@ export default function PromoterPage({ onExit }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full bg-[#131f33] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-purple-500"
+                className="fintech-input"
                 required
               />
             </div>
 
             {isRegister && (
               <div>
-                <label className="text-[11px] font-bold text-slate-400 block mb-1">
+                <label className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
                   Confirm Password
                 </label>
                 <input
@@ -551,7 +549,7 @@ export default function PromoterPage({ onExit }) {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full bg-[#131f33] border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-purple-500"
+                  className="fintech-input"
                   required
                 />
               </div>
@@ -560,21 +558,22 @@ export default function PromoterPage({ onExit }) {
             <button
               type="submit"
               disabled={authLoading}
-              className="w-full mt-2 py-3 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white font-black rounded-xl text-sm transition transform active:scale-95 shadow-lg shadow-purple-500/25 disabled:opacity-50"
+              className="btn-violet w-full mt-2 py-3 text-sm"
             >
               {authLoading
                 ? 'Connecting...'
                 : isRegister
                 ? 'Join & Generate Invite Link'
-                : 'Log In to Promoter Dashboard'}
+                : 'Sign In to Dashboard'}
             </button>
           </form>
 
           <button
+            type="button"
             onClick={onExit}
-            className="w-full mt-4 text-xs text-slate-500 hover:text-slate-300 transition text-center"
+            className="w-full mt-4 text-xs text-slate-400 hover:text-white transition text-center"
           >
-            ← Return to CRVPER Game Platform
+            ← Back to Platform
           </button>
         </div>
       </div>
@@ -582,46 +581,49 @@ export default function PromoterPage({ onExit }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#090e17] text-slate-100 p-3 sm:p-4 pb-20 selection:bg-purple-500 selection:text-white">
-      <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5">
+    <div className="min-h-screen bg-[#060b14] text-slate-100 p-3 sm:p-5 pb-20 selection:bg-violet-500/30 selection:text-white">
+      <div className="max-w-4xl mx-auto space-y-5 animate-fade-up">
         {/* Header */}
-        <div className="flex items-center justify-between bg-[#0f1826] border border-slate-800 rounded-2xl p-3">
-          <div className="flex items-center space-x-2.5 sm:space-x-3">
+        <div className="fintech-card flex items-center justify-between gap-3 rounded-2xl p-3.5 sm:px-5">
+          <div className="flex items-center gap-3 min-w-0">
             <button
+              type="button"
               onClick={onExit}
-              className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 transition"
+              className="p-2 rounded-xl bg-[#0b1220] border border-slate-800 hover:border-slate-700 text-slate-300 transition shrink-0"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-4 h-4" />
             </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-black text-white flex items-center space-x-2">
-                <span>Promoter Dashboard</span>
-                <span className="text-[10px] bg-purple-950 text-purple-400 border border-purple-500/40 px-2 py-0.5 rounded-full font-bold">
-                  20% Commission
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-extrabold text-white flex items-center flex-wrap gap-2">
+                <span className="truncate">Promoter Dashboard</span>
+                <span className="text-[10px] bg-violet-500/15 text-violet-300 border border-violet-500/30 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                  20% Rev Share
                 </span>
               </h1>
-              <p className="text-[11px] text-slate-400">
-                {livePromoter.socialUsername} ({livePromoter.phone})
+              <p className="text-[11px] text-slate-400 truncate">
+                {livePromoter.socialUsername} • <span className="tabular-nums-mono">{livePromoter.phone}</span>
                 {lastSyncedAt && (
-                  <span className="ml-2 text-emerald-400/80 font-mono">
-                    • Live {lastSyncedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                  <span className="ml-2 text-emerald-400 tabular-nums-mono">
+                    ● {lastSyncedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                   </span>
                 )}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
+              type="button"
               onClick={() => syncDashboardData(true)}
-              className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition"
+              className="p-2 rounded-xl bg-[#0b1220] hover:bg-slate-800 text-slate-300 border border-slate-800 transition"
               title="Refresh live data"
             >
-              <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin text-purple-400' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin text-blue-400' : ''}`} />
             </button>
             <button
+              type="button"
               onClick={logoutPromoter}
-              className="p-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-400 border border-rose-800 transition"
+              className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 transition"
               title="Log out"
             >
               <LogOut className="w-4 h-4" />
@@ -629,209 +631,218 @@ export default function PromoterPage({ onExit }) {
           </div>
         </div>
 
-        {/* 20% Commission Wallet Card */}
-        <div className="bg-gradient-to-r from-purple-950/80 via-indigo-950/80 to-[#0f1826] border border-purple-500/40 rounded-3xl p-5 sm:p-6 shadow-2xl relative overflow-hidden">
-          <div className="absolute right-[-20px] top-[-20px] w-40 h-40 bg-purple-500/10 rounded-full blur-2xl pointer-events-none" />
+        {/* Commission Wallet Hero */}
+        <div className="fintech-card border-violet-500/25 rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+          <div className="absolute -right-16 -top-16 w-60 h-60 bg-violet-500/14 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -left-16 -bottom-16 w-52 h-52 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <span className="text-xs font-bold text-purple-300 uppercase tracking-wider block">
-                Available Commission Balance
-              </span>
-              <div className="text-3xl sm:text-4xl font-black font-mono text-white mt-1">
-                ₹{analytics.availableCommission.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </div>
-              <p className="text-[11px] text-purple-200/80 mt-1">
-                20% automatic cut on every approved deposit by your referred players.
-              </p>
-            </div>
-
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-400 shrink-0">
-              <DollarSign className="w-7 h-7 sm:w-8 sm:h-8" />
-            </div>
-          </div>
-
-          {/* Clear Commission Balance Breakdown (Available / Pending / Paid / Earned) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
-            <div className="bg-[#0b0f19]/70 border border-purple-500/30 rounded-2xl p-2.5">
-              <span className="text-[10px] font-bold text-purple-300 uppercase block">Available</span>
-              <span className="text-sm font-black font-mono text-white">
-                ₹{analytics.availableCommission.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-            </div>
-            <div className="bg-[#0b0f19]/70 border border-amber-500/30 rounded-2xl p-2.5">
-              <span className="text-[10px] font-bold text-amber-300 uppercase block">Pending Withdrawal</span>
-              <span className="text-sm font-black font-mono text-amber-300">
-                ₹{analytics.pendingPayoutTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-              {analytics.processingOnlyTotal > 0 && (
-                <span className="text-[9px] text-sky-300 block font-mono">
-                  ₹{analytics.processingOnlyTotal.toFixed(2)} processing
+          <div className="relative z-10">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-[11px] font-semibold text-violet-300 uppercase tracking-widest block">
+                  Available Commission Balance
                 </span>
-              )}
-            </div>
-            <div className="bg-[#0b0f19]/70 border border-emerald-500/30 rounded-2xl p-2.5">
-              <span className="text-[10px] font-bold text-emerald-300 uppercase block">Total Paid Out</span>
-              <span className="text-sm font-black font-mono text-emerald-300">
-                ₹{analytics.completedPayoutTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-            </div>
-            <div className="bg-[#0b0f19]/70 border border-slate-700/80 rounded-2xl p-2.5">
-              <span className="text-[10px] font-bold text-slate-300 uppercase block">Total Earned</span>
-              <span className="text-sm font-black font-mono text-slate-100">
-                ₹{analytics.totalCommissionEarned.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-            </div>
-          </div>
+                <div className="text-3xl sm:text-4xl font-extrabold text-white mt-1.5 tracking-tight">
+                  <AnimatedNumber value={analytics.availableCommission} prefix="₹" decimals={2} />
+                </div>
+                <p className="text-xs text-slate-400 mt-1">
+                  Automatic 20% commission on every approved deposit by your referred players.
+                </p>
+              </div>
 
-          {analytics.pendingPayoutTotal > 0 && (
-            <div className="mt-3 p-2.5 rounded-xl bg-amber-950/40 border border-amber-500/30 text-[11px] text-amber-200 flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                <span>
-                  <strong>₹{analytics.pendingPayoutTotal.toFixed(2)}</strong> is held in {analytics.activePayoutCount} active withdrawal request{analytics.activePayoutCount === 1 ? '' : 's'}. Track live status in the Withdrawals tab.
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-violet-500/20 to-blue-500/20 border border-violet-500/30 flex items-center justify-center text-violet-300 shrink-0">
+                <DollarSign className="w-6 h-6 sm:w-7 sm:h-7" />
+              </div>
+            </div>
+
+            {/* Balance Breakdown */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mt-5">
+              <div className="fintech-subcard border-violet-500/25 rounded-2xl p-3">
+                <span className="text-[10px] font-semibold text-violet-300 uppercase tracking-wider block">Available</span>
+                <span className="text-base font-bold text-white mt-0.5 block">
+                  <AnimatedNumber value={analytics.availableCommission} prefix="₹" decimals={2} />
                 </span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setActiveTab('payouts')}
-                className="text-[10px] font-black uppercase text-amber-300 hover:text-amber-100 underline shrink-0"
-              >
-                Track
-              </button>
+              </div>
+              <div className="fintech-subcard border-amber-500/25 rounded-2xl p-3">
+                <span className="text-[10px] font-semibold text-amber-300 uppercase tracking-wider block">Pending Withdrawal</span>
+                <span className="text-base font-bold text-amber-300 mt-0.5 block">
+                  <AnimatedNumber value={analytics.pendingPayoutTotal} prefix="₹" decimals={2} />
+                </span>
+                {analytics.processingOnlyTotal > 0 && (
+                  <span className="text-[10px] text-blue-300 block tabular-nums-mono mt-0.5">
+                    ₹{analytics.processingOnlyTotal.toFixed(2)} processing
+                  </span>
+                )}
+              </div>
+              <div className="fintech-subcard border-emerald-500/25 rounded-2xl p-3">
+                <span className="text-[10px] font-semibold text-emerald-300 uppercase tracking-wider block">Successful Paid</span>
+                <span className="text-base font-bold text-emerald-300 mt-0.5 block">
+                  <AnimatedNumber value={analytics.completedPayoutTotal} prefix="₹" decimals={2} />
+                </span>
+              </div>
+              <div className="fintech-subcard rounded-2xl p-3">
+                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Lifetime Earned</span>
+                <span className="text-base font-bold text-slate-100 mt-0.5 block">
+                  <AnimatedNumber value={analytics.totalCommissionEarned} prefix="₹" decimals={2} />
+                </span>
+              </div>
             </div>
-          )}
 
-          {/* Withdraw Commission form */}
-          <form onSubmit={handleRequestPayout} className="mt-4 pt-4 border-t border-purple-500/20 space-y-2.5">
-            {payoutError && (
-              <div className="p-2.5 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-300 text-xs font-bold flex items-start gap-1.5">
-                <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                <span>{payoutError}</span>
-              </div>
-            )}
-            {payoutSuccess && (
-              <div className="p-2.5 rounded-xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-start space-x-1.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                <span>{payoutSuccess}</span>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <div className="sm:col-span-4 relative flex items-center bg-[#0b0f19]/80 border border-purple-500/40 rounded-xl px-3 py-2">
-                <span className="text-xs font-mono font-bold text-purple-400 mr-1.5">₹</span>
-                <input
-                  type="number"
-                  min="100"
-                  step="0.01"
-                  value={payoutAmount}
-                  onChange={(e) => {
-                    setPayoutAmount(e.target.value);
-                    payoutRequestKeyRef.current = null;
-                  }}
-                  placeholder="Amount (Min ₹100)"
-                  className="w-full bg-transparent text-xs text-white font-mono placeholder-slate-500 focus:outline-none"
-                />
+            {analytics.pendingPayoutTotal > 0 && (
+              <div className="mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>
+                    <strong className="tabular-nums-mono">₹{analytics.pendingPayoutTotal.toFixed(2)}</strong> is held in {analytics.activePayoutCount} active withdrawal request{analytics.activePayoutCount === 1 ? '' : 's'}.
+                  </span>
+                </span>
                 <button
                   type="button"
-                  onClick={() => {
-                    setPayoutAmount(String(analytics.availableCommission));
-                    payoutRequestKeyRef.current = null;
-                  }}
-                  className="ml-1 px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-bold hover:bg-purple-500/30"
+                  onClick={() => setActiveTab('payouts')}
+                  className="text-[11px] font-bold text-amber-300 hover:text-amber-100 underline shrink-0"
                 >
-                  MAX
+                  Track
                 </button>
               </div>
+            )}
 
-              <input
-                type="text"
-                value={payoutUpi}
-                onChange={(e) => {
-                  setPayoutUpi(e.target.value);
-                  payoutRequestKeyRef.current = null;
-                }}
-                placeholder="Your UPI ID or Bank Account / IFSC"
-                className="sm:col-span-5 w-full bg-[#0b0f19]/80 border border-purple-500/40 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-400"
-              />
+            {/* Withdrawal Request Form */}
+            <form onSubmit={handleRequestPayout} className="mt-5 pt-4 border-t border-slate-800/80 space-y-2.5">
+              {payoutError && (
+                <div className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-300 text-xs font-medium flex items-start gap-2">
+                  <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <span>{payoutError}</span>
+                </div>
+              )}
+              {payoutSuccess && (
+                <div className="p-3 rounded-xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span>{payoutSuccess}</span>
+                </div>
+              )}
 
-              <button
-                type="submit"
-                disabled={submittingPayout || analytics.availableCommission < 100}
-                className="sm:col-span-3 w-full px-4 py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-black font-black text-xs transition transform active:scale-95 shadow-md flex items-center justify-center space-x-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {submittingPayout ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Sending...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Withdraw</span>
-                    <ArrowUpRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
-            </div>
-            <p className="text-[10px] text-slate-400">
-              Submitted withdrawals move from Available Commission to Pending Withdrawal immediately and are permanently tracked below. Rejected requests are refunded automatically.
-            </p>
-          </form>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <div className="sm:col-span-4 relative flex items-center bg-[#0b1220] border border-slate-700/80 focus-within:border-violet-500 rounded-xl px-3 py-2 transition">
+                  <span className="text-xs tabular-nums-mono font-bold text-violet-400 mr-1.5">₹</span>
+                  <input
+                    type="number"
+                    min="100"
+                    step="0.01"
+                    value={payoutAmount}
+                    onChange={(e) => {
+                      setPayoutAmount(e.target.value);
+                      payoutRequestKeyRef.current = null;
+                    }}
+                    placeholder="Amount (Min ₹100)"
+                    className="w-full bg-transparent text-xs text-white tabular-nums-mono placeholder-slate-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPayoutAmount(String(analytics.availableCommission));
+                      payoutRequestKeyRef.current = null;
+                    }}
+                    className="ml-1 px-2 py-0.5 rounded-md bg-violet-500/20 text-violet-300 text-[10px] font-bold hover:bg-violet-500/30 transition"
+                  >
+                    MAX
+                  </button>
+                </div>
+
+                <input
+                  type="text"
+                  value={payoutUpi}
+                  onChange={(e) => {
+                    setPayoutUpi(e.target.value);
+                    payoutRequestKeyRef.current = null;
+                  }}
+                  placeholder="Your UPI ID or Bank Account / IFSC"
+                  className="sm:col-span-5 fintech-input py-2.5 text-xs"
+                />
+
+                <button
+                  type="submit"
+                  disabled={submittingPayout || analytics.availableCommission < 100}
+                  className="sm:col-span-3 btn-violet px-4 py-2.5 text-xs flex items-center justify-center gap-1.5"
+                >
+                  {submittingPayout ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Sending...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Withdraw</span>
+                      <ArrowUpRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-400">
+                Requested amounts move from Available Balance to Pending Withdrawal and remain permanently tracked. Rejected requests are automatically refunded.
+              </p>
+            </form>
+          </div>
         </div>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div className="bg-[#0f1826] border border-slate-800 rounded-2xl p-4">
-            <div className="flex items-center space-x-2 text-slate-400 mb-1">
-              <Users className="w-4 h-4 text-emerald-400" />
-              <span className="text-xs font-bold">Total Invited</span>
+          <div className="fintech-card-hover rounded-2xl p-4">
+            <div className="flex items-center gap-2 text-slate-400 mb-1.5">
+              <div className="w-7 h-7 rounded-lg bg-emerald-500/12 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                <Users className="w-3.5 h-3.5" />
+              </div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider">Total Invited</span>
             </div>
-            <span className="text-2xl font-black font-mono text-white">
+            <span className="text-2xl font-extrabold tabular-nums-mono text-white">
               {analytics.totalInvited}
             </span>
-            <span className="block text-[10px] text-slate-500 mt-0.5">
+            <span className="block text-[11px] text-slate-400 mt-0.5">
               {analytics.referredUsers.filter((u) => u.approvedDepositTotal > 0).length} active depositors
             </span>
           </div>
 
-          <div className="bg-[#0f1826] border border-slate-800 rounded-2xl p-4">
-            <div className="flex items-center space-x-2 text-slate-400 mb-1">
-              <TrendingUp className="w-4 h-4 text-emerald-400" />
-              <span className="text-xs font-bold">Approved Deposits</span>
+          <div className="fintech-card-hover rounded-2xl p-4">
+            <div className="flex items-center gap-2 text-slate-400 mb-1.5">
+              <div className="w-7 h-7 rounded-lg bg-blue-500/12 border border-blue-500/20 flex items-center justify-center text-blue-400">
+                <TrendingUp className="w-3.5 h-3.5" />
+              </div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider">Approved Deposits</span>
             </div>
-            <span className="text-2xl font-black font-mono text-emerald-400">
-              ₹{analytics.depositVolume.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            <span className="text-2xl font-extrabold text-blue-300">
+              <AnimatedNumber value={analytics.depositVolume} prefix="₹" decimals={2} />
             </span>
             {analytics.pendingDepositVolume > 0 && (
-              <span className="block text-[10px] text-amber-400 font-mono mt-0.5">
+              <span className="block text-[11px] text-amber-300 tabular-nums-mono mt-0.5">
                 +₹{analytics.pendingDepositVolume.toFixed(2)} pending
               </span>
             )}
           </div>
 
-          <div className="col-span-2 sm:col-span-1 bg-[#0f1826] border border-slate-800 rounded-2xl p-4">
-            <div className="flex items-center space-x-2 text-slate-400 mb-1">
-              <DollarSign className="w-4 h-4 text-purple-400" />
-              <span className="text-xs font-bold">20% Earned Total</span>
+          <div className="col-span-2 sm:col-span-1 fintech-card-hover rounded-2xl p-4">
+            <div className="flex items-center gap-2 text-slate-400 mb-1.5">
+              <div className="w-7 h-7 rounded-lg bg-violet-500/12 border border-violet-500/20 flex items-center justify-center text-violet-400">
+                <DollarSign className="w-3.5 h-3.5" />
+              </div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider">20% Earned Total</span>
             </div>
-            <span className="text-2xl font-black font-mono text-purple-300">
-              ₹{analytics.totalCommissionEarned.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            <span className="text-2xl font-extrabold text-violet-300">
+              <AnimatedNumber value={analytics.totalCommissionEarned} prefix="₹" decimals={2} />
             </span>
-            <span className="block text-[10px] text-slate-500 mt-0.5">
+            <span className="block text-[11px] text-slate-400 mt-0.5">
               Lifetime commission
             </span>
           </div>
         </div>
 
-        {/* Live Movements Tabs: Invited Players / Deposits / Commission Payouts */}
-        <div className="bg-[#0f1826] border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-4">
-          <div className="grid grid-cols-3 gap-1.5 bg-[#131f33] p-1 rounded-2xl border border-slate-800">
+        {/* Live Movements Tabs */}
+        <div className="fintech-card rounded-3xl p-4 sm:p-5 space-y-4">
+          <div className="grid grid-cols-3 gap-1.5 bg-[#080e1a] p-1 rounded-2xl border border-slate-800/90">
             <button
               type="button"
               onClick={() => setActiveTab('players')}
-              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black transition ${
+              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all ${
                 activeTab === 'players'
-                  ? 'bg-purple-600 text-white shadow'
+                  ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white shadow-glow-violet'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -840,9 +851,9 @@ export default function PromoterPage({ onExit }) {
             <button
               type="button"
               onClick={() => setActiveTab('deposits')}
-              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black transition ${
+              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all ${
                 activeTab === 'deposits'
-                  ? 'bg-emerald-600 text-white shadow'
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-glow-emerald'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -851,9 +862,9 @@ export default function PromoterPage({ onExit }) {
             <button
               type="button"
               onClick={() => setActiveTab('payouts')}
-              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black transition ${
+              className={`py-2 px-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all ${
                 activeTab === 'payouts'
-                  ? 'bg-indigo-600 text-white shadow'
+                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-glow-blue'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -863,45 +874,47 @@ export default function PromoterPage({ onExit }) {
 
           {/* Tab 1: Invited Players Movements */}
           {activeTab === 'players' && (
-            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
               {analytics.referredUsers.length === 0 ? (
-                <p className="text-xs text-slate-500 text-center py-8">
-                  No referred players yet. Share your link or code below to start earning 20% commission!
-                </p>
+                <EmptyState
+                  icon={Users}
+                  title="No referred players yet"
+                  description="Share your referral link or code below to start earning 20% commission."
+                />
               ) : (
                 analytics.referredUsers.map((u) => (
                   <div
                     key={u.id}
-                    className="flex items-center justify-between p-3 bg-[#131f33] border border-slate-800/80 rounded-2xl text-xs"
+                    className="fintech-subcard flex items-center justify-between gap-3 p-3.5 rounded-2xl text-xs hover:border-slate-700/80 transition"
                   >
-                    <div>
-                      <div className="flex items-center space-x-2">
-                        <span className="font-mono font-bold text-white">{maskPhone(u.phone)}</span>
+                    <div className="min-w-0">
+                      <div className="flex items-center flex-wrap gap-2">
+                        <span className="tabular-nums-mono font-bold text-white">{maskPhone(u.phone)}</span>
                         <span
-                          className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                             u.approvedDepositTotal > 0
-                              ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/40'
-                              : 'bg-slate-800 text-slate-300 border border-slate-700'
+                              ? 'bg-emerald-500/12 text-emerald-300 border-emerald-500/25'
+                              : 'bg-slate-800/80 text-slate-300 border-slate-700'
                           }`}
                         >
-                          {u.approvedDepositTotal > 0 ? 'Depositor ✓' : 'Joined'}
+                          {u.approvedDepositTotal > 0 ? 'Depositor' : 'Joined'}
                         </span>
                       </div>
-                      <span className="text-[10px] text-slate-400 block mt-0.5">
-                        Joined: {formatDateTime(u.createdAt)} • Wallet: ₹{Number(u.walletBalance || 0).toFixed(2)}
+                      <span className="text-[11px] text-slate-400 block mt-0.5 truncate">
+                        Joined {formatDateTime(u.createdAt)} • Wallet ₹{Number(u.walletBalance || 0).toFixed(2)}
                       </span>
                     </div>
 
-                    <div className="text-right font-mono">
-                      <span className="text-xs font-black text-emerald-400 block">
-                        Dep: ₹{u.approvedDepositTotal.toFixed(2)}
+                    <div className="text-right tabular-nums-mono shrink-0">
+                      <span className="text-xs font-bold text-emerald-400 block">
+                        Dep ₹{u.approvedDepositTotal.toFixed(2)}
                       </span>
-                      <span className="text-[10px] font-bold text-purple-300 block">
+                      <span className="text-[11px] font-semibold text-violet-300 block">
                         +₹{u.commissionGenerated.toFixed(2)} (20%)
                       </span>
                       {u.pendingDepositTotal > 0 && (
-                        <span className="text-[9px] text-amber-400 block">
-                          Pending: ₹{u.pendingDepositTotal.toFixed(2)}
+                        <span className="text-[10px] text-amber-300 block">
+                          Pending ₹{u.pendingDepositTotal.toFixed(2)}
                         </span>
                       )}
                     </div>
@@ -913,67 +926,59 @@ export default function PromoterPage({ onExit }) {
 
           {/* Tab 2: Referred Players Deposits Feed */}
           {activeTab === 'deposits' && (
-            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
               {analytics.referredDeposits.length === 0 ? (
-                <p className="text-xs text-slate-500 text-center py-8">
-                  No deposits recorded from your invited players yet.
-                </p>
+                <EmptyState
+                  icon={ArrowDownLeft}
+                  title="No referred deposits yet"
+                  description="Deposits made by your invited players will appear here live."
+                />
               ) : (
                 analytics.referredDeposits.map((d) => {
                   const comm = Number((Number(d.amount || 0) * 0.20).toFixed(2));
                   return (
                     <div
                       key={d.id}
-                      className="flex items-center justify-between p-3 bg-[#131f33] border border-slate-800/80 rounded-2xl text-xs"
+                      className="fintech-subcard flex items-center justify-between gap-3 p-3.5 rounded-2xl text-xs hover:border-slate-700/80 transition"
                     >
-                      <div className="flex items-center space-x-2.5">
+                      <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                          className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
                             d.status === 'APPROVED'
-                              ? 'bg-emerald-500/15 text-emerald-400'
+                              ? 'bg-emerald-500/12 border-emerald-500/20 text-emerald-400'
                               : d.status === 'REJECTED'
-                              ? 'bg-rose-500/15 text-rose-400'
-                              : 'bg-amber-500/15 text-amber-400'
+                              ? 'bg-rose-500/12 border-rose-500/20 text-rose-400'
+                              : 'bg-amber-500/12 border-amber-500/20 text-amber-400'
                           }`}
                         >
                           <ArrowDownLeft className="w-4 h-4" />
                         </div>
-                        <div>
-                          <span className="font-mono font-bold text-white block">
+                        <div className="min-w-0">
+                          <span className="tabular-nums-mono font-bold text-white block truncate">
                             {maskPhone(d.userPhone)} • ₹{Number(d.amount || 0).toFixed(2)}
                           </span>
-                          <span className="text-[10px] text-slate-400 block">
+                          <span className="text-[11px] text-slate-400 block truncate">
                             {formatDateTime(d.createdAt)} • UTR: {d.utr || 'N/A'}
                           </span>
                         </div>
                       </div>
 
-                      <div className="text-right">
+                      <div className="text-right shrink-0">
+                        <StatusBadge status={d.status} />
                         <span
-                          className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full inline-block ${
+                          className={`block text-[10px] tabular-nums-mono font-semibold mt-1 ${
                             d.status === 'APPROVED'
-                              ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/40'
-                              : d.status === 'REJECTED'
-                              ? 'bg-rose-950 text-rose-400 border border-rose-500/40'
-                              : 'bg-amber-950 text-amber-400 border border-amber-500/40'
-                          }`}
-                        >
-                          {d.status}
-                        </span>
-                        <span
-                          className={`block text-[10px] font-mono font-bold mt-1 ${
-                            d.status === 'APPROVED'
-                              ? 'text-purple-300'
+                              ? 'text-violet-300'
                               : d.status === 'REJECTED'
                               ? 'text-slate-500 line-through'
                               : 'text-amber-300'
                           }`}
                         >
                           {d.status === 'APPROVED'
-                            ? `+₹${comm.toFixed(2)} Credited`
+                            ? `+₹${comm.toFixed(2)} credited`
                             : d.status === 'PENDING'
                             ? `Pending +₹${comm.toFixed(2)}`
-                            : `₹${comm.toFixed(2)} Void`}
+                            : `₹${comm.toFixed(2)} void`}
                         </span>
                       </div>
                     </div>
@@ -999,10 +1004,10 @@ export default function PromoterPage({ onExit }) {
                     key={f.id}
                     type="button"
                     onClick={() => setPayoutStatusFilter(f.id)}
-                    className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wide shrink-0 transition border ${
+                    className={`px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 transition border ${
                       payoutStatusFilter === f.id
-                        ? 'bg-indigo-600 text-white border-indigo-400/60'
-                        : 'bg-[#131f33] text-slate-400 border-slate-700/70 hover:text-white'
+                        ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white border-blue-400/40 shadow-glow-blue'
+                        : 'bg-[#0b1220] text-slate-400 border-slate-800 hover:text-white hover:border-slate-700'
                     }`}
                   >
                     {f.label}
@@ -1012,14 +1017,11 @@ export default function PromoterPage({ onExit }) {
 
               <div className="space-y-2.5 max-h-[28rem] overflow-y-auto pr-1">
                 {filteredPayouts.length === 0 ? (
-                  <div className="text-center py-8 bg-[#131f33]/40 border border-slate-800/70 rounded-2xl">
-                    <Wallet className="w-6 h-6 text-slate-600 mx-auto mb-2" />
-                    <p className="text-xs text-slate-400 font-semibold">
-                      {payouts.length === 0
-                        ? 'No commission withdrawal requests yet. Minimum payout is ₹100.'
-                        : `No ${payoutStatusFilter.toLowerCase()} withdrawal requests found.`}
-                    </p>
-                  </div>
+                  <EmptyState
+                    icon={Wallet}
+                    title={payouts.length === 0 ? 'No withdrawals yet' : `No ${payoutStatusFilter.toLowerCase()} withdrawals`}
+                    description={payouts.length === 0 ? 'Submit a withdrawal request (min ₹100) to track it here.' : 'Try selecting another status filter above.'}
+                  />
                 ) : (
                   filteredPayouts.map((p) => {
                     const meta = STATUS_META[p.status] || STATUS_META.PENDING;
@@ -1030,18 +1032,18 @@ export default function PromoterPage({ onExit }) {
                     return (
                       <div
                         key={p.id}
-                        className="p-3.5 bg-[#131f33] border border-slate-800/90 rounded-2xl text-xs space-y-2.5"
+                        className="fintech-subcard p-4 rounded-2xl text-xs space-y-3 hover:border-slate-700/80 transition"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="space-y-0.5">
                             <div className="flex items-center flex-wrap gap-2">
-                              <span className="font-mono font-black text-white text-sm">
+                              <span className="tabular-nums-mono font-bold text-white text-sm">
                                 ₹{Number(p.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => handleCopyWithdrawalId(p.id)}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[10px] font-mono text-indigo-300 hover:text-white transition"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0b1220] border border-slate-700/70 text-[10px] tabular-nums-mono text-blue-300 hover:text-white transition"
                                 title="Copy Withdrawal ID"
                               >
                                 <span>{p.id}</span>
@@ -1052,47 +1054,47 @@ export default function PromoterPage({ onExit }) {
                                 )}
                               </button>
                             </div>
-                            <span className="text-[10px] text-slate-400 block">
+                            <span className="text-[11px] text-slate-400 block">
                               {meta.description}
                             </span>
                           </div>
 
                           <span
-                            className={`inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-1 rounded-full shrink-0 ${meta.badgeClass}`}
+                            className={`inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shrink-0 ${meta.badgeClass}`}
                           >
                             <StatusIcon className={`w-3 h-3 ${p.status === 'PROCESSING' ? 'animate-spin' : ''}`} />
                             <span>{meta.label}</span>
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-800/70 text-[10px]">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2.5 border-t border-slate-800/80 text-[11px]">
                           <div>
-                            <span className="text-slate-500 uppercase font-bold block">Payment Details</span>
-                            <span className="font-mono text-slate-200 break-all">{p.paymentDetails || p.upiId || '—'}</span>
+                            <span className="text-[10px] text-slate-500 uppercase font-semibold tracking-wider block">Payment Details</span>
+                            <span className="tabular-nums-mono text-slate-200 break-all">{p.paymentDetails || p.upiId || '—'}</span>
                           </div>
                           <div>
-                            <span className="text-slate-500 uppercase font-bold block">Requested</span>
-                            <span className="font-mono text-slate-300">{formatDateTime(p.createdAt)}</span>
+                            <span className="text-[10px] text-slate-500 uppercase font-semibold tracking-wider block">Requested</span>
+                            <span className="tabular-nums-mono text-slate-300">{formatDateTime(p.createdAt)}</span>
                           </div>
                           <div>
-                            <span className="text-slate-500 uppercase font-bold block">Last Updated</span>
-                            <span className="font-mono text-slate-300">{formatDateTime(p.updatedAt || p.createdAt)}</span>
+                            <span className="text-[10px] text-slate-500 uppercase font-semibold tracking-wider block">Last Updated</span>
+                            <span className="tabular-nums-mono text-slate-300">{formatDateTime(p.updatedAt || p.createdAt)}</span>
                           </div>
                         </div>
 
                         {(p.adminRemarks || (p.status === 'REJECTED' && p.rejectionReason)) && (
                           <div
-                            className={`p-2 rounded-xl border text-[11px] flex items-start gap-1.5 ${
+                            className={`p-2.5 rounded-xl border text-[11px] flex items-start gap-2 ${
                               p.status === 'REJECTED'
-                                ? 'bg-rose-950/40 border-rose-500/30 text-rose-200'
+                                ? 'bg-rose-500/10 border-rose-500/25 text-rose-200'
                                 : p.status === 'SUCCESSFUL'
-                                ? 'bg-emerald-950/30 border-emerald-500/30 text-emerald-200'
-                                : 'bg-slate-900/70 border-slate-700/80 text-slate-200'
+                                ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-200'
+                                : 'bg-[#0b1220] border-slate-700/70 text-slate-200'
                             }`}
                           >
                             <MessageSquareText className="w-3.5 h-3.5 shrink-0 mt-0.5 opacity-80" />
                             <div>
-                              <span className="font-bold block text-[10px] uppercase opacity-80">
+                              <span className="font-bold block text-[10px] uppercase tracking-wider opacity-80">
                                 Admin Remarks {p.status === 'REJECTED' ? '• Refunded to Available Balance' : ''}
                               </span>
                               <span>{p.adminRemarks || p.rejectionReason}</span>
@@ -1105,23 +1107,23 @@ export default function PromoterPage({ onExit }) {
                             <button
                               type="button"
                               onClick={() => setExpandedPayoutId(isExpanded ? null : p.id)}
-                              className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-300 hover:text-indigo-200 transition"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-300 hover:text-blue-200 transition"
                             >
                               {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                               <span>{isExpanded ? 'Hide status timeline' : `View status timeline (${history.length})`}</span>
                             </button>
 
                             {isExpanded && (
-                              <div className="mt-2 ml-1.5 pl-3 border-l border-slate-700 space-y-2">
+                              <div className="mt-2.5 ml-1.5 pl-3 border-l border-slate-700 space-y-2 animate-fade-in">
                                 {history.map((step, i) => {
                                   const sm = STATUS_META[normalizePayoutStatus(step.status)] || STATUS_META.PENDING;
                                   return (
-                                    <div key={i} className="text-[10px]">
-                                      <div className="flex items-center gap-2">
-                                        <span className={`px-1.5 py-0.5 rounded font-black uppercase ${sm.badgeClass}`}>
+                                    <div key={i} className="text-[11px]">
+                                      <div className="flex items-center flex-wrap gap-2">
+                                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${sm.badgeClass}`}>
                                           {sm.label}
                                         </span>
-                                        <span className="font-mono text-slate-400">{formatDateTime(step.at)}</span>
+                                        <span className="tabular-nums-mono text-[10px] text-slate-400">{formatDateTime(step.at)}</span>
                                       </div>
                                       {step.remarks && (
                                         <p className="text-slate-300 mt-0.5">{step.remarks}</p>
@@ -1143,47 +1145,56 @@ export default function PromoterPage({ onExit }) {
         </div>
 
         {/* Unique Invite Link & Promo Code Share */}
-        <div className="bg-[#0f1826] border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
-          <h3 className="text-sm font-black text-white flex items-center space-x-2">
-            <Share2 className="w-4 h-4 text-purple-400" />
-            <span>Your Unique Referral Link</span>
-          </h3>
-
-          <div className="bg-[#131f33] border border-slate-700/80 rounded-2xl p-3 flex items-center justify-between">
-            <span className="text-xs font-mono text-purple-300 truncate mr-2">
-              {inviteLink}
-            </span>
-            <button
-              onClick={handleCopyLink}
-              className="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center space-x-1 transition shrink-0"
-            >
-              {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
-            </button>
-          </div>
-
-          <div>
-            <span className="text-[11px] font-bold text-slate-400 block mb-1">
-              Your Referral Code
-            </span>
-            <div className="flex items-center space-x-2">
-              <span className="px-4 py-2 rounded-xl bg-purple-950/60 border border-purple-500/40 font-mono font-black text-lg text-purple-300 tracking-wider">
-                {livePromoter.code}
-              </span>
-              <button
-                onClick={handleCopyCode}
-                className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-xs text-slate-300 font-bold transition"
-              >
-                {copiedCode ? 'Copied ✓' : 'Copy Code'}
-              </button>
+        <div className="fintech-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-violet-500/15 border border-violet-500/25 flex items-center justify-center text-violet-300">
+              <Share2 className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-white">Your Referral Link &amp; Code</h3>
+              <p className="text-[11px] text-slate-400">Share anywhere to earn 20% commission on every approved deposit</p>
             </div>
           </div>
 
-          <div className="bg-purple-950/20 border border-purple-500/20 rounded-2xl p-3.5 text-xs text-purple-200/80 space-y-1">
-            <p className="font-bold text-white">How You Get Paid:</p>
-            <p>1. Share your link or code on YouTube, Instagram bio, Telegram, or WhatsApp.</p>
-            <p>2. When users click and register, they get ₹150 pre-deposit bonus instantly.</p>
-            <p>3. Every time they make a deposit (Min ₹100), <strong>20% of the deposit</strong> is automatically added to your Commission Wallet.</p>
+          <div className="fintech-subcard rounded-2xl p-3 flex items-center justify-between gap-2">
+            <span className="text-xs tabular-nums-mono text-blue-300 truncate">
+              {inviteLink}
+            </span>
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="btn-primary px-3.5 py-1.5 text-xs flex items-center gap-1.5 shrink-0"
+            >
+              {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedLink ? 'Copied' : 'Copy Link'}</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <div>
+              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                Referral Code
+              </span>
+              <div className="flex items-center gap-2">
+                <span className="px-4 py-2 rounded-xl bg-violet-500/12 border border-violet-500/30 tabular-nums-mono font-bold text-base text-violet-200 tracking-wider">
+                  {livePromoter.code}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyCode}
+                  className="btn-ghost px-3.5 py-2 text-xs"
+                >
+                  {copiedCode ? 'Copied ✓' : 'Copy Code'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="fintech-subcard border-violet-500/20 rounded-2xl p-4 text-xs text-slate-300 space-y-1.5">
+            <p className="font-bold text-white">How Commissions Work</p>
+            <p>1. Share your link or code on YouTube, Instagram, Telegram, or WhatsApp.</p>
+            <p>2. Referred players receive an instant ₹150 welcome bonus upon signup.</p>
+            <p>3. Every approved deposit (min ₹100) credits <strong className="text-violet-300">20% automatically</strong> to your Available Balance.</p>
           </div>
         </div>
       </div>

@@ -165,7 +165,7 @@ export default function App() {
   // ROUTE 7: ACTIVITY TAB
   if (currentView === 'activity') {
     return (
-      <div className="min-h-screen bg-[#090e17]">
+      <div className="min-h-screen bg-[#060b14]">
         <Navbar
           onOpenSupport={() => setSupportModalOpen(true)}
           onOpenProfile={() => setProfileModalOpen(true)}
@@ -191,7 +191,7 @@ export default function App() {
 
   // ROUTE 8: MAIN HOME DASHBOARD
   return (
-    <div className="min-h-screen bg-[#090e17] text-slate-100 flex flex-col selection:bg-emerald-500 selection:text-black">
+    <div className="min-h-screen bg-[#060b14] text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-white">
       {/* Top Navbar */}
       <Navbar
         onOpenSupport={() => setSupportModalOpen(true)}
@@ -206,7 +206,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 pb-24">
+      <main className="flex-1 pb-28">
         {/* Carousel Banner */}
         <BannerCarousel onActionClick={handleBannerAction} />
 
@@ -234,19 +234,19 @@ export default function App() {
         <Leaderboard />
 
         {/* Footer Admin & Promoter Links */}
-        <div className="max-w-4xl mx-auto px-4 mt-8 mb-6 flex items-center justify-center space-x-6 text-xs text-slate-500">
+        <div className="max-w-5xl mx-auto px-4 mt-8 mb-4 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs text-slate-500">
           <button
             onClick={() => setCurrentView('admin')}
-            className="hover:text-emerald-400 transition"
+            className="hover:text-blue-400 transition"
           >
-            Admin Control Center (crvvper)
+            Admin Control Center
           </button>
-          <span>•</span>
+          <span className="text-slate-700">•</span>
           <button
             onClick={() => setCurrentView('promoter')}
-            className="hover:text-purple-400 transition"
+            className="hover:text-violet-400 transition"
           >
-            Promoter & Influencer Hub (20%)
+            Promoter Hub (20% Commission)
           </button>
         </div>
       </main>

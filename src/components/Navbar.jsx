@@ -1,118 +1,121 @@
 import React from 'react';
-import { User, Bell, Headphones, Plus, Wallet, Sparkles, ShieldCheck } from 'lucide-react';
+import { User, Headphones, Plus, Zap } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
+import { AnimatedNumber } from './ui/DesignSystem';
 
-export default function Navbar({ 
-  onOpenSupport, 
-  onOpenProfile, 
-  onOpenPromoter, 
+export default function Navbar({
+  onOpenSupport,
+  onOpenProfile,
+  onOpenPromoter,
   onOpenAdmin,
   onGoToDeposit,
-  onGoToWallet 
+  onGoToWallet
 }) {
   const { user } = useAuth();
-  const balance = user ? Number(user.walletBalance || 0).toFixed(2) : '0.00';
+  const balance = user ? Number(user.walletBalance || 0) : 0;
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#090e17]/95 backdrop-blur-xl border-b border-slate-800/80 px-3 sm:px-4 py-2.5">
-      <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
-        {/* Brand Logo - Stake / BC.Game style */}
-        <div 
-          className="flex items-center space-x-2 cursor-pointer select-none shrink-0" 
+    <header className="sticky top-0 z-40 w-full bg-[#060b14]/82 backdrop-blur-xl border-b border-slate-800/70 px-3 sm:px-5 py-2.5">
+      <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
+        {/* Brand Identity */}
+        <button
+          type="button"
+          className="flex items-center space-x-2.5 cursor-pointer select-none shrink-0 group"
           onClick={() => {
             sounds.playClick();
             window.location.hash = '';
           }}
         >
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 p-[1.5px] shadow-lg shadow-emerald-500/25">
-            <div className="w-full h-full bg-[#090e17] rounded-[10px] flex items-center justify-center font-black text-emerald-400 text-sm">
-              C
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 p-[1px] shadow-glow-blue transition-transform duration-200 group-hover:scale-105">
+            <div className="w-full h-full bg-[#080e1a] rounded-[11px] flex items-center justify-center">
+              <Zap className="w-4 h-4 text-blue-400 fill-blue-400/20" />
             </div>
           </div>
-          <div className="flex items-baseline">
-            <span className="text-xl sm:text-2xl font-black tracking-tight text-white font-sans">
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-lg sm:text-xl font-extrabold tracking-tight text-white">
               CRVPER
             </span>
-            <span className="ml-1 text-[10px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-950/80 border border-emerald-500/30 px-1.5 py-0.5 rounded-md hidden xs:inline-block">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-blue-300 bg-blue-500/12 border border-blue-500/25 px-1.5 py-0.5 rounded-md hidden xs:inline-block">
               BET
             </span>
           </div>
-        </div>
+        </button>
 
-        {/* Center / Right Action Controls */}
-        <div className="flex items-center space-x-2 sm:space-x-2.5">
-          {/* Quick Balance & Instant Deposit Pill (If Logged In) */}
+        {/* Quick Actions */}
+        <div className="flex items-center gap-2">
           {user && (
-            <div className="flex items-center bg-[#0f1826] border border-slate-800/90 rounded-2xl p-1 shadow-inner">
+            <div className="flex items-center bg-[#0d1424]/90 border border-slate-800/90 rounded-2xl p-1 shadow-card">
               <button
+                type="button"
                 onClick={() => {
                   sounds.playClick();
                   if (onGoToWallet) onGoToWallet();
                 }}
-                className="flex items-center space-x-1.5 px-2.5 py-1 text-left hover:text-white transition group"
-                title="View Wallet Vault"
+                className="flex items-center gap-1.5 px-2.5 py-1 text-left transition group rounded-xl hover:bg-slate-800/40"
+                title="View Wallet"
               >
-                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <div className="flex items-baseline space-x-0.5">
-                  <span className="text-[11px] font-bold text-slate-400 font-mono">₹</span>
-                  <span className="text-xs sm:text-sm font-black font-mono text-white tracking-tight group-hover:text-emerald-300">
-                    {balance}
-                  </span>
-                </div>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                <span className="text-xs sm:text-sm font-bold text-white group-hover:text-blue-300 transition-colors">
+                  <AnimatedNumber value={balance} prefix="₹" decimals={2} />
+                </span>
               </button>
 
               <button
+                type="button"
                 onClick={() => {
                   sounds.playDeposit();
                   if (onGoToDeposit) onGoToDeposit();
                 }}
-                className="px-3 py-1 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-xs flex items-center space-x-1 transition shadow-md shadow-emerald-500/20 active:scale-95"
+                className="btn-primary px-3 py-1.5 text-xs flex items-center gap-1"
                 title="Deposit Funds"
               >
-                <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                 <span className="hidden xs:inline">Deposit</span>
               </button>
             </div>
           )}
 
-          {/* 24/7 VIP Support Button */}
+          {/* Support */}
           <button
+            type="button"
             onClick={() => {
               sounds.playClick();
               onOpenSupport();
             }}
-            className="relative p-2 rounded-xl bg-[#0f1826] hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-emerald-400 transition"
-            title="Live Customer Support"
+            className="relative p-2 rounded-xl bg-[#0d1424] hover:bg-[#131d33] border border-slate-800/90 hover:border-slate-700 text-slate-300 hover:text-blue-300 transition"
+            title="Live Support"
           >
             <Headphones className="w-4 h-4" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#090e17]" />
+            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400 ring-2 ring-[#060b14]" />
           </button>
 
-          {/* User Profile or Login */}
+          {/* Profile */}
           {user ? (
             <button
+              type="button"
               onClick={() => {
                 sounds.playClick();
                 onOpenProfile();
               }}
-              className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-[#0f1826] border border-slate-800 hover:border-emerald-500/50 text-slate-200 transition flex items-center space-x-1.5"
+              className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-[#0d1424] hover:bg-[#131d33] border border-slate-800/90 hover:border-blue-500/40 text-slate-200 transition flex items-center gap-1.5"
               title="My Account"
             >
-              <div className="w-6 h-6 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-blue-500/20 to-violet-500/20 border border-blue-500/25 flex items-center justify-center text-blue-300">
                 <User className="w-3.5 h-3.5" />
               </div>
-              <span className="hidden sm:inline text-xs font-mono font-bold">
-                {user.phone ? user.phone.slice(-4) : 'User'}
+              <span className="hidden sm:inline text-xs tabular-nums-mono font-semibold text-slate-300">
+                ••{user.phone ? user.phone.slice(-4) : '00'}
               </span>
             </button>
           ) : (
             <button
+              type="button"
               onClick={() => {
                 sounds.playClick();
                 onOpenProfile();
               }}
-              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 text-xs font-black transition shadow-lg shadow-emerald-500/25 active:scale-95"
+              className="btn-primary px-4 py-1.5 text-xs"
             >
               Log In
             </button>
