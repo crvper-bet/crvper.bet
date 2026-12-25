@@ -276,49 +276,55 @@ async function fetchSupabaseConfig() {
 async function pushSupabaseConfig(partial) {
   if (!supabase) return;
   try {
-    const { data: existing } = await supabase
-      .from('admin_settings')
-      .select('*')
-      .eq('id', 1)
-      .single();
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { data: existing, error: fetchErr } = await supabase
+        .from('admin_settings')
+        .select('*')
+        .eq('id', 1)
+        .single();
+      if (fetchErr || !existing) break;
 
-    let currentQr = '';
-    let currentModes = {};
-    let currentData = {};
-    let extraEnvelope = {};
+      let currentQr = '';
+      let currentModes = {};
+      let currentData = {};
+      let extraEnvelope = {};
 
-    try {
-      const parsed = JSON.parse(existing?.qr_image_url || '{}');
-      if (parsed && typeof parsed === 'object') {
-        currentQr = parsed.qr || '';
-        currentModes = parsed.soundModes || {};
-        currentData = parsed.soundData || {};
-        const { qr: _q, soundModes: _m, soundData: _d, ...rest } = parsed;
-        extraEnvelope = rest;
-      } else {
+      try {
+        const parsed = JSON.parse(existing?.qr_image_url || '{}');
+        if (parsed && typeof parsed === 'object') {
+          currentQr = parsed.qr || '';
+          currentModes = parsed.soundModes || {};
+          currentData = parsed.soundData || {};
+          const { qr: _q, soundModes: _m, soundData: _d, ...rest } = parsed;
+          extraEnvelope = rest;
+        } else {
+          currentQr = existing?.qr_image_url || '';
+        }
+      } catch {
         currentQr = existing?.qr_image_url || '';
       }
-    } catch {
-      currentQr = existing?.qr_image_url || '';
+
+      const mergedEnvelope = JSON.stringify({
+        ...extraEnvelope,
+        qr: partial.qr !== undefined ? partial.qr : currentQr,
+        soundModes: { ...currentModes, ...(partial.soundModes || {}) },
+        soundData: { ...currentData, ...(partial.soundData || {}) }
+      });
+
+      let query = supabase
+        .from('admin_settings')
+        .update({
+          qr_image_url: mergedEnvelope,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', 1);
+      if (existing.updated_at) {
+        query = query.eq('updated_at', existing.updated_at);
+      }
+      const { data: updated, error: updErr } = await query.select('id').maybeSingle();
+      if (!updErr && updated) return;
+      await new Promise((r) => setTimeout(r, 50 + Math.random() * 80));
     }
-
-    const mergedEnvelope = JSON.stringify({
-      ...extraEnvelope,
-      qr: partial.qr !== undefined ? partial.qr : currentQr,
-      soundModes: { ...currentModes, ...(partial.soundModes || {}) },
-      soundData: { ...currentData, ...(partial.soundData || {}) }
-    });
-
-    await supabase.from('admin_settings').upsert({
-      id: 1,
-      upi_id: existing?.upi_id || 'crvper@ibl',
-      payee_name: existing?.payee_name || 'CRVPER.BET PVT LTD',
-      qr_image_url: mergedEnvelope,
-      min_deposit: Number(existing?.min_deposit || 100),
-      min_withdraw: Number(existing?.min_withdraw || 100),
-      signup_bonus: Number(existing?.signup_bonus || 150),
-      updated_at: new Date().toISOString()
-    });
   } catch (err) {
     console.warn('[soundStorage] Supabase push failed:', err);
   }

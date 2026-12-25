@@ -421,18 +421,18 @@ describe('CRVPER Platform Specifications Test Suite', () => {
       assert.strictEqual(storage.getCurrentPromoter().commissionBalance, 50);
 
       // Admin rejects payout -> ₹150 refunded back to ₹200
-      const p1Rej = await storage.rejectPromoterPayout(p1.id, 'Invalid UPI');
+      const p1Rej = await storage.rejectPromoterPayout(p1.id, 'Invalid UPI', { isAdminAuthorized: true });
       assert.strictEqual(p1Rej.status, 'REJECTED');
       assert.strictEqual(storage.getCurrentPromoter().commissionBalance, 200);
 
-      // Request ₹120 and admin approves -> COMPLETED, balance stays ₹80
+      // Request ₹120 and admin approves -> SUCCESSFUL, balance stays ₹80
       const p2 = await storage.createPromoterPayoutRequest({
         promoterId: promo.id,
         amount: 120,
         upiId: 'creator@okaxis'
       });
-      const p2App = await storage.approvePromoterPayout(p2.id);
-      assert.strictEqual(p2App.status, 'COMPLETED');
+      const p2App = await storage.approvePromoterPayout(p2.id, 'Paid', { isAdminAuthorized: true });
+      assert.strictEqual(p2App.status, 'SUCCESSFUL');
       assert.strictEqual(storage.getCurrentPromoter().commissionBalance, 80);
     } finally {
       // Restore initial promoter payouts list in shared admin_settings

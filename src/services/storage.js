@@ -95,6 +95,214 @@ async function withSupabaseRetry(queryFn) {
 // In-memory fallback map if localStorage is blocked, corrupted or exceeded
 const inMemoryStore = new Map();
 
+// Promoter payout statuses and strict transition state machine
+export const PROMOTER_PAYOUT_STATUS = {
+  PENDING: 'PENDING',
+  PROCESSING: 'PROCESSING',
+  REJECTED: 'REJECTED',
+  SUCCESSFUL: 'SUCCESSFUL'
+};
+
+export const ALLOWED_PAYOUT_TRANSITIONS = {
+  PENDING: ['PROCESSING', 'REJECTED'],
+  PROCESSING: ['SUCCESSFUL', 'REJECTED'],
+  REJECTED: [],
+  SUCCESSFUL: []
+};
+
+export function normalizePayoutStatus(status) {
+  const s = String(status || '').trim().toUpperCase();
+  if (s === 'COMPLETED' || s === 'APPROVED' || s === 'PAID' || s === 'CONFIRMED' || s === 'SUCCESSFUL') {
+    return PROMOTER_PAYOUT_STATUS.SUCCESSFUL;
+  }
+  if (s === 'PROCESSING') return PROMOTER_PAYOUT_STATUS.PROCESSING;
+  if (s === 'REJECTED' || s === 'FAILED') return PROMOTER_PAYOUT_STATUS.REJECTED;
+  return PROMOTER_PAYOUT_STATUS.PENDING;
+}
+
+export function canTransitionPromoterPayout(fromStatus, toStatus) {
+  const from = normalizePayoutStatus(fromStatus);
+  const to = normalizePayoutStatus(toStatus);
+  return (ALLOWED_PAYOUT_TRANSITIONS[from] || []).includes(to);
+}
+
+function generatePromoterWithdrawalId() {
+  const d = new Date();
+  const ymd = `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`;
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let rand = '';
+  for (let i = 0; i < 6; i++) {
+    rand += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return `PW-${ymd}-${rand}`;
+}
+
+function normalizePromoterPayout(row) {
+  if (!row || typeof row !== 'object') return null;
+  const status = normalizePayoutStatus(row.status);
+  const createdAt = row.created_at || row.createdAt || new Date().toISOString();
+  const processingAt = row.processing_at || row.processingAt || null;
+  const completedAt = row.completed_at || row.completedAt || null;
+  const rejectedAt = row.rejected_at || row.rejectedAt || null;
+  const updatedAt = row.updated_at || row.updatedAt || completedAt || rejectedAt || processingAt || createdAt;
+  const paymentDetails = String(row.payment_details ?? row.paymentDetails ?? row.upi_id ?? row.upiId ?? '').trim();
+  const promoterName = row.promoter_name || row.promoterName || row.promoterHandle || '';
+  const adminRemarks = row.admin_remarks ?? row.adminRemarks ?? row.rejectionReason ?? '';
+  const rawHistory = row.status_history || row.statusHistory;
+  const statusHistory = Array.isArray(rawHistory) && rawHistory.length > 0
+    ? rawHistory.map((h) => ({
+        status: normalizePayoutStatus(h.status),
+        from: h.from ? normalizePayoutStatus(h.from) : null,
+        at: h.at || createdAt,
+        by: h.by || 'System',
+        remarks: h.remarks || ''
+      }))
+    : [
+        {
+          status: PROMOTER_PAYOUT_STATUS.PENDING,
+          from: null,
+          at: createdAt,
+          by: promoterName || 'Promoter',
+          remarks: 'Withdrawal request submitted and moved to pending review.'
+        },
+        ...(status === PROMOTER_PAYOUT_STATUS.PROCESSING
+          ? [{ status: 'PROCESSING', from: 'PENDING', at: processingAt || updatedAt, by: row.processed_by || row.processedBy || 'Admin', remarks: adminRemarks || 'Processing payout.' }]
+          : []),
+        ...(status === PROMOTER_PAYOUT_STATUS.SUCCESSFUL
+          ? [{ status: 'SUCCESSFUL', from: processingAt ? 'PROCESSING' : 'PENDING', at: completedAt || updatedAt, by: row.processed_by || row.processedBy || 'Admin', remarks: adminRemarks || 'Payout completed and confirmed.' }]
+          : []),
+        ...(status === PROMOTER_PAYOUT_STATUS.REJECTED
+          ? [{ status: 'REJECTED', from: processingAt ? 'PROCESSING' : 'PENDING', at: rejectedAt || updatedAt, by: row.processed_by || row.processedBy || 'Admin', remarks: adminRemarks || 'Payout rejected and refunded.' }]
+          : [])
+      ];
+
+  return {
+    id: String(row.id),
+    promoterId: row.promoter_id || row.promoterId,
+    promoterName,
+    promoterHandle: promoterName,
+    promoterPhone: row.promoter_phone || row.promoterPhone || '',
+    promoterCode: row.promoter_code || row.promoterCode || '',
+    amount: Number(Number(row.amount || 0).toFixed(2)),
+    paymentDetails,
+    upiId: paymentDetails,
+    status,
+    adminRemarks: adminRemarks ? String(adminRemarks) : '',
+    rejectionReason: status === PROMOTER_PAYOUT_STATUS.REJECTED ? String(adminRemarks || '') : String(row.rejectionReason || ''),
+    statusHistory,
+    requestKey: row.request_key || row.requestKey || null,
+    processedBy: row.processed_by || row.processedBy || null,
+    createdAt,
+    processingAt,
+    completedAt,
+    rejectedAt,
+    updatedAt
+  };
+}
+
+function payoutToDbRow(payout) {
+  return {
+    id: payout.id,
+    promoter_id: payout.promoterId,
+    promoter_name: payout.promoterName || null,
+    promoter_phone: payout.promoterPhone || null,
+    promoter_code: payout.promoterCode || null,
+    amount: Number(Number(payout.amount).toFixed(2)),
+    payment_details: payout.paymentDetails,
+    status: normalizePayoutStatus(payout.status),
+    admin_remarks: payout.adminRemarks || null,
+    status_history: Array.isArray(payout.statusHistory) ? payout.statusHistory : [],
+    request_key: payout.requestKey || null,
+    processed_by: payout.processedBy || null,
+    created_at: payout.createdAt,
+    processing_at: payout.processingAt || null,
+    completed_at: payout.completedAt || null,
+    rejected_at: payout.rejectedAt || null,
+    updated_at: payout.updatedAt || new Date().toISOString()
+  };
+}
+
+// Per-entity in-flight locks & schema probe cache
+const promoterPayoutLocks = new Map();
+let _promoterTableState = { available: null, checkedAt: 0 };
+
+async function withPayoutLock(lockKey, fn) {
+  const prev = promoterPayoutLocks.get(lockKey) || Promise.resolve();
+  let release;
+  const gate = new Promise((res) => { release = res; });
+  promoterPayoutLocks.set(lockKey, prev.then(() => gate));
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (promoterPayoutLocks.get(lockKey) === gate) {
+      promoterPayoutLocks.delete(lockKey);
+    }
+  }
+}
+
+function isMissingRelationError(error) {
+  if (!error) return false;
+  const code = String(error.code || '');
+  const msg = String(error.message || '').toLowerCase();
+  return (
+    code === 'PGRST205' ||
+    code === '42P01' ||
+    msg.includes('could not find the table') ||
+    (msg.includes('relation') && msg.includes('does not exist'))
+  );
+}
+
+function isMissingRpcError(error) {
+  if (!error) return false;
+  const code = String(error.code || '');
+  const msg = String(error.message || '').toLowerCase();
+  return (
+    code === 'PGRST202' ||
+    code === '42883' ||
+    msg.includes('could not find the function') ||
+    (msg.includes('function') && msg.includes('does not exist'))
+  );
+}
+
+async function hasPromoterWithdrawalsTable(forceCheck = false) {
+  if (!isSupabaseReady()) return false;
+  const age = Date.now() - _promoterTableState.checkedAt;
+  if (!forceCheck && _promoterTableState.available !== null && age < 60000) {
+    return _promoterTableState.available;
+  }
+  try {
+    const { error } = await supabase
+      .from('promoter_withdrawals')
+      .select('id')
+      .limit(1);
+    if (!error) {
+      _promoterTableState = { available: true, checkedAt: Date.now() };
+      return true;
+    }
+    if (isMissingRelationError(error)) {
+      _promoterTableState = { available: false, checkedAt: Date.now() };
+      return false;
+    }
+    return _promoterTableState.available ?? false;
+  } catch {
+    return _promoterTableState.available ?? false;
+  }
+}
+
+function isAdminSessionAuthorized(explicitFlag = null) {
+  if (explicitFlag === true) return true;
+  if (explicitFlag === false) return false;
+  const ls = globalThis.localStorage ?? (typeof window !== 'undefined' ? window.localStorage : null);
+  if (!ls) return false;
+  try {
+    return ls.getItem('crvper_admin_auth') === 'true';
+  } catch {
+    return false;
+  }
+}
+
 // Serialize Supabase wallet writes per user and protect local real-time wins from stale polls
 const walletSyncQueues = new Map();
 const lastLocalWalletWriteAt = new Map();
@@ -388,18 +596,18 @@ async function ensureUserInSupabase(user) {
         user.phone = byPhone.phone;
 
         // Sync aligned ID to local cache
-        const rawUsers = localStorage.getItem(STORAGE_KEYS.USERS);
+        const rawUsers = safeStorageGet(STORAGE_KEYS.USERS);
         if (rawUsers) {
           try {
             const users = JSON.parse(rawUsers);
             const idx = users.findIndex(u => String(u.phone).replace(/\D/g, '').trim() === cleanPhone || u.id === byPhone.id);
             if (idx !== -1) {
               users[idx].id = byPhone.id;
-              localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+              safeStorageSet(STORAGE_KEYS.USERS, users);
             }
           } catch {}
         }
-        localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+        safeStorageSet(STORAGE_KEYS.CURRENT_USER, user);
         return user;
       }
     }
@@ -416,7 +624,7 @@ async function ensureUserInSupabase(user) {
 
     if (!insertErr && inserted?.id) {
       user.id = inserted.id;
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+      safeStorageSet(STORAGE_KEYS.CURRENT_USER, user);
       return user;
     }
 
@@ -430,7 +638,7 @@ async function ensureUserInSupabase(user) {
         .maybeSingle();
       if (conflictRow?.id) {
         user.id = conflictRow.id;
-        localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+        safeStorageSet(STORAGE_KEYS.CURRENT_USER, user);
         return user;
       }
     }
@@ -443,6 +651,12 @@ async function ensureUserInSupabase(user) {
 // ─── Storage Service ──────────────────────────────────────────────────────────
 
 export const storage = {
+
+  // ── Promoter Helpers ──────────────────────────────────────────────────────
+  PROMOTER_PAYOUT_STATUS,
+  ALLOWED_PAYOUT_TRANSITIONS,
+  normalizePayoutStatus,
+  canTransitionPromoterPayout,
 
   // ── Admin Settings ──────────────────────────────────────────────────────────
 
@@ -504,8 +718,17 @@ export const storage = {
           promoterPayouts: envelope.promoterPayouts || [],
           soundModes: envelope.soundModes,
         };
-        if (Array.isArray(envelope.promoterPayouts)) {
-          safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, envelope.promoterPayouts);
+        const normalizedEnvelopePayouts = (envelope.promoterPayouts || [])
+          .map(normalizePromoterPayout)
+          .filter(Boolean)
+          .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        // Only sync envelope payouts to cache when the dedicated table is not active
+        const useDedicatedTable = await hasPromoterWithdrawalsTable();
+        if (!useDedicatedTable && Array.isArray(envelope.promoterPayouts)) {
+          safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, normalizedEnvelopePayouts);
+          settings.promoterPayouts = normalizedEnvelopePayouts;
+        } else {
+          settings.promoterPayouts = this.getPromoterPayouts();
         }
         safeStorageSet(STORAGE_KEYS.ADMIN_SETTINGS, settings);
 
@@ -528,17 +751,17 @@ export const storage = {
   },
 
   getAdminSettings() {
-    const data = localStorage.getItem(STORAGE_KEYS.ADMIN_SETTINGS);
+    const data = safeStorageGet(STORAGE_KEYS.ADMIN_SETTINGS);
     if (!data) {
-      localStorage.setItem(STORAGE_KEYS.ADMIN_SETTINGS, JSON.stringify(DEFAULT_ADMIN_SETTINGS));
+      safeStorageSet(STORAGE_KEYS.ADMIN_SETTINGS, DEFAULT_ADMIN_SETTINGS);
       return DEFAULT_ADMIN_SETTINGS;
     }
     try {
-      const parsed = JSON.parse(data);
+      const parsed = typeof data === 'string' ? JSON.parse(data) : data;
       // Merge soundModes from soundStorage local cache (highest priority)
       let soundModes = parsed.soundModes || DEFAULT_ADMIN_SETTINGS.soundModes;
       try {
-        const sc = JSON.parse(localStorage.getItem('crvper_sound_config_v3') || '{}');
+        const sc = safeJsonParse(safeStorageGet('crvper_sound_config_v3'), {});
         if (sc.soundModes && Object.keys(sc.soundModes).length > 0) {
           soundModes = { ...soundModes, ...sc.soundModes };
         }
@@ -560,15 +783,22 @@ export const storage = {
   async updateAdminSettings(newSettings) {
     const current = this.getAdminSettings();
     const updated = { ...current, ...newSettings };
-    localStorage.setItem(STORAGE_KEYS.ADMIN_SETTINGS, JSON.stringify(updated));
+    // Never let a localStorage quota error abort the Supabase persistence write!
+    const cacheCopy = { ...updated };
+    delete cacheCopy.soundData;
+    delete cacheCopy.customSounds;
+    safeStorageSet(STORAGE_KEYS.ADMIN_SETTINGS, cacheCopy);
 
     if (isSupabaseReady()) {
-      // Read the current row directly from Supabase to preserve existing soundData and modes
-      const { data: existing } = await supabase
+      // Read the current row directly from Supabase to preserve existing soundData, modes, and promoterPayouts
+      const { data: existing, error: fetchErr } = await supabase
         .from('admin_settings')
         .select('*')
         .eq('id', 1)
         .single();
+      if (fetchErr) {
+        throw new Error('Failed to load admin settings from database: ' + fetchErr.message);
+      }
 
       let currentQr = updated.qrImageUrl || existing?.qr_image_url || '';
       let soundModes = updated.soundModes || {};
@@ -581,7 +811,9 @@ export const storage = {
         eligibleGames: updated.eligibleGames || DEFAULT_ADMIN_SETTINGS.eligibleGames
       };
       let auditLogs = updated.auditLogs || [];
-      let promoterPayouts = updated.promoterPayouts || this.getPromoterPayouts();
+      let promoterPayouts = newSettings.promoterPayouts !== undefined
+        ? newSettings.promoterPayouts
+        : this.getPromoterPayouts();
 
       try {
         const parsed = JSON.parse(existing?.qr_image_url || '{}');
@@ -590,7 +822,7 @@ export const storage = {
           soundModes = { ...(parsed.soundModes || {}), ...soundModes };
           soundData = parsed.soundData || {};
           promotions = { ...(parsed.promotions || {}), ...promotions };
-          auditLogs = updated.auditLogs || parsed.auditLogs || [];
+          auditLogs = newSettings.auditLogs !== undefined ? newSettings.auditLogs : (parsed.auditLogs || auditLogs);
           promoterPayouts = newSettings.promoterPayouts !== undefined
             ? newSettings.promoterPayouts
             : (Array.isArray(parsed.promoterPayouts) ? parsed.promoterPayouts : promoterPayouts);
@@ -599,7 +831,7 @@ export const storage = {
 
       const envelope = this._buildQrEnvelope(currentQr, soundModes, soundData, promotions, auditLogs, promoterPayouts);
 
-      await supabase.from('admin_settings').upsert({
+      const { error: upsertErr } = await supabase.from('admin_settings').upsert({
         id: 1,
         upi_id: updated.upiId || existing?.upi_id || 'crvper@ibl',
         payee_name: updated.payeeName || existing?.payee_name || 'CRVPER.BET PVT LTD',
@@ -609,9 +841,12 @@ export const storage = {
         signup_bonus: Number(updated.signupBonus ?? existing?.signup_bonus ?? 150),
         updated_at: new Date().toISOString()
       });
+      if (upsertErr) {
+        throw new Error('Failed to persist admin settings to database: ' + upsertErr.message);
+      }
     }
 
-    broadcastRealtime('settings_updated', updated);
+    broadcastRealtime('settings_updated', cacheCopy);
     window.dispatchEvent(new Event('crvper_settings_updated'));
     return updated;
   },
@@ -1330,7 +1565,7 @@ export const storage = {
       }
     }
     if (updatedTx) {
-      localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(all));
+      safeStorageSet(STORAGE_KEYS.TRANSACTIONS, all);
       if (isSupabaseReady()) {
         const dbStatus = (newStatus === 'CONFIRMED' || newStatus === 'APPROVED') ? 'COMPLETED' : newStatus;
         const updatePayload = { status: dbStatus };
@@ -1351,7 +1586,7 @@ export const storage = {
       ...tx
     };
     all.push(newTx);
-    localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(all));
+    safeStorageSet(STORAGE_KEYS.TRANSACTIONS, all);
 
     if (isSupabaseReady()) {
       const allowedDbTypes = ['DEPOSIT', 'WITHDRAW', 'BONUS', 'REFUND', 'COMMISSION'];
@@ -1467,18 +1702,7 @@ export const storage = {
         : newReq.screenshotUrl
     };
     deposits.push(localReq);
-    try {
-      localStorage.setItem(STORAGE_KEYS.DEPOSITS, JSON.stringify(deposits));
-    } catch (quotaErr) {
-      console.warn('[LocalStorage] Quota limit encountered for deposits:', quotaErr.message);
-      const safeDeposits = deposits.slice(-20).map(d => ({
-        ...d,
-        screenshotUrl: (d.screenshotUrl && d.screenshotUrl.length > 200) ? '[Uploaded Cloud Proof]' : d.screenshotUrl
-      }));
-      try {
-        localStorage.setItem(STORAGE_KEYS.DEPOSITS, JSON.stringify(safeDeposits));
-      } catch (_) {}
-    }
+    safeStorageSet(STORAGE_KEYS.DEPOSITS, deposits);
 
     await this.addTransaction({
       userId: targetUserId,
@@ -1500,13 +1724,22 @@ export const storage = {
 
     const now = new Date().toISOString();
 
-    // Update Supabase
+    // Update Supabase atomically so a deposit can never be approved or commission-credited twice
     if (isSupabaseReady()) {
-      const { error } = await supabase
+      const { data: claimed, error } = await supabase
         .from('deposits')
         .update({ status: 'APPROVED', approved_at: now })
-        .eq('id', depositId);
-      if (error) console.error('[Supabase] approveDeposit error:', error.message);
+        .eq('id', depositId)
+        .eq('status', 'PENDING')
+        .select('id')
+        .maybeSingle();
+      if (error) {
+        console.error('[Supabase] approveDeposit error:', error.message);
+        throw new Error('Failed to approve deposit: ' + error.message);
+      }
+      if (!claimed) {
+        return; // Already processed by another admin session
+      }
     }
 
     // Update local cache
@@ -1582,38 +1815,65 @@ export const storage = {
           hasDeposited: u.hasDeposited,
           hasHit10k: Boolean(u.hasHit10k)
         });
-        localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(currentUser));
+        safeStorageSet(STORAGE_KEYS.CURRENT_USER, currentUser);
         window.dispatchEvent(new Event('crvper_user_updated'));
       }
     }
 
-    // Promoter commission (20%)
+    // Promoter commission (20%) — atomic increment with retry
     const promoCode = dep.promoterCode || (users[uIdx] && users[uIdx].referredBy);
     if (promoCode) {
       const promoters = await this.getPromotersAsync();
-      const pIdx = promoters.findIndex(p => String(p.code || '').toUpperCase() === String(promoCode).toUpperCase());
-      if (pIdx !== -1) {
+      const targetPromo = promoters.find(p => String(p.code || '').toUpperCase() === String(promoCode).toUpperCase());
+      if (targetPromo) {
         const commission = Number((Number(dep.amount) * 0.20).toFixed(2));
-        promoters[pIdx].commissionBalance = Number(((Number(promoters[pIdx].commissionBalance) || 0) + commission).toFixed(2));
-        promoters[pIdx].totalDepositsFromInvited = Number(((Number(promoters[pIdx].totalDepositsFromInvited) || 0) + Number(dep.amount)).toFixed(2));
-        this.savePromoters(promoters);
+        const depAmt = Number(Number(dep.amount).toFixed(2));
+        let nextComm = Number(((Number(targetPromo.commissionBalance) || 0) + commission).toFixed(2));
+        let nextVol = Number(((Number(targetPromo.totalDepositsFromInvited) || 0) + depAmt).toFixed(2));
 
         if (isSupabaseReady()) {
-          await supabase.from('promoters').update({
-            commission_balance: promoters[pIdx].commissionBalance,
-            total_deposits_from_invited: promoters[pIdx].totalDepositsFromInvited
-          }).eq('id', promoters[pIdx].id);
+          for (let attempt = 0; attempt < 5; attempt++) {
+            const { data: freshPromo } = await supabase
+              .from('promoters')
+              .select('id, commission_balance, total_deposits_from_invited')
+              .eq('id', targetPromo.id)
+              .maybeSingle();
+            if (!freshPromo) break;
+            const curComm = Number(freshPromo.commission_balance ?? 0);
+            const curVol = Number(freshPromo.total_deposits_from_invited ?? 0);
+            nextComm = Number((curComm + commission).toFixed(2));
+            nextVol = Number((curVol + depAmt).toFixed(2));
+            const { data: updatedPromo, error: promoErr } = await supabase
+              .from('promoters')
+              .update({
+                commission_balance: nextComm,
+                total_deposits_from_invited: nextVol
+              })
+              .eq('id', targetPromo.id)
+              .eq('commission_balance', curComm)
+              .select('id')
+              .maybeSingle();
+            if (!promoErr && updatedPromo) break;
+            await new Promise((r) => setTimeout(r, 40 + Math.random() * 60));
+          }
+        }
+
+        const pIdx = promoters.findIndex(p => p.id === targetPromo.id);
+        if (pIdx !== -1) {
+          promoters[pIdx].commissionBalance = nextComm;
+          promoters[pIdx].totalDepositsFromInvited = nextVol;
+          this.savePromoters(promoters);
         }
 
         const currentPromo = this.getCurrentPromoter();
-        if (currentPromo && currentPromo.id === promoters[pIdx].id) {
-          currentPromo.commissionBalance = promoters[pIdx].commissionBalance;
-          currentPromo.totalDepositsFromInvited = promoters[pIdx].totalDepositsFromInvited;
+        if (currentPromo && currentPromo.id === targetPromo.id) {
+          currentPromo.commissionBalance = nextComm;
+          currentPromo.totalDepositsFromInvited = nextVol;
           safeStorageSet(STORAGE_KEYS.CURRENT_PROMOTER, currentPromo);
         }
         window.dispatchEvent(new Event('crvper_promoter_updated'));
         broadcastRealtime('promoter_updated', {
-          promoterId: promoters[pIdx].id,
+          promoterId: targetPromo.id,
           commissionAdded: commission,
           depositId: dep.id
         });
@@ -1947,11 +2207,10 @@ export const storage = {
   getPromoters() {
     const data = safeStorageGet(STORAGE_KEYS.PROMOTERS);
     if (!data) {
-      safeStorageSet(STORAGE_KEYS.PROMOTERS, INITIAL_PROMOTERS);
-      return INITIAL_PROMOTERS;
+      return [];
     }
-    const parsed = safeJsonParse(data, INITIAL_PROMOTERS);
-    return Array.isArray(parsed) ? parsed : INITIAL_PROMOTERS;
+    const parsed = safeJsonParse(data, []);
+    return Array.isArray(parsed) ? parsed : [];
   },
 
   async getPromotersAsync() {
@@ -2088,146 +2347,790 @@ export const storage = {
 
   // ── Promoter Commission Payouts ────────────────────────────────────────────
 
+  // Internal helper: atomic optimistic-locked balance adjustment on `promoters`
+  async _adjustPromoterBalanceAtomic(promoterId, deltaAmount, { requireSufficient = false, addPaidTotal = 0 } = {}) {
+    const delta = Number(Number(deltaAmount || 0).toFixed(2));
+    if (!Number.isFinite(delta)) throw new Error('Invalid balance adjustment amount.');
+
+    if (isSupabaseReady()) {
+      let lastErr = null;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const { data: row, error: readErr } = await supabase
+          .from('promoters')
+          .select('*')
+          .eq('id', promoterId)
+          .maybeSingle();
+
+        if (readErr) {
+          lastErr = readErr;
+          await new Promise((r) => setTimeout(r, 50 + Math.random() * 80));
+          continue;
+        }
+        if (!row) {
+          throw new Error('Promoter account not found in database.');
+        }
+
+        const currentBal = Number(Number(row.commission_balance ?? 0).toFixed(2));
+        if (requireSufficient && delta < 0 && currentBal < Math.abs(delta)) {
+          throw new Error(
+            `Requested amount (₹${Math.abs(delta).toFixed(2)}) exceeds available commission wallet (₹${currentBal.toFixed(2)}).`
+          );
+        }
+
+        const nextBal = Number(Math.max(0, currentBal + delta).toFixed(2));
+        const updatePayload = { commission_balance: nextBal };
+        if (addPaidTotal > 0 && row.total_paid_commission !== undefined) {
+          updatePayload.total_paid_commission = Number((Number(row.total_paid_commission || 0) + addPaidTotal).toFixed(2));
+        }
+
+        const { data: updated, error: updErr } = await supabase
+          .from('promoters')
+          .update(updatePayload)
+          .eq('id', promoterId)
+          .eq('commission_balance', row.commission_balance)
+          .select('*')
+          .maybeSingle();
+
+        if (updErr) {
+          lastErr = updErr;
+          await new Promise((r) => setTimeout(r, 50 + Math.random() * 80));
+          continue;
+        }
+
+        if (updated) {
+          const freshApp = dbPromoterToApp(updated);
+          const list = this.getPromoters();
+          const idx = list.findIndex(p => p.id === freshApp.id);
+          if (idx !== -1) list[idx] = freshApp; else list.push(freshApp);
+          this.savePromoters(list);
+          const cur = this.getCurrentPromoter();
+          if (cur && cur.id === freshApp.id) {
+            safeStorageSet(STORAGE_KEYS.CURRENT_PROMOTER, freshApp);
+          }
+          return freshApp;
+        }
+
+        // Concurrent modification detected — retry with fresh row
+        await new Promise((r) => setTimeout(r, 50 + Math.random() * 80));
+      }
+      throw new Error('Could not safely update promoter commission balance due to concurrent activity. Please retry.' + (lastErr ? ` (${lastErr.message})` : ''));
+    }
+
+    // Local-only fallback when Supabase is not configured
+    const list = this.getPromoters();
+    const idx = list.findIndex(p => p.id === promoterId);
+    if (idx === -1) throw new Error('Promoter account not found.');
+    const curBal = Number((Number(list[idx].commissionBalance) || 0).toFixed(2));
+    if (requireSufficient && delta < 0 && curBal < Math.abs(delta)) {
+      throw new Error(`Requested amount (₹${Math.abs(delta).toFixed(2)}) exceeds available commission wallet (₹${curBal.toFixed(2)}).`);
+    }
+    const nextBal = Number(Math.max(0, curBal + delta).toFixed(2));
+    list[idx] = { ...list[idx], commissionBalance: nextBal };
+    this.savePromoters(list);
+    const cur = this.getCurrentPromoter();
+    if (cur && cur.id === promoterId) {
+      safeStorageSet(STORAGE_KEYS.CURRENT_PROMOTER, list[idx]);
+    }
+    return list[idx];
+  },
+
+  // Internal helper: optimistic-locked read-merge-write for admin_settings envelope fallback
+  async _mutateEnvelopePayouts(mutatorFn, maxRetries = 6) {
+    if (!isSupabaseReady()) {
+      const current = this.getPromoterPayouts();
+      const outcome = mutatorFn(current);
+      if (outcome.abort) return outcome;
+      const normalized = outcome.nextPayouts
+        .map(normalizePromoterPayout)
+        .filter(Boolean)
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, normalized);
+      return { ...outcome, nextPayouts: normalized };
+    }
+
+    let lastErr = null;
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      const { data: existing, error: readErr } = await supabase
+        .from('admin_settings')
+        .select('*')
+        .eq('id', 1)
+        .single();
+
+      if (readErr || !existing) {
+        lastErr = readErr;
+        await new Promise((r) => setTimeout(r, 60 + Math.random() * 100));
+        continue;
+      }
+
+      const envelope = this._parseQrEnvelope(existing.qr_image_url);
+      const currentPayouts = (envelope.promoterPayouts || [])
+        .map(normalizePromoterPayout)
+        .filter(Boolean)
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+      const outcome = mutatorFn(currentPayouts);
+      if (outcome.abort) return outcome;
+
+      const normalizedNext = outcome.nextPayouts
+        .map(normalizePromoterPayout)
+        .filter(Boolean)
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+      const nextEnvelope = this._buildQrEnvelope(
+        envelope.qrImageUrl,
+        envelope.soundModes,
+        envelope.soundData,
+        envelope.promotions,
+        envelope.auditLogs,
+        normalizedNext
+      );
+
+      let updateQuery = supabase
+        .from('admin_settings')
+        .update({
+          qr_image_url: nextEnvelope,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', 1);
+
+      if (existing.updated_at) {
+        updateQuery = updateQuery.eq('updated_at', existing.updated_at);
+      }
+
+      const { data: written, error: writeErr } = await updateQuery
+        .select('id, updated_at')
+        .maybeSingle();
+
+      if (writeErr) {
+        lastErr = writeErr;
+        await new Promise((r) => setTimeout(r, 60 + Math.random() * 100));
+        continue;
+      }
+
+      if (written) {
+        safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, normalizedNext);
+        // Also update lightweight admin settings cache without touching soundData
+        const cachedSettings = this.getAdminSettings();
+        safeStorageSet(STORAGE_KEYS.ADMIN_SETTINGS, { ...cachedSettings, promoterPayouts: normalizedNext });
+        return { ...outcome, nextPayouts: normalizedNext };
+      }
+
+      // Another device updated admin_settings concurrently — retry with fresh row
+      await new Promise((r) => setTimeout(r, 60 + Math.random() * 120));
+    }
+    throw new Error('Failed to save withdrawal record to database due to high concurrency. Please try again.' + (lastErr ? ` (${lastErr.message})` : ''));
+  },
+
+  _syncSinglePayoutToCache(payout) {
+    if (!payout?.id) return;
+    const list = this.getPromoterPayouts();
+    const idx = list.findIndex(p => p.id === payout.id);
+    if (idx !== -1) list[idx] = payout;
+    else list.unshift(payout);
+    list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, list);
+  },
+
+  getPromoterPayoutStorageMode() {
+    if (!isSupabaseReady()) return 'local';
+    if (_promoterTableState.available === true) return 'table';
+    if (_promoterTableState.available === false) return 'settings_envelope';
+    return 'unknown';
+  },
+
   getPromoterPayouts(promoterId = null) {
     const parsed = safeJsonParse(safeStorageGet(STORAGE_KEYS.PROMOTER_PAYOUTS), []);
-    const list = Array.isArray(parsed) ? parsed : [];
-    if (promoterId) return list.filter(p => p.promoterId === promoterId);
+    const list = (Array.isArray(parsed) ? parsed : [])
+      .map(normalizePromoterPayout)
+      .filter(Boolean)
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    if (promoterId) return list.filter(p => String(p.promoterId) === String(promoterId));
     return list;
   },
 
   async getPromoterPayoutsAsync(promoterId = null) {
-    await this.getAdminSettingsAsync();
+    if (isSupabaseReady()) {
+      const useTable = await hasPromoterWithdrawalsTable();
+      if (useTable) {
+        try {
+          let query = supabase
+            .from('promoter_withdrawals')
+            .select('*')
+            .order('created_at', { ascending: false });
+          if (promoterId) {
+            query = query.eq('promoter_id', promoterId);
+          }
+          const { data, error } = await query;
+          if (!error && Array.isArray(data)) {
+            const mapped = data.map(normalizePromoterPayout).filter(Boolean);
+            if (!promoterId) {
+              safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, mapped);
+            } else {
+              // Merge promoter's fresh rows into local cache without dropping other cached records
+              const other = this.getPromoterPayouts().filter(p => String(p.promoterId) !== String(promoterId));
+              const merged = [...mapped, ...other].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+              safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, merged);
+            }
+            return mapped;
+          }
+          if (isMissingRelationError(error)) {
+            _promoterTableState = { available: false, checkedAt: Date.now() };
+          } else if (error) {
+            console.warn('[Supabase] getPromoterPayoutsAsync table error:', error.message);
+            return this.getPromoterPayouts(promoterId);
+          }
+        } catch (err) {
+          console.warn('[Supabase] getPromoterPayoutsAsync exception:', err?.message);
+          return this.getPromoterPayouts(promoterId);
+        }
+      }
+
+      // Zero-downtime fallback: read from admin_settings envelope
+      try {
+        const { data, error } = await supabase
+          .from('admin_settings')
+          .select('qr_image_url')
+          .eq('id', 1)
+          .single();
+        if (!error && data) {
+          const envelope = this._parseQrEnvelope(data.qr_image_url);
+          const mapped = (envelope.promoterPayouts || [])
+            .map(normalizePromoterPayout)
+            .filter(Boolean)
+            .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+          safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, mapped);
+          return promoterId
+            ? mapped.filter(p => String(p.promoterId) === String(promoterId))
+            : mapped;
+        }
+      } catch (err) {
+        console.warn('[Supabase] getPromoterPayoutsAsync envelope error:', err?.message);
+      }
+    }
     return this.getPromoterPayouts(promoterId);
   },
 
-  async createPromoterPayoutRequest({ promoterId, amount, upiId }) {
+  async createPromoterPayoutRequest({ promoterId, amount, paymentDetails, upiId, requestKey = null }) {
     if (!promoterId) throw new Error('Promoter session expired. Please sign in again.');
-    const cleanUpi = String(upiId || '').trim();
-    if (!cleanUpi) throw new Error('Please enter your UPI ID or Bank account details.');
+    const cleanDetails = String(paymentDetails ?? upiId ?? '').trim();
+    if (!cleanDetails) throw new Error('Please enter your UPI ID or Bank account details.');
+    if (cleanDetails.length < 4) throw new Error('Please enter valid UPI ID or Bank payment details.');
 
-    const promoters = await this.getPromotersAsync();
-    const pIdx = promoters.findIndex(p => p.id === promoterId);
-    if (pIdx === -1) throw new Error('Promoter account not found.');
-
-    const prom = promoters[pIdx];
-    const available = Number((Number(prom.commissionBalance) || 0).toFixed(2));
     const reqAmount = Number(Number(amount).toFixed(2));
-
     if (!Number.isFinite(reqAmount) || reqAmount < 100) {
       throw new Error('Minimum promoter commission withdrawal is ₹100.');
     }
-    if (reqAmount > available) {
-      throw new Error(`Requested amount (₹${reqAmount.toFixed(2)}) exceeds available commission wallet (₹${available.toFixed(2)}).`);
-    }
 
-    // Deduct commission balance immediately
-    const nextBalance = Number((available - reqAmount).toFixed(2));
-    prom.commissionBalance = nextBalance;
-    this.savePromoters(promoters);
+    const idempotencyKey = requestKey || `req_${promoterId}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
 
-    if (isSupabaseReady()) {
-      const { error } = await supabase
-        .from('promoters')
-        .update({ commission_balance: nextBalance })
-        .eq('id', prom.id);
-      if (error) console.error('[Supabase] promoter payout deduction error:', error.message);
-    }
+    return withPayoutLock(`create_${promoterId}`, async () => {
+      const withdrawalId = generatePromoterWithdrawalId();
+      const nowIso = new Date().toISOString();
+      const useTable = await hasPromoterWithdrawalsTable();
 
-    const currentPromo = this.getCurrentPromoter();
-    if (currentPromo && currentPromo.id === prom.id) {
-      currentPromo.commissionBalance = nextBalance;
-      safeStorageSet(STORAGE_KEYS.CURRENT_PROMOTER, currentPromo);
-    }
+      // ── Path A: Dedicated `promoter_withdrawals` table + optional atomic RPC ──
+      if (useTable && isSupabaseReady()) {
+        const { data: rpcData, error: rpcErr } = await supabase.rpc('request_promoter_withdrawal', {
+          p_id: withdrawalId,
+          p_promoter_id: promoterId,
+          p_amount: reqAmount,
+          p_payment_details: cleanDetails,
+          p_request_key: idempotencyKey
+        });
 
-    const newPayout = {
-      id: 'ppay_' + Date.now() + Math.random().toString(36).substring(2, 5),
-      promoterId: prom.id,
-      promoterPhone: prom.phone,
-      promoterHandle: prom.socialUsername,
-      promoterCode: prom.code,
-      amount: reqAmount,
-      upiId: cleanUpi,
-      status: 'PENDING',
-      createdAt: new Date().toISOString()
-    };
+        if (!rpcErr && rpcData?.payout) {
+          const payout = normalizePromoterPayout(rpcData.payout);
+          this._syncSinglePayoutToCache(payout);
+          await this.refreshCurrentPromoterFromSupabase();
+          await this.getPromotersAsync();
+          window.dispatchEvent(new Event('crvper_promoter_payouts_updated'));
+          window.dispatchEvent(new Event('crvper_promoter_updated'));
+          if (!rpcData.duplicate) {
+            broadcastRealtime('promoter_payout_updated', { promoterId, payoutId: payout.id, status: payout.status });
+            broadcastRealtime('promoter_updated', { promoterId, payoutId: payout.id, status: payout.status });
+          }
+          return payout;
+        }
 
-    const existingPayouts = await this.getPromoterPayoutsAsync();
-    const updatedPayouts = [newPayout, ...existingPayouts].slice(0, 100);
-    safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, updatedPayouts);
-    await this.updateAdminSettings({ promoterPayouts: updatedPayouts });
+        if (rpcErr && !isMissingRpcError(rpcErr)) {
+          throw new Error(rpcErr.message || 'Failed to create withdrawal request.');
+        }
 
-    window.dispatchEvent(new Event('crvper_promoter_updated'));
-    broadcastRealtime('promoter_updated', { promoterId: prom.id, payoutId: newPayout.id, status: 'PENDING' });
-    return newPayout;
-  },
+        // Table exists but RPC not yet installed: safe direct insert with rollback
+        const promoters = await this.getPromotersAsync();
+        const prom = promoters.find(p => p.id === promoterId);
+        if (!prom) throw new Error('Promoter account not found.');
 
-  async approvePromoterPayout(payoutId) {
-    const payouts = await this.getPromoterPayoutsAsync();
-    const idx = payouts.findIndex(p => p.id === payoutId);
-    if (idx === -1 || payouts[idx].status !== 'PENDING') return null;
+        // Idempotency & 60s duplicate submission guard
+        const existingRows = await this.getPromoterPayoutsAsync(promoterId);
+        const byKey = existingRows.find(p => p.requestKey && p.requestKey === idempotencyKey);
+        if (byKey) return byKey;
 
-    payouts[idx] = {
-      ...payouts[idx],
-      status: 'COMPLETED',
-      completedAt: new Date().toISOString()
-    };
-    safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, payouts);
-    await this.updateAdminSettings({ promoterPayouts: payouts });
+        const dupActive = existingRows.find(p =>
+          (p.status === 'PENDING' || p.status === 'PROCESSING') &&
+          Number(p.amount) === reqAmount &&
+          String(p.paymentDetails).toLowerCase() === cleanDetails.toLowerCase() &&
+          (Date.now() - new Date(p.createdAt).getTime()) < 60000
+        );
+        if (dupActive) {
+          throw new Error(`A matching withdrawal request (${dupActive.id}) is already pending review. Please wait before submitting again.`);
+        }
 
-    window.dispatchEvent(new Event('crvper_promoter_updated'));
-    broadcastRealtime('promoter_updated', {
-      promoterId: payouts[idx].promoterId,
-      payoutId,
-      status: 'COMPLETED'
-    });
-    return payouts[idx];
-  },
+        // Step 1: Atomic balance deduction
+        await this._adjustPromoterBalanceAtomic(promoterId, -reqAmount, { requireSufficient: true });
 
-  async rejectPromoterPayout(payoutId, reason = 'Invalid UPI / Payout details') {
-    const payouts = await this.getPromoterPayoutsAsync();
-    const idx = payouts.findIndex(p => p.id === payoutId);
-    if (idx === -1 || payouts[idx].status !== 'PENDING') return null;
+        const newPayout = normalizePromoterPayout({
+          id: withdrawalId,
+          promoterId: prom.id,
+          promoterName: prom.socialUsername || prom.phone || prom.code,
+          promoterPhone: prom.phone,
+          promoterCode: prom.code,
+          amount: reqAmount,
+          paymentDetails: cleanDetails,
+          status: PROMOTER_PAYOUT_STATUS.PENDING,
+          adminRemarks: '',
+          statusHistory: [{
+            status: PROMOTER_PAYOUT_STATUS.PENDING,
+            from: null,
+            at: nowIso,
+            by: prom.socialUsername || prom.phone || prom.id,
+            remarks: 'Withdrawal request submitted and moved to pending review.'
+          }],
+          requestKey: idempotencyKey,
+          createdAt: nowIso,
+          updatedAt: nowIso
+        });
 
-    const payout = payouts[idx];
-    payouts[idx] = {
-      ...payout,
-      status: 'REJECTED',
-      rejectionReason: reason,
-      rejectedAt: new Date().toISOString()
-    };
-    safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, payouts);
-    await this.updateAdminSettings({ promoterPayouts: payouts });
+        // Step 2: Persist withdrawal row — rollback balance if insert fails!
+        const { data: inserted, error: insertErr } = await supabase
+          .from('promoter_withdrawals')
+          .insert(payoutToDbRow(newPayout))
+          .select('*')
+          .single();
 
-    // Refund amount back to promoter commission wallet
-    const promoters = await this.getPromotersAsync();
-    const pIdx = promoters.findIndex(p => p.id === payout.promoterId);
-    if (pIdx !== -1) {
-      const refundedBalance = Number(((Number(promoters[pIdx].commissionBalance) || 0) + Number(payout.amount)).toFixed(2));
-      promoters[pIdx].commissionBalance = refundedBalance;
-      this.savePromoters(promoters);
+        if (insertErr) {
+          try {
+            await this._adjustPromoterBalanceAtomic(promoterId, +reqAmount);
+          } catch (rollbackErr) {
+            console.error('[CRITICAL] Rollback after failed withdrawal insert failed:', rollbackErr);
+          }
+          throw new Error('Withdrawal could not be saved. Your commission balance has been restored. (' + insertErr.message + ')');
+        }
 
-      if (isSupabaseReady()) {
-        await supabase
-          .from('promoters')
-          .update({ commission_balance: refundedBalance })
-          .eq('id', promoters[pIdx].id);
+        const saved = normalizePromoterPayout(inserted);
+        this._syncSinglePayoutToCache(saved);
+        window.dispatchEvent(new Event('crvper_promoter_payouts_updated'));
+        window.dispatchEvent(new Event('crvper_promoter_updated'));
+        broadcastRealtime('promoter_payout_updated', { promoterId, payoutId: saved.id, status: saved.status });
+        broadcastRealtime('promoter_updated', { promoterId, payoutId: saved.id, status: saved.status });
+        return saved;
       }
 
-      const currentPromo = this.getCurrentPromoter();
-      if (currentPromo && currentPromo.id === promoters[pIdx].id) {
-        currentPromo.commissionBalance = refundedBalance;
-        safeStorageSet(STORAGE_KEYS.CURRENT_PROMOTER, currentPromo);
-      }
-    }
+      // ── Path B: Zero-downtime fallback using `admin_settings` envelope with CAS + rollback ──
+      const promoters = await this.getPromotersAsync();
+      const prom = promoters.find(p => p.id === promoterId);
+      if (!prom) throw new Error('Promoter account not found.');
 
-    window.dispatchEvent(new Event('crvper_promoter_updated'));
-    broadcastRealtime('promoter_updated', {
-      promoterId: payout.promoterId,
-      payoutId,
-      status: 'REJECTED',
-      reason
+      // Pre-check idempotency and duplicate submission before deducting balance
+      const existingBefore = await this.getPromoterPayoutsAsync(promoterId);
+      const existingByKey = existingBefore.find(p => p.requestKey && p.requestKey === idempotencyKey);
+      if (existingByKey) return existingByKey;
+
+      const dupActive = existingBefore.find(p =>
+        (p.status === 'PENDING' || p.status === 'PROCESSING') &&
+        Number(p.amount) === reqAmount &&
+        String(p.paymentDetails).toLowerCase() === cleanDetails.toLowerCase() &&
+        (Date.now() - new Date(p.createdAt).getTime()) < 60000
+      );
+      if (dupActive) {
+        throw new Error(`A matching withdrawal request (${dupActive.id}) is already pending review. Please wait before submitting again.`);
+      }
+
+      // Step 1: Atomically deduct from promoter's available commission balance
+      const updatedProm = await this._adjustPromoterBalanceAtomic(promoterId, -reqAmount, { requireSufficient: true });
+
+      const newPayout = normalizePromoterPayout({
+        id: withdrawalId,
+        promoterId: updatedProm.id,
+        promoterName: updatedProm.socialUsername || updatedProm.phone || updatedProm.code,
+        promoterPhone: updatedProm.phone,
+        promoterCode: updatedProm.code,
+        amount: reqAmount,
+        paymentDetails: cleanDetails,
+        status: PROMOTER_PAYOUT_STATUS.PENDING,
+        adminRemarks: '',
+        statusHistory: [{
+          status: PROMOTER_PAYOUT_STATUS.PENDING,
+          from: null,
+          at: nowIso,
+          by: updatedProm.socialUsername || updatedProm.phone || updatedProm.id,
+          remarks: 'Withdrawal request submitted and moved to pending review.'
+        }],
+        requestKey: idempotencyKey,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+
+      // Step 2: Persist payout record atomically — ALWAYS rollback balance on ANY failure!
+      try {
+        const outcome = await this._mutateEnvelopePayouts((current) => {
+          const foundByKey = current.find(p => p.requestKey && p.requestKey === idempotencyKey);
+          if (foundByKey) {
+            return { abort: true, result: foundByKey, duplicate: true };
+          }
+          const dup = current.find(p =>
+            String(p.promoterId) === String(promoterId) &&
+            (p.status === 'PENDING' || p.status === 'PROCESSING') &&
+            Number(p.amount) === reqAmount &&
+            String(p.paymentDetails).toLowerCase() === cleanDetails.toLowerCase() &&
+            (Date.now() - new Date(p.createdAt).getTime()) < 60000
+          );
+          if (dup) {
+            throw new Error(`A matching withdrawal request (${dup.id}) is already pending review.`);
+          }
+          return {
+            nextPayouts: [newPayout, ...current],
+            result: newPayout,
+            duplicate: false
+          };
+        });
+
+        if (outcome.duplicate) {
+          // Refund the extra deduction we just performed since an idempotent record already existed
+          await this._adjustPromoterBalanceAtomic(promoterId, +reqAmount);
+          return outcome.result;
+        }
+
+        window.dispatchEvent(new Event('crvper_promoter_payouts_updated'));
+        window.dispatchEvent(new Event('crvper_promoter_updated'));
+        broadcastRealtime('promoter_payout_updated', { promoterId: updatedProm.id, payoutId: newPayout.id, status: 'PENDING' });
+        broadcastRealtime('promoter_updated', { promoterId: updatedProm.id, payoutId: newPayout.id, status: 'PENDING' });
+        return outcome.result;
+      } catch (persistErr) {
+        // CRITICAL: Never let commission disappear! Restore balance immediately.
+        try {
+          await this._adjustPromoterBalanceAtomic(promoterId, +reqAmount);
+        } catch (rollbackErr) {
+          console.error('[CRITICAL] Rollback after failed payout save failed:', rollbackErr);
+        }
+        window.dispatchEvent(new Event('crvper_promoter_updated'));
+        throw new Error(
+          persistErr?.message?.includes('already pending')
+            ? persistErr.message
+            : `Failed to save withdrawal request. Your ₹${reqAmount.toFixed(2)} commission has been safely restored. (${persistErr?.message || 'Unknown error'})`
+        );
+      }
     });
-    return payouts[idx];
+  },
+
+  async updatePromoterPayoutStatus({ payoutId, newStatus, adminRemarks = '', processedBy = 'Admin', isAdminAuthorized = null }) {
+    if (!isAdminSessionAuthorized(isAdminAuthorized)) {
+      throw new Error('Unauthorized: Admin authentication is required to manage promoter payouts.');
+    }
+    if (!payoutId) throw new Error('Withdrawal ID is required.');
+
+    const targetStatus = normalizePayoutStatus(newStatus);
+    if (!['PROCESSING', 'REJECTED', 'SUCCESSFUL'].includes(targetStatus)) {
+      throw new Error(`Invalid payout status: ${newStatus}`);
+    }
+    const cleanRemarks = String(adminRemarks || '').trim();
+    const actor = String(processedBy || 'Admin').trim() || 'Admin';
+
+    return withPayoutLock(`payout_${payoutId}`, async () => {
+      const nowIso = new Date().toISOString();
+      const useTable = await hasPromoterWithdrawalsTable();
+
+      const defaultRemarkFor = (st) => {
+        if (st === 'PROCESSING') return 'Admin started reviewing and processing payment.';
+        if (st === 'SUCCESSFUL') return 'Payment completed and confirmed by admin.';
+        return 'Withdrawal request rejected and amount returned to available commission.';
+      };
+
+      // ── Path A: Dedicated `promoter_withdrawals` table + optional atomic RPC ──
+      if (useTable && isSupabaseReady()) {
+        const { data: rpcData, error: rpcErr } = await supabase.rpc('transition_promoter_withdrawal', {
+          p_id: payoutId,
+          p_new_status: targetStatus,
+          p_admin_remarks: cleanRemarks || null,
+          p_processed_by: actor
+        });
+
+        if (!rpcErr && rpcData?.payout) {
+          const updated = normalizePromoterPayout(rpcData.payout);
+          this._syncSinglePayoutToCache(updated);
+          await this.getPromotersAsync();
+          await this.refreshCurrentPromoterFromSupabase();
+          window.dispatchEvent(new Event('crvper_promoter_payouts_updated'));
+          window.dispatchEvent(new Event('crvper_promoter_updated'));
+          broadcastRealtime('promoter_payout_updated', {
+            promoterId: updated.promoterId,
+            payoutId: updated.id,
+            status: updated.status
+          });
+          broadcastRealtime('promoter_updated', {
+            promoterId: updated.promoterId,
+            payoutId: updated.id,
+            status: updated.status
+          });
+          return updated;
+        }
+
+        if (rpcErr && !isMissingRpcError(rpcErr)) {
+          throw new Error(rpcErr.message || 'Failed to update payout status.');
+        }
+
+        // Direct conditional table update when RPC is not installed
+        const { data: curRow, error: readErr } = await supabase
+          .from('promoter_withdrawals')
+          .select('*')
+          .eq('id', payoutId)
+          .maybeSingle();
+
+        if (readErr) throw new Error('Failed to load withdrawal request: ' + readErr.message);
+        if (!curRow) throw new Error(`Withdrawal request (${payoutId}) not found.`);
+
+        const current = normalizePromoterPayout(curRow);
+        if (!canTransitionPromoterPayout(current.status, targetStatus)) {
+          throw new Error(`Invalid status transition: cannot change ${current.status} to ${targetStatus}.`);
+        }
+
+        const nextHistory = [
+          ...(current.statusHistory || []),
+          {
+            status: targetStatus,
+            from: current.status,
+            at: nowIso,
+            by: actor,
+            remarks: cleanRemarks || defaultRemarkFor(targetStatus)
+          }
+        ];
+
+        const patch = {
+          status: targetStatus,
+          admin_remarks: cleanRemarks || current.adminRemarks || null,
+          status_history: nextHistory,
+          processed_by: actor,
+          updated_at: nowIso,
+          ...(targetStatus === 'PROCESSING' ? { processing_at: nowIso } : {}),
+          ...(targetStatus === 'SUCCESSFUL' ? { completed_at: nowIso } : {}),
+          ...(targetStatus === 'REJECTED' ? { rejected_at: nowIso } : {})
+        };
+
+        const { data: claimed, error: updErr } = await supabase
+          .from('promoter_withdrawals')
+          .update(patch)
+          .eq('id', payoutId)
+          .eq('status', curRow.status)
+          .select('*')
+          .maybeSingle();
+
+        if (updErr) throw new Error('Failed to update withdrawal status: ' + updErr.message);
+        if (!claimed) {
+          throw new Error('This withdrawal request was already updated by another admin session. Please refresh.');
+        }
+
+        // Refund promoter commission atomically on REJECTED
+        if (targetStatus === 'REJECTED') {
+          try {
+            await this._adjustPromoterBalanceAtomic(current.promoterId, +current.amount);
+          } catch (refundErr) {
+            // Revert status so DB stays consistent
+            await supabase
+              .from('promoter_withdrawals')
+              .update({
+                status: curRow.status,
+                admin_remarks: curRow.admin_remarks,
+                status_history: curRow.status_history,
+                rejected_at: curRow.rejected_at,
+                updated_at: new Date().toISOString()
+              })
+              .eq('id', payoutId);
+            throw new Error('Could not refund commission balance, status update reverted: ' + refundErr.message);
+          }
+        }
+
+        const updated = normalizePromoterPayout(claimed);
+        this._syncSinglePayoutToCache(updated);
+        window.dispatchEvent(new Event('crvper_promoter_payouts_updated'));
+        window.dispatchEvent(new Event('crvper_promoter_updated'));
+        broadcastRealtime('promoter_payout_updated', { promoterId: updated.promoterId, payoutId: updated.id, status: updated.status });
+        broadcastRealtime('promoter_updated', { promoterId: updated.promoterId, payoutId: updated.id, status: updated.status });
+        return updated;
+      }
+
+      // ── Path B: Optimistic-locked `admin_settings` envelope fallback ──
+      let prevSnapshot = null;
+      const outcome = await this._mutateEnvelopePayouts((currentList) => {
+        const idx = currentList.findIndex(p => p.id === payoutId);
+        if (idx === -1) {
+          throw new Error(`Withdrawal request (${payoutId}) not found.`);
+        }
+        const cur = currentList[idx];
+        if (!canTransitionPromoterPayout(cur.status, targetStatus)) {
+          throw new Error(`Invalid status transition: cannot change ${cur.status} to ${targetStatus}.`);
+        }
+
+        prevSnapshot = { ...cur };
+        const updatedRecord = normalizePromoterPayout({
+          ...cur,
+          status: targetStatus,
+          adminRemarks: cleanRemarks || cur.adminRemarks || '',
+          rejectionReason: targetStatus === 'REJECTED' ? (cleanRemarks || cur.adminRemarks || 'Rejected by Admin') : '',
+          processedBy: actor,
+          processingAt: targetStatus === 'PROCESSING' ? nowIso : cur.processingAt,
+          completedAt: targetStatus === 'SUCCESSFUL' ? nowIso : cur.completedAt,
+          rejectedAt: targetStatus === 'REJECTED' ? nowIso : cur.rejectedAt,
+          updatedAt: nowIso,
+          statusHistory: [
+            ...(cur.statusHistory || []),
+            {
+              status: targetStatus,
+              from: cur.status,
+              at: nowIso,
+              by: actor,
+              remarks: cleanRemarks || defaultRemarkFor(targetStatus)
+            }
+          ]
+        });
+
+        const nextList = [...currentList];
+        nextList[idx] = updatedRecord;
+        return { nextPayouts: nextList, result: updatedRecord };
+      });
+
+      const updated = outcome.result;
+
+      // Refund commission atomically when rejected — revert status if refund fails!
+      if (targetStatus === 'REJECTED' && prevSnapshot) {
+        try {
+          await this._adjustPromoterBalanceAtomic(updated.promoterId, +updated.amount);
+        } catch (refundErr) {
+          try {
+            await this._mutateEnvelopePayouts((list) => {
+              const i = list.findIndex(p => p.id === payoutId);
+              if (i === -1) return { abort: true, result: null };
+              const next = [...list];
+              next[i] = prevSnapshot;
+              return { nextPayouts: next, result: prevSnapshot };
+            });
+          } catch (revertErr) {
+            console.error('[CRITICAL] Failed to revert payout status after refund error:', revertErr);
+          }
+          throw new Error('Could not refund commission balance, status update reverted: ' + refundErr.message);
+        }
+      }
+
+      window.dispatchEvent(new Event('crvper_promoter_payouts_updated'));
+      window.dispatchEvent(new Event('crvper_promoter_updated'));
+      broadcastRealtime('promoter_payout_updated', {
+        promoterId: updated.promoterId,
+        payoutId: updated.id,
+        status: updated.status
+      });
+      broadcastRealtime('promoter_updated', {
+        promoterId: updated.promoterId,
+        payoutId: updated.id,
+        status: updated.status
+      });
+      return updated;
+    });
+  },
+
+  async updatePromoterPayoutRemarks({ payoutId, adminRemarks = '', processedBy = 'Admin', isAdminAuthorized = null }) {
+    if (!isAdminSessionAuthorized(isAdminAuthorized)) {
+      throw new Error('Unauthorized: Admin authentication is required.');
+    }
+    const cleanRemarks = String(adminRemarks || '').trim();
+    const actor = String(processedBy || 'Admin').trim() || 'Admin';
+    const nowIso = new Date().toISOString();
+
+    return withPayoutLock(`payout_${payoutId}`, async () => {
+      const useTable = await hasPromoterWithdrawalsTable();
+      if (useTable && isSupabaseReady()) {
+        const { data: updatedRow, error } = await supabase
+          .from('promoter_withdrawals')
+          .update({
+            admin_remarks: cleanRemarks || null,
+            processed_by: actor,
+            updated_at: nowIso
+          })
+          .eq('id', payoutId)
+          .select('*')
+          .single();
+        if (error) throw new Error('Failed to save remarks: ' + error.message);
+        const mapped = normalizePromoterPayout(updatedRow);
+        this._syncSinglePayoutToCache(mapped);
+        window.dispatchEvent(new Event('crvper_promoter_payouts_updated'));
+        broadcastRealtime('promoter_payout_updated', { promoterId: mapped.promoterId, payoutId: mapped.id, status: mapped.status });
+        return mapped;
+      }
+
+      const outcome = await this._mutateEnvelopePayouts((list) => {
+        const idx = list.findIndex(p => p.id === payoutId);
+        if (idx === -1) throw new Error(`Withdrawal request (${payoutId}) not found.`);
+        const cur = list[idx];
+        const nextRecord = normalizePromoterPayout({
+          ...cur,
+          adminRemarks: cleanRemarks,
+          rejectionReason: cur.status === 'REJECTED' ? cleanRemarks : cur.rejectionReason,
+          processedBy: actor,
+          updatedAt: nowIso
+        });
+        const next = [...list];
+        next[idx] = nextRecord;
+        return { nextPayouts: next, result: nextRecord };
+      });
+      window.dispatchEvent(new Event('crvper_promoter_payouts_updated'));
+      broadcastRealtime('promoter_payout_updated', {
+        promoterId: outcome.result.promoterId,
+        payoutId: outcome.result.id,
+        status: outcome.result.status
+      });
+      return outcome.result;
+    });
+  },
+
+  async startProcessingPromoterPayout(payoutId, adminRemarks = '', options = {}) {
+    return this.updatePromoterPayoutStatus({
+      payoutId,
+      newStatus: PROMOTER_PAYOUT_STATUS.PROCESSING,
+      adminRemarks,
+      processedBy: options.processedBy || 'Admin',
+      isAdminAuthorized: options.isAdminAuthorized ?? null
+    });
+  },
+
+  async approvePromoterPayout(payoutId, adminRemarks = '', options = {}) {
+    const existingList = await this.getPromoterPayoutsAsync();
+    const cur = existingList.find(p => p.id === payoutId);
+    if (!cur) return null;
+    if (cur.status === PROMOTER_PAYOUT_STATUS.PENDING) {
+      // Strictly follow state machine: PENDING -> PROCESSING -> SUCCESSFUL
+      await this.updatePromoterPayoutStatus({
+        payoutId,
+        newStatus: PROMOTER_PAYOUT_STATUS.PROCESSING,
+        adminRemarks: adminRemarks || 'Moved to processing for payout settlement.',
+        processedBy: options.processedBy || 'Admin',
+        isAdminAuthorized: options.isAdminAuthorized ?? null
+      });
+    }
+    return this.updatePromoterPayoutStatus({
+      payoutId,
+      newStatus: PROMOTER_PAYOUT_STATUS.SUCCESSFUL,
+      adminRemarks,
+      processedBy: options.processedBy || 'Admin',
+      isAdminAuthorized: options.isAdminAuthorized ?? null
+    });
+  },
+
+  async rejectPromoterPayout(payoutId, reason = 'Invalid UPI / Payout details', options = {}) {
+    return this.updatePromoterPayoutStatus({
+      payoutId,
+      newStatus: PROMOTER_PAYOUT_STATUS.REJECTED,
+      adminRemarks: reason,
+      processedBy: options.processedBy || 'Admin',
+      isAdminAuthorized: options.isAdminAuthorized ?? null
+    });
   },
 
   // ── Support Chats ───────────────────────────────────────────────────────────

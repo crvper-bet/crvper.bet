@@ -97,9 +97,40 @@ CREATE TABLE IF NOT EXISTS promoters (
   code TEXT UNIQUE NOT NULL,
   total_invited INTEGER DEFAULT 0,
   total_deposits_from_invited NUMERIC(12,2) DEFAULT 0,
-  commission_balance NUMERIC(12,2) DEFAULT 0,
+  commission_balance NUMERIC(12,2) DEFAULT 0 CHECK (commission_balance >= 0),
+  total_paid_commission NUMERIC(12,2) DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- =============================================
+-- PROMOTER WITHDRAWALS TABLE
+-- =============================================
+CREATE TABLE IF NOT EXISTS promoter_withdrawals (
+  id TEXT PRIMARY KEY,
+  promoter_id TEXT NOT NULL REFERENCES promoters(id) ON DELETE RESTRICT,
+  promoter_name TEXT,
+  promoter_phone TEXT,
+  promoter_code TEXT,
+  amount NUMERIC(12,2) NOT NULL CHECK (amount > 0),
+  payment_details TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'PENDING'
+    CHECK (status IN ('PENDING','PROCESSING','REJECTED','SUCCESSFUL')),
+  admin_remarks TEXT,
+  status_history JSONB NOT NULL DEFAULT '[]'::jsonb,
+  request_key TEXT UNIQUE,
+  processed_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  processing_at TIMESTAMPTZ,
+  completed_at TIMESTAMPTZ,
+  rejected_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_promoter_withdrawals_promoter_id
+  ON promoter_withdrawals (promoter_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_promoter_withdrawals_status
+  ON promoter_withdrawals (status, created_at DESC);
 
 -- =============================================
 -- SUPPORT CHATS TABLE
@@ -123,6 +154,7 @@ ALTER TABLE deposits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE withdrawals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE promoters ENABLE ROW LEVEL SECURITY;
+ALTER TABLE promoter_withdrawals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE support_chats ENABLE ROW LEVEL SECURITY;
 ALTER TABLE admin_settings ENABLE ROW LEVEL SECURITY;
 
@@ -134,5 +166,6 @@ CREATE POLICY "allow_all_deposits" ON deposits FOR ALL USING (true) WITH CHECK (
 CREATE POLICY "allow_all_withdrawals" ON withdrawals FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "allow_all_transactions" ON transactions FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "allow_all_promoters" ON promoters FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "allow_all_promoter_withdrawals" ON promoter_withdrawals FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "allow_all_support_chats" ON support_chats FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "allow_read_admin_settings" ON admin_settings FOR ALL USING (true) WITH CHECK (true);

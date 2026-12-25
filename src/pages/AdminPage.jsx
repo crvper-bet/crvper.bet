@@ -4,9 +4,9 @@ import {
   Trash2, Send, CheckCircle2, XCircle, LogOut, RefreshCw, Eye, Edit3, DollarSign, Activity,
   Volume2, Play, Upload, RotateCcw, Music, Sparkles, Search, Filter, Calendar, TrendingUp,
   AlertCircle, ExternalLink, Copy, Check, ChevronLeft, ChevronRight, Info, Lock, Unlock,
-  MessageSquare, UserCheck, Wallet, Clock, ArrowRight
+  MessageSquare, UserCheck, Wallet, Clock, ArrowRight, Loader2, BadgeCheck
 } from 'lucide-react';
-import { storage } from '../services/storage';
+import { storage, normalizePayoutStatus, canTransitionPromoterPayout } from '../services/storage';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
 import { soundStorage } from '../services/soundStorage';
@@ -83,6 +83,16 @@ export default function AdminPage({ onExit }) {
   // Promoters Tab
   const [promoterSearch, setPromoterSearch] = useState('');
 
+  // Promoter Payout Management Tab
+  const [promoterPayoutFilter, setPromoterPayoutFilter] = useState('ALL'); // ALL, PENDING, PROCESSING, REJECTED, SUCCESSFUL
+  const [promoterPayoutSearch, setPromoterPayoutSearch] = useState('');
+  const [selectedPayout, setSelectedPayout] = useState(null);
+  const [payoutRemarksDraft, setPayoutRemarksDraft] = useState('');
+  const [payoutActionLoading, setPayoutActionLoading] = useState(false);
+  const [payoutToast, setPayoutToast] = useState(null); // { type: 'success' | 'error', text: string }
+  const [payoutStorageMode, setPayoutStorageMode] = useState('unknown');
+  const [payoutConfirmAction, setPayoutConfirmAction] = useState(null); // { payout, targetStatus, remarks }
+
   // Overview Timeframe
   const [overviewTimeframe, setOverviewTimeframe] = useState('ALL'); // ALL, TODAY, 7D, 30D
 
@@ -136,7 +146,8 @@ export default function AdminPage({ onExit }) {
         storage.getPromotersAsync(),
         storage.getAdminSettingsAsync(),
         storage.getSupportChatsAsync(),
-        storage.getTransactionsAsync()
+        storage.getTransactionsAsync(),
+        storage.getPromoterPayoutsAsync()
       ]);
 
       const deps = results[0].status === 'fulfilled' ? results[0].value : storage.getDeposits();
@@ -146,14 +157,23 @@ export default function AdminPage({ onExit }) {
       const settings = results[4].status === 'fulfilled' ? results[4].value : storage.getAdminSettings();
       const chats = results[5].status === 'fulfilled' ? results[5].value : storage.getSupportChats();
       const txs = results[6].status === 'fulfilled' ? results[6].value : storage.getTransactions();
+      const pPayouts = results[7].status === 'fulfilled' ? results[7].value : storage.getPromoterPayouts();
 
       if (deps && Array.isArray(deps)) setDeposits([...deps].reverse());
       if (withs && Array.isArray(withs)) setWithdrawals([...withs].reverse());
       if (usrs && Array.isArray(usrs)) setUsers([...usrs].reverse());
       if (proms && Array.isArray(proms)) setPromoters(proms);
+      if (Array.isArray(pPayouts)) {
+        setPromoterPayouts(pPayouts);
+        setSelectedPayout(prev => {
+          if (!prev) return null;
+          const fresh = pPayouts.find(x => x.id === prev.id);
+          return fresh || prev;
+        });
+      }
+      setPayoutStorageMode(storage.getPromoterPayoutStorageMode());
       if (settings) {
         setAdminSettings(settings);
-        setPromoterPayouts(Array.isArray(settings?.promoterPayouts) ? settings.promoterPayouts : storage.getPromoterPayouts());
         setSoundModes(settings?.soundModes || {});
         setNewUpiId(settings?.upiId || '');
         setNewPayeeName(settings?.payeeName || '');
@@ -205,6 +225,7 @@ export default function AdminPage({ onExit }) {
       window.addEventListener('crvper_withdrawals_changed', handleEventRefresh);
       window.addEventListener('crvper_support_updated', handleEventRefresh);
       window.addEventListener('crvper_promoter_updated', handleEventRefresh);
+      window.addEventListener('crvper_promoter_payouts_updated', handleEventRefresh);
       window.addEventListener('crvper_user_updated', handleEventRefresh);
       window.addEventListener('crvper_sound_updated', loadAudioMeta);
       window.addEventListener('crvper_settings_updated', loadAudioMeta);
@@ -218,6 +239,7 @@ export default function AdminPage({ onExit }) {
         window.removeEventListener('crvper_withdrawals_changed', handleEventRefresh);
         window.removeEventListener('crvper_support_updated', handleEventRefresh);
         window.removeEventListener('crvper_promoter_updated', handleEventRefresh);
+        window.removeEventListener('crvper_promoter_payouts_updated', handleEventRefresh);
         window.removeEventListener('crvper_user_updated', handleEventRefresh);
         window.removeEventListener('crvper_sound_updated', loadAudioMeta);
         window.removeEventListener('crvper_settings_updated', loadAudioMeta);
@@ -641,6 +663,87 @@ export default function AdminPage({ onExit }) {
     return list;
   }, [users, userFilter, userSearch, userSort]);
 
+  // Promoter Payout Management helpers
+  const showPayoutToast = (type, text) => {
+    setPayoutToast({ type, text });
+    setTimeout(() => setPayoutToast(null), 4500);
+  };
+
+  const openPayoutDetail = (payout) => {
+    setSelectedPayout(payout);
+    setPayoutRemarksDraft(payout.adminRemarks || '');
+  };
+
+  const executePromoterPayoutTransition = async (payout, targetStatus, remarks) => {
+    if (!adminLoggedIn) {
+      showPayoutToast('error', 'Unauthorized: Please log in as Admin.');
+      return;
+    }
+    if (!canTransitionPromoterPayout(payout.status, targetStatus)) {
+      showPayoutToast('error', `Invalid status change: ${payout.status} → ${targetStatus} is not allowed.`);
+      return;
+    }
+    setPayoutActionLoading(true);
+    try {
+      const updated = await storage.updatePromoterPayoutStatus({
+        payoutId: payout.id,
+        newStatus: targetStatus,
+        adminRemarks: remarks,
+        processedBy: 'crvvper (Admin)',
+        isAdminAuthorized: true
+      });
+      if (targetStatus === 'SUCCESSFUL') {
+        sounds.playWin();
+        showPayoutToast('success', `Payout ${updated.id} (₹${updated.amount.toFixed(2)}) marked Successful.`);
+      } else if (targetStatus === 'REJECTED') {
+        sounds.playLoss();
+        showPayoutToast('success', `Payout ${updated.id} rejected and ₹${updated.amount.toFixed(2)} restored to promoter balance.`);
+      } else {
+        sounds.playClick();
+        showPayoutToast('success', `Payout ${updated.id} moved to Processing.`);
+      }
+      setSelectedPayout(prev => (prev && prev.id === updated.id ? updated : prev));
+      setPayoutRemarksDraft(updated.adminRemarks || '');
+      await loadData(true);
+    } catch (err) {
+      showPayoutToast('error', err.message || 'Failed to update payout status.');
+    } finally {
+      setPayoutActionLoading(false);
+    }
+  };
+
+  const requestPromoterPayoutTransition = (payout, targetStatus, remarks = '') => {
+    if (targetStatus === 'SUCCESSFUL' || targetStatus === 'REJECTED') {
+      setPayoutConfirmAction({
+        payout,
+        targetStatus,
+        remarks: remarks !== '' ? remarks : (selectedPayout?.id === payout.id ? payoutRemarksDraft : payout.adminRemarks || '')
+      });
+      return;
+    }
+    executePromoterPayoutTransition(payout, targetStatus, remarks || (selectedPayout?.id === payout.id ? payoutRemarksDraft : payout.adminRemarks || ''));
+  };
+
+  const handleSavePayoutRemarksOnly = async () => {
+    if (!selectedPayout || !adminLoggedIn) return;
+    setPayoutActionLoading(true);
+    try {
+      const updated = await storage.updatePromoterPayoutRemarks({
+        payoutId: selectedPayout.id,
+        adminRemarks: payoutRemarksDraft,
+        processedBy: 'crvvper (Admin)',
+        isAdminAuthorized: true
+      });
+      setSelectedPayout(updated);
+      showPayoutToast('success', `Remarks saved for ${updated.id}.`);
+      await loadData(true);
+    } catch (err) {
+      showPayoutToast('error', err.message || 'Failed to save remarks.');
+    } finally {
+      setPayoutActionLoading(false);
+    }
+  };
+
   // Filtered Promoters list
   const filteredPromoters = useMemo(() => {
     const q = promoterSearch.toLowerCase().trim();
@@ -648,9 +751,71 @@ export default function AdminPage({ onExit }) {
     return promoters.filter(p => 
       (p.socialUsername && p.socialUsername.toLowerCase().includes(q)) ||
       (p.phone && p.phone.toLowerCase().includes(q)) ||
-      (p.code && p.code.toLowerCase().includes(q))
+      (p.code && p.code.toLowerCase().includes(q)) ||
+      (p.id && p.id.toLowerCase().includes(q))
     );
   }, [promoters, promoterSearch]);
+
+  // Normalized promoter payouts enriched with live promoter record & available balance
+  const promoterById = useMemo(() => {
+    const map = new Map();
+    promoters.forEach((p) => map.set(String(p.id), p));
+    return map;
+  }, [promoters]);
+
+  const enrichedPromoterPayouts = useMemo(() => {
+    return promoterPayouts
+      .map((pp) => {
+        const promo = promoterById.get(String(pp.promoterId));
+        return {
+          ...pp,
+          status: normalizePayoutStatus(pp.status),
+          promoterName: pp.promoterName || pp.promoterHandle || promo?.socialUsername || 'Promoter',
+          promoterPhone: pp.promoterPhone || promo?.phone || '—',
+          promoterCode: pp.promoterCode || promo?.code || '—',
+          liveAvailableBalance: Number(promo?.commissionBalance ?? 0),
+          liveDepositVolume: Number(promo?.totalDepositsFromInvited ?? 0),
+          liveInvitedCount: Number(promo?.totalInvited ?? 0)
+        };
+      })
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  }, [promoterPayouts, promoterById]);
+
+  const payoutMetrics = useMemo(() => {
+    const pending = enrichedPromoterPayouts.filter(x => x.status === 'PENDING');
+    const processing = enrichedPromoterPayouts.filter(x => x.status === 'PROCESSING');
+    const successful = enrichedPromoterPayouts.filter(x => x.status === 'SUCCESSFUL');
+    const rejected = enrichedPromoterPayouts.filter(x => x.status === 'REJECTED');
+    const sum = (arr) => Number(arr.reduce((s, x) => s + Number(x.amount || 0), 0).toFixed(2));
+    return {
+      pendingCount: pending.length,
+      pendingAmount: sum(pending),
+      processingCount: processing.length,
+      processingAmount: sum(processing),
+      successfulCount: successful.length,
+      successfulAmount: sum(successful),
+      rejectedCount: rejected.length,
+      rejectedAmount: sum(rejected),
+      activeCount: pending.length + processing.length
+    };
+  }, [enrichedPromoterPayouts]);
+
+  const filteredPromoterPayouts = useMemo(() => {
+    const q = promoterPayoutSearch.toLowerCase().trim();
+    return enrichedPromoterPayouts.filter((pp) => {
+      const matchesStatus = promoterPayoutFilter === 'ALL' || pp.status === promoterPayoutFilter;
+      if (!matchesStatus) return false;
+      if (!q) return true;
+      return (
+        String(pp.id || '').toLowerCase().includes(q) ||
+        String(pp.promoterName || '').toLowerCase().includes(q) ||
+        String(pp.promoterId || '').toLowerCase().includes(q) ||
+        String(pp.promoterPhone || '').toLowerCase().includes(q) ||
+        String(pp.promoterCode || '').toLowerCase().includes(q) ||
+        String(pp.paymentDetails || pp.upiId || '').toLowerCase().includes(q)
+      );
+    });
+  }, [enrichedPromoterPayouts, promoterPayoutFilter, promoterPayoutSearch]);
 
   // Support chat filtered list
   const filteredSupportChats = useMemo(() => {
@@ -795,6 +960,7 @@ export default function AdminPage({ onExit }) {
           { id: 'withdrawals', label: `Withdrawals (${pendingWithdrawals.length})`, icon: ArrowUpRight, alert: pendingWithdrawals.length > 0 },
           { id: 'users', label: `Players (${users.length})`, icon: Users },
           { id: 'promoters', label: `Promoters (${promoters.length})`, icon: DollarSign },
+          { id: 'promoter_payouts', label: `Promoter Payouts (${payoutMetrics.activeCount})`, icon: Wallet, alert: payoutMetrics.activeCount > 0 },
           { id: 'support', label: `Live Support (${supportChats.length})`, icon: Headphones },
           { id: 'promotions', label: 'Promotions & Risk', icon: Sparkles },
           { id: 'qr', label: 'Payment QR Setup', icon: QrCode },
@@ -1692,8 +1858,16 @@ export default function AdminPage({ onExit }) {
                 />
               </div>
 
-              <div className="text-xs font-mono text-purple-300">
-                Total Paid Commissions: ₹{promoters.reduce((s, p) => s + (Number(p.commissionBalance) || 0), 0).toLocaleString('en-IN')}
+              <div className="flex flex-wrap gap-3 text-xs font-mono">
+                <span className="text-purple-300">
+                  Available Balance: ₹{promoters.reduce((s, p) => s + (Number(p.commissionBalance) || 0), 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                </span>
+                <span className="text-amber-300">
+                  Pending Payouts: ₹{(payoutMetrics.pendingAmount + payoutMetrics.processingAmount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                </span>
+                <span className="text-emerald-300">
+                  Paid Out: ₹{payoutMetrics.successfulAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                </span>
               </div>
             </div>
 
@@ -1729,7 +1903,7 @@ export default function AdminPage({ onExit }) {
                         <tr key={p.id} className="hover:bg-[#131b2e]/50">
                           <td className="p-3">
                             <span className="font-bold text-white block">{p.socialUsername}</span>
-                            <span className="text-[10px] text-slate-400 font-mono">{p.phone}</span>
+                            <span className="text-[10px] text-slate-400 font-mono">{p.phone} • {p.id}</span>
                           </td>
                           <td className="p-3 font-mono font-black text-cyan-400">
                             {p.code}
@@ -1751,78 +1925,401 @@ export default function AdminPage({ onExit }) {
               </div>
             )}
 
-            {/* Promoter Commission Withdrawal Requests */}
-            <div className="pt-4 border-t border-slate-800 space-y-3">
-              <div className="flex items-center justify-between">
+            {/* Quick Link to Full Promoter Payout Management */}
+            <div className="pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
                 <h3 className="text-sm font-black text-white">Promoter Commission Payout Requests</h3>
-                <span className="text-[11px] font-mono text-amber-400 font-bold">
-                  {promoterPayouts.filter(x => x.status === 'PENDING').length} Pending
+                <p className="text-[11px] text-slate-400">
+                  {payoutMetrics.pendingCount} Pending • {payoutMetrics.processingCount} Processing • {payoutMetrics.successfulCount} Successful • {payoutMetrics.rejectedCount} Rejected
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('promoter_payouts')}
+                className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs transition flex items-center gap-1.5 self-start sm:self-auto"
+              >
+                <Wallet className="w-3.5 h-3.5" />
+                <span>Open Payout Management ({payoutMetrics.activeCount} Active)</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ═══════════════════════════════════════════════════════════════════ */}
+        {/* PROMOTER PAYOUT MANAGEMENT TAB */}
+        {/* ═══════════════════════════════════════════════════════════════════ */}
+        {activeTab === 'promoter_payouts' && (
+          <div className="space-y-4">
+            {/* Toast Feedback Banner */}
+            {payoutToast && (
+              <div className={`p-3 rounded-2xl border text-xs font-bold flex items-center justify-between gap-2 ${
+                payoutToast.type === 'success'
+                  ? 'bg-emerald-950/80 border-emerald-500/40 text-emerald-300'
+                  : 'bg-rose-950/80 border-rose-500/40 text-rose-300'
+              }`}>
+                <span className="flex items-center gap-2">
+                  {payoutToast.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+                  <span>{payoutToast.text}</span>
                 </span>
+                <button type="button" onClick={() => setPayoutToast(null)} className="text-slate-400 hover:text-white">
+                  <XCircle className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            {/* Header & KPI Cards */}
+            <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+                <div>
+                  <h2 className="text-base font-black text-white flex items-center gap-2">
+                    <Wallet className="w-5 h-5 text-purple-400" />
+                    <span>Promoter Payout Management</span>
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Review, process, approve, or reject promoter commission withdrawals. Status changes sync immediately to promoter dashboards.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <span className={`text-[10px] font-mono px-2.5 py-1 rounded-full border font-bold ${
+                    payoutStorageMode === 'table'
+                      ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+                      : 'bg-amber-950/60 border-amber-500/40 text-amber-300'
+                  }`}>
+                    {payoutStorageMode === 'table' ? 'DB Table: promoter_withdrawals' : 'Fallback DB Sync (Run SQL migration for dedicated table)'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => loadData(false)}
+                    disabled={isRefreshing}
+                    className="p-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-500 text-slate-300 transition"
+                    title="Refresh payout requests"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-purple-400' : ''}`} />
+                  </button>
+                </div>
               </div>
 
-              {promoterPayouts.length === 0 ? (
-                <p className="text-xs text-slate-500 text-center py-6 bg-[#131b2e]/40 rounded-xl border border-slate-800/60">
-                  No promoter commission withdrawal requests yet.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {promoterPayouts.map((pp) => (
-                    <div
-                      key={pp.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-[#131b2e] border border-slate-800 rounded-xl text-xs"
-                    >
-                      <div>
-                        <div className="flex items-center space-x-2">
-                          <span className="font-mono font-black text-white text-sm">
-                            ₹{Number(pp.amount || 0).toFixed(2)}
-                          </span>
-                          <span className="text-purple-300 font-bold">
-                            {pp.promoterHandle} ({pp.promoterCode})
-                          </span>
-                          <span
-                            className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
-                              pp.status === 'COMPLETED'
-                                ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/40'
-                                : pp.status === 'REJECTED'
-                                ? 'bg-rose-950 text-rose-400 border border-rose-500/40'
-                                : 'bg-amber-950 text-amber-400 border border-amber-500/40'
-                            }`}
-                          >
-                            {pp.status}
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-slate-400 font-mono block mt-0.5">
-                          Phone: {pp.promoterPhone} • UPI/Bank: <strong className="text-cyan-300">{pp.upiId}</strong>
-                        </span>
-                      </div>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="p-3 rounded-2xl bg-amber-950/30 border border-amber-500/30">
+                  <span className="text-[10px] font-black uppercase text-amber-300 block">Pending Review</span>
+                  <span className="text-xl font-black font-mono text-white">{payoutMetrics.pendingCount}</span>
+                  <span className="text-[11px] font-mono text-amber-300 block">₹{payoutMetrics.pendingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                </div>
+                <div className="p-3 rounded-2xl bg-sky-950/30 border border-sky-500/30">
+                  <span className="text-[10px] font-black uppercase text-sky-300 block">Processing</span>
+                  <span className="text-xl font-black font-mono text-white">{payoutMetrics.processingCount}</span>
+                  <span className="text-[11px] font-mono text-sky-300 block">₹{payoutMetrics.processingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                </div>
+                <div className="p-3 rounded-2xl bg-emerald-950/30 border border-emerald-500/30">
+                  <span className="text-[10px] font-black uppercase text-emerald-300 block">Successful (Paid)</span>
+                  <span className="text-xl font-black font-mono text-white">{payoutMetrics.successfulCount}</span>
+                  <span className="text-[11px] font-mono text-emerald-300 block">₹{payoutMetrics.successfulAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                </div>
+                <div className="p-3 rounded-2xl bg-rose-950/30 border border-rose-500/30">
+                  <span className="text-[10px] font-black uppercase text-rose-300 block">Rejected (Refunded)</span>
+                  <span className="text-xl font-black font-mono text-white">{payoutMetrics.rejectedCount}</span>
+                  <span className="text-[11px] font-mono text-rose-300 block">₹{payoutMetrics.rejectedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                </div>
+              </div>
 
-                      {pp.status === 'PENDING' && (
-                        <div className="flex items-center space-x-2 shrink-0">
-                          <button
-                            onClick={async () => {
-                              await storage.approvePromoterPayout(pp.id);
-                              sounds.playWin();
-                              await loadData();
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
-                          >
-                            Approve Payout
-                          </button>
-                          <button
-                            onClick={async () => {
-                              await storage.rejectPromoterPayout(pp.id, 'Rejected by Admin');
-                              sounds.playLoss();
-                              await loadData();
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/40 font-bold text-xs transition"
-                          >
-                            Reject & Refund
-                          </button>
-                        </div>
-                      )}
-                    </div>
+              {/* Filters & Search */}
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                  {[
+                    { id: 'ALL', label: `All (${enrichedPromoterPayouts.length})` },
+                    { id: 'PENDING', label: `Pending (${payoutMetrics.pendingCount})` },
+                    { id: 'PROCESSING', label: `Processing (${payoutMetrics.processingCount})` },
+                    { id: 'SUCCESSFUL', label: `Successful (${payoutMetrics.successfulCount})` },
+                    { id: 'REJECTED', label: `Rejected (${payoutMetrics.rejectedCount})` }
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setPromoterPayoutFilter(f.id)}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-black uppercase transition shrink-0 border ${
+                        promoterPayoutFilter === f.id
+                          ? 'bg-purple-600 text-white border-purple-400/60 shadow'
+                          : 'bg-[#131b2e] text-slate-400 border-slate-700 hover:text-white'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
                   ))}
                 </div>
+
+                <div className="relative w-full md:w-80">
+                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={promoterPayoutSearch}
+                    onChange={(e) => setPromoterPayoutSearch(e.target.value)}
+                    placeholder="Search Withdrawal ID, promoter name, phone, code..."
+                    className="w-full bg-[#131b2e] border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+              </div>
+
+              {/* Requests Table (Desktop) & Cards (Mobile) */}
+              {filteredPromoterPayouts.length === 0 ? (
+                <div className="text-center py-12 bg-[#131b2e]/40 rounded-2xl border border-slate-800/70">
+                  <Wallet className="w-8 h-8 text-slate-600 mx-auto mb-2" />
+                  <p className="text-sm font-bold text-slate-400">
+                    {enrichedPromoterPayouts.length === 0
+                      ? 'No promoter withdrawal requests in the database yet.'
+                      : 'No withdrawal requests match your current filter/search.'}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Desktop Table */}
+                  <div className="hidden lg:block overflow-x-auto rounded-2xl border border-slate-800">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-[#131b2e] text-slate-400 border-b border-slate-800 uppercase font-mono text-[10px]">
+                        <tr>
+                          <th className="p-3">Withdrawal ID &amp; Date</th>
+                          <th className="p-3">Promoter Details</th>
+                          <th className="p-3">Available Bal.</th>
+                          <th className="p-3">Amount</th>
+                          <th className="p-3">Payment Details</th>
+                          <th className="p-3">Status</th>
+                          <th className="p-3 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/80 bg-[#0b1220]">
+                        {filteredPromoterPayouts.map((pp) => {
+                          const badgeClass =
+                            pp.status === 'SUCCESSFUL'
+                              ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
+                              : pp.status === 'PROCESSING'
+                              ? 'bg-sky-950 text-sky-300 border border-sky-500/40'
+                              : pp.status === 'REJECTED'
+                              ? 'bg-rose-950 text-rose-300 border border-rose-500/40'
+                              : 'bg-amber-950 text-amber-300 border border-amber-500/40';
+                          return (
+                            <tr key={pp.id} className="hover:bg-[#131b2e]/60 align-top">
+                              <td className="p-3">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-mono font-bold text-indigo-300">{pp.id}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => copyToClipboard(pp.id)}
+                                    className="text-slate-500 hover:text-white"
+                                    title="Copy Withdrawal ID"
+                                  >
+                                    {copiedText === pp.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                                  </button>
+                                </div>
+                                <span className="text-[10px] font-mono text-slate-400 block mt-0.5">
+                                  {new Date(pp.createdAt).toLocaleString('en-IN')}
+                                </span>
+                                {pp.updatedAt && pp.updatedAt !== pp.createdAt && (
+                                  <span className="text-[9px] font-mono text-slate-500 block">
+                                    Upd: {new Date(pp.updatedAt).toLocaleString('en-IN')}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="p-3">
+                                <span className="font-bold text-white block">{pp.promoterName}</span>
+                                <span className="text-[10px] font-mono text-slate-400 block">
+                                  {pp.promoterPhone} • Code: <span className="text-cyan-400">{pp.promoterCode}</span>
+                                </span>
+                                <span className="text-[9px] font-mono text-slate-500 block">
+                                  ID: {pp.promoterId}
+                                </span>
+                              </td>
+                              <td className="p-3 font-mono text-purple-300 font-bold">
+                                ₹{Number(pp.liveAvailableBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                              </td>
+                              <td className="p-3 font-mono font-black text-white text-sm">
+                                ₹{Number(pp.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                              </td>
+                              <td className="p-3 max-w-[200px]">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-mono text-cyan-300 break-all">{pp.paymentDetails || pp.upiId}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => copyToClipboard(pp.paymentDetails || pp.upiId)}
+                                    className="text-slate-500 hover:text-white shrink-0"
+                                    title="Copy Payment Details"
+                                  >
+                                    {copiedText === (pp.paymentDetails || pp.upiId) ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                                  </button>
+                                </div>
+                                {pp.adminRemarks && (
+                                  <span className="text-[10px] text-slate-400 block mt-1 line-clamp-2">
+                                    Note: {pp.adminRemarks}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="p-3">
+                                <span className={`inline-block text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${badgeClass}`}>
+                                  {pp.status}
+                                </span>
+                              </td>
+                              <td className="p-3">
+                                <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                                  <button
+                                    type="button"
+                                    onClick={() => openPayoutDetail(pp)}
+                                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px] flex items-center gap-1"
+                                  >
+                                    <Eye className="w-3 h-3" />
+                                    <span>Details</span>
+                                  </button>
+                                  {pp.status === 'PENDING' && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        disabled={payoutActionLoading}
+                                        onClick={() => requestPromoterPayoutTransition(pp, 'PROCESSING')}
+                                        className="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white font-bold text-[11px]"
+                                      >
+                                        Start Processing
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={payoutActionLoading}
+                                        onClick={() => requestPromoterPayoutTransition(pp, 'REJECTED')}
+                                        className="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 disabled:opacity-50 text-rose-300 border border-rose-500/40 font-bold text-[11px]"
+                                      >
+                                        Reject
+                                      </button>
+                                    </>
+                                  )}
+                                  {pp.status === 'PROCESSING' && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        disabled={payoutActionLoading}
+                                        onClick={() => requestPromoterPayoutTransition(pp, 'SUCCESSFUL')}
+                                        className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-black text-[11px]"
+                                      >
+                                        Mark Successful
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={payoutActionLoading}
+                                        onClick={() => requestPromoterPayoutTransition(pp, 'REJECTED')}
+                                        className="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 disabled:opacity-50 text-rose-300 border border-rose-500/40 font-bold text-[11px]"
+                                      >
+                                        Reject
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Mobile / Tablet Cards */}
+                  <div className="lg:hidden space-y-3">
+                    {filteredPromoterPayouts.map((pp) => {
+                      const badgeClass =
+                        pp.status === 'SUCCESSFUL'
+                          ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
+                          : pp.status === 'PROCESSING'
+                          ? 'bg-sky-950 text-sky-300 border border-sky-500/40'
+                          : pp.status === 'REJECTED'
+                          ? 'bg-rose-950 text-rose-300 border border-rose-500/40'
+                          : 'bg-amber-950 text-amber-300 border border-amber-500/40';
+                      return (
+                        <div key={pp.id} className="p-3.5 bg-[#131b2e] border border-slate-800 rounded-2xl text-xs space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <span className="font-mono font-black text-white text-base">
+                                ₹{Number(pp.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                              </span>
+                              <span className="font-mono text-[10px] text-indigo-300 block">{pp.id}</span>
+                            </div>
+                            <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${badgeClass}`}>
+                              {pp.status}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2 text-[11px] pt-2 border-t border-slate-800/80">
+                            <div>
+                              <span className="text-[10px] text-slate-500 uppercase font-bold block">Promoter</span>
+                              <span className="font-bold text-white block">{pp.promoterName}</span>
+                              <span className="font-mono text-[10px] text-slate-400">{pp.promoterPhone} • {pp.promoterCode}</span>
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-500 uppercase font-bold block">Available Balance</span>
+                              <span className="font-mono font-bold text-purple-300">
+                                ₹{Number(pp.liveAvailableBalance || 0).toFixed(2)}
+                              </span>
+                            </div>
+                            <div className="col-span-2">
+                              <span className="text-[10px] text-slate-500 uppercase font-bold block">Payment Details</span>
+                              <span className="font-mono text-cyan-300 break-all">{pp.paymentDetails || pp.upiId}</span>
+                            </div>
+                            <div className="col-span-2 text-[10px] font-mono text-slate-400">
+                              Requested: {new Date(pp.createdAt).toLocaleString('en-IN')}
+                            </div>
+                          </div>
+                          {pp.adminRemarks && (
+                            <p className="text-[11px] text-slate-300 bg-slate-900/70 border border-slate-700/70 rounded-xl p-2">
+                              <strong>Remarks:</strong> {pp.adminRemarks}
+                            </p>
+                          )}
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => openPayoutDetail(pp)}
+                              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px] flex items-center gap-1"
+                            >
+                              <Eye className="w-3 h-3" />
+                              <span>Details &amp; Remarks</span>
+                            </button>
+                            {pp.status === 'PENDING' && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={payoutActionLoading}
+                                  onClick={() => requestPromoterPayoutTransition(pp, 'PROCESSING')}
+                                  className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-[11px]"
+                                >
+                                  Start Processing
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={payoutActionLoading}
+                                  onClick={() => requestPromoterPayoutTransition(pp, 'REJECTED')}
+                                  className="px-3 py-1.5 rounded-lg bg-rose-600/20 text-rose-300 border border-rose-500/40 font-bold text-[11px]"
+                                >
+                                  Reject
+                                </button>
+                              </>
+                            )}
+                            {pp.status === 'PROCESSING' && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={payoutActionLoading}
+                                  onClick={() => requestPromoterPayoutTransition(pp, 'SUCCESSFUL')}
+                                  className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px]"
+                                >
+                                  Mark Successful
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={payoutActionLoading}
+                                  onClick={() => requestPromoterPayoutTransition(pp, 'REJECTED')}
+                                  className="px-3 py-1.5 rounded-lg bg-rose-600/20 text-rose-300 border border-rose-500/40 font-bold text-[11px]"
+                                >
+                                  Reject
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
               )}
             </div>
           </div>
@@ -2691,6 +3188,294 @@ export default function AdminPage({ onExit }) {
           </div>
         </div>
       )}
+      {/* ═══════════════════════════════════════════════════════════════════ */}
+      {/* PROMOTER PAYOUT DETAIL & ACTION MODAL */}
+      {/* ═══════════════════════════════════════════════════════════════════ */}
+      {selectedPayout && (() => {
+        const freshPromo = promoterById.get(String(selectedPayout.promoterId));
+        const normStatus = normalizePayoutStatus(selectedPayout.status);
+        const badgeClass =
+          normStatus === 'SUCCESSFUL'
+            ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
+            : normStatus === 'PROCESSING'
+            ? 'bg-sky-950 text-sky-300 border border-sky-500/40'
+            : normStatus === 'REJECTED'
+            ? 'bg-rose-950 text-rose-300 border border-rose-500/40'
+            : 'bg-amber-950 text-amber-300 border border-amber-500/40';
+        const history = Array.isArray(selectedPayout.statusHistory) ? selectedPayout.statusHistory : [];
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-[#0f172a] border border-purple-500/40 rounded-3xl p-5 sm:p-6 max-w-xl w-full shadow-2xl max-h-[90vh] flex flex-col">
+              <div className="flex items-start justify-between border-b border-slate-800 pb-3.5">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-base font-black text-white">Payout Request Details</h3>
+                    <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${badgeClass}`}>
+                      {normStatus}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <span className="font-mono text-xs text-indigo-300 font-bold">{selectedPayout.id}</span>
+                    <button
+                      type="button"
+                      onClick={() => copyToClipboard(selectedPayout.id)}
+                      className="text-slate-400 hover:text-white"
+                      title="Copy Withdrawal ID"
+                    >
+                      {copiedText === selectedPayout.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPayout(null)}
+                  className="text-slate-400 hover:text-white p-1"
+                >
+                  <XCircle className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto py-4 space-y-4 no-scrollbar text-xs">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3 rounded-2xl bg-[#131b2e] border border-slate-800">
+                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Requested Amount</span>
+                    <span className="text-xl font-black font-mono text-white">
+                      ₹{Number(selectedPayout.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-[#131b2e] border border-slate-800">
+                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Available Balance</span>
+                    <span className="text-xl font-black font-mono text-purple-300">
+                      ₹{Number(freshPromo?.commissionBalance ?? selectedPayout.liveAvailableBalance ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-[#131b2e] border border-slate-800 space-y-1.5">
+                  <span className="text-[10px] text-purple-300 uppercase font-black block">Promoter Information</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div><span className="text-slate-500">Name / Handle:</span> <strong className="text-white">{selectedPayout.promoterName || freshPromo?.socialUsername || '—'}</strong></div>
+                    <div><span className="text-slate-500">Contact:</span> <strong className="text-white font-mono">{selectedPayout.promoterPhone || freshPromo?.phone || '—'}</strong></div>
+                    <div><span className="text-slate-500">Promoter ID:</span> <span className="font-mono text-slate-300">{selectedPayout.promoterId}</span></div>
+                    <div><span className="text-slate-500">Referral Code:</span> <span className="font-mono text-cyan-400 font-bold">{selectedPayout.promoterCode || freshPromo?.code || '—'}</span></div>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-[#131b2e] border border-slate-800 space-y-1.5">
+                  <span className="text-[10px] text-cyan-300 uppercase font-black block">Payment Details</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-sm text-cyan-200 break-all font-bold">
+                      {selectedPayout.paymentDetails || selectedPayout.upiId}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => copyToClipboard(selectedPayout.paymentDetails || selectedPayout.upiId)}
+                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold flex items-center gap-1 shrink-0"
+                    >
+                      {copiedText === (selectedPayout.paymentDetails || selectedPayout.upiId) ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-2 border-t border-slate-800/80 text-[10px] font-mono text-slate-400">
+                    <span>Requested: {new Date(selectedPayout.createdAt).toLocaleString('en-IN')}</span>
+                    <span>Last Updated: {new Date(selectedPayout.updatedAt || selectedPayout.createdAt).toLocaleString('en-IN')}</span>
+                    {selectedPayout.processingAt && <span>Processing Since: {new Date(selectedPayout.processingAt).toLocaleString('en-IN')}</span>}
+                    {selectedPayout.completedAt && <span className="text-emerald-400">Paid At: {new Date(selectedPayout.completedAt).toLocaleString('en-IN')}</span>}
+                    {selectedPayout.rejectedAt && <span className="text-rose-400">Rejected At: {new Date(selectedPayout.rejectedAt).toLocaleString('en-IN')}</span>}
+                    {selectedPayout.processedBy && <span>Updated By: {selectedPayout.processedBy}</span>}
+                  </div>
+                </div>
+
+                {/* Admin Remarks */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-bold text-slate-300 uppercase">Admin Remarks</label>
+                    <button
+                      type="button"
+                      disabled={payoutActionLoading}
+                      onClick={handleSavePayoutRemarksOnly}
+                      className="text-[10px] font-bold text-purple-300 hover:text-purple-200 underline disabled:opacity-50"
+                    >
+                      Save Remarks Only
+                    </button>
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={payoutRemarksDraft}
+                    onChange={(e) => setPayoutRemarksDraft(e.target.value)}
+                    placeholder="Add UTR / payment reference number, verification note, or rejection reason..."
+                    className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                  />
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      'Payment verified and sent via UPI',
+                      'Invalid UPI / Bank account details',
+                      'Account verification pending',
+                      'Duplicate or suspicious request'
+                    ].map((quick) => (
+                      <button
+                        key={quick}
+                        type="button"
+                        onClick={() => setPayoutRemarksDraft(quick)}
+                        className="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px]"
+                      >
+                        {quick}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Status Audit Timeline */}
+                {history.length > 0 && (
+                  <div className="space-y-2">
+                    <span className="text-[10px] text-slate-400 uppercase font-black block">Status History Timeline</span>
+                    <div className="pl-3 border-l border-slate-700 space-y-2">
+                      {history.map((h, i) => (
+                        <div key={i} className="text-[11px]">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-black uppercase text-white">{normalizePayoutStatus(h.status)}</span>
+                            <span className="font-mono text-[10px] text-slate-400">{new Date(h.at).toLocaleString('en-IN')}</span>
+                            <span className="text-[10px] text-purple-300">by {h.by}</span>
+                          </div>
+                          {h.remarks && <p className="text-slate-300 text-[11px]">{h.remarks}</p>}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Action Footer */}
+              <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-end gap-2">
+                {normStatus === 'PENDING' && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={payoutActionLoading}
+                      onClick={() => requestPromoterPayoutTransition(selectedPayout, 'REJECTED', payoutRemarksDraft)}
+                      className="px-4 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 font-bold text-xs disabled:opacity-50"
+                    >
+                      Reject &amp; Refund
+                    </button>
+                    <button
+                      type="button"
+                      disabled={payoutActionLoading}
+                      onClick={() => requestPromoterPayoutTransition(selectedPayout, 'PROCESSING', payoutRemarksDraft)}
+                      className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      {payoutActionLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      <span>Move to Processing</span>
+                    </button>
+                  </>
+                )}
+                {normStatus === 'PROCESSING' && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={payoutActionLoading}
+                      onClick={() => requestPromoterPayoutTransition(selectedPayout, 'REJECTED', payoutRemarksDraft)}
+                      className="px-4 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 font-bold text-xs disabled:opacity-50"
+                    >
+                      Reject &amp; Refund
+                    </button>
+                    <button
+                      type="button"
+                      disabled={payoutActionLoading}
+                      onClick={() => requestPromoterPayoutTransition(selectedPayout, 'SUCCESSFUL', payoutRemarksDraft)}
+                      className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      {payoutActionLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      <BadgeCheck className="w-4 h-4" />
+                      <span>Mark Successful</span>
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedPayout(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ═══════════════════════════════════════════════════════════════════ */}
+      {/* PROMOTER PAYOUT STATUS CONFIRMATION MODAL (SUCCESSFUL / REJECTED) */}
+      {/* ═══════════════════════════════════════════════════════════════════ */}
+      {payoutConfirmAction && (
+        <div className="fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className={`bg-[#0f172a] border rounded-2xl p-5 max-w-md w-full shadow-2xl space-y-3 ${
+            payoutConfirmAction.targetStatus === 'SUCCESSFUL'
+              ? 'border-emerald-500/50'
+              : 'border-rose-500/50'
+          }`}>
+            <h3 className="text-sm font-black text-white flex items-center gap-2">
+              {payoutConfirmAction.targetStatus === 'SUCCESSFUL' ? (
+                <BadgeCheck className="w-5 h-5 text-emerald-400" />
+              ) : (
+                <AlertCircle className="w-5 h-5 text-rose-400" />
+              )}
+              <span>
+                {payoutConfirmAction.targetStatus === 'SUCCESSFUL'
+                  ? 'Confirm Payout Marked Successful'
+                  : 'Confirm Reject & Refund Payout'}
+              </span>
+            </h3>
+
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {payoutConfirmAction.targetStatus === 'SUCCESSFUL'
+                ? `You are about to permanently mark withdrawal ${payoutConfirmAction.payout.id} of ₹${Number(payoutConfirmAction.payout.amount).toFixed(2)} to ${payoutConfirmAction.payout.paymentDetails || payoutConfirmAction.payout.upiId} (${payoutConfirmAction.payout.promoterName}) as SUCCESSFUL. This action cannot be undone and prevents duplicate payment.`
+                : `You are about to reject withdrawal ${payoutConfirmAction.payout.id} of ₹${Number(payoutConfirmAction.payout.amount).toFixed(2)} for ${payoutConfirmAction.payout.promoterName}. The exact amount of ₹${Number(payoutConfirmAction.payout.amount).toFixed(2)} will be automatically restored to the promoter's available commission balance.`}
+            </p>
+
+            <div>
+              <label className="text-[11px] font-bold text-slate-300 block mb-1">
+                {payoutConfirmAction.targetStatus === 'SUCCESSFUL' ? 'Payment Reference / Remarks (Optional)' : 'Rejection Reason / Remarks'}
+              </label>
+              <textarea
+                rows={2}
+                value={payoutConfirmAction.remarks}
+                onChange={(e) => setPayoutConfirmAction(prev => ({ ...prev, remarks: e.target.value }))}
+                placeholder={payoutConfirmAction.targetStatus === 'SUCCESSFUL' ? 'e.g., Paid via UPI UTR 123456789012' : 'e.g., Invalid UPI ID / verification failed'}
+                className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                disabled={payoutActionLoading}
+                onClick={() => setPayoutConfirmAction(null)}
+                className="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={payoutActionLoading}
+                onClick={async () => {
+                  const { payout, targetStatus, remarks } = payoutConfirmAction;
+                  setPayoutConfirmAction(null);
+                  await executePromoterPayoutTransition(payout, targetStatus, remarks);
+                }}
+                className={`flex-1 py-2 rounded-xl text-xs font-black shadow-lg ${
+                  payoutConfirmAction.targetStatus === 'SUCCESSFUL'
+                    ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                    : 'bg-rose-600 hover:bg-rose-500 text-white'
+                }`}
+              >
+                {payoutConfirmAction.targetStatus === 'SUCCESSFUL' ? 'Confirm Successful' : 'Confirm Reject & Refund'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Confirmation Action Modal */}
       {confirmationModal && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">

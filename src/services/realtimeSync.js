@@ -104,9 +104,22 @@ class RealtimeSyncService {
           await Promise.allSettled([
             storage.refreshCurrentPromoterFromSupabase?.(),
             storage.getPromotersAsync(),
-            storage.getAdminSettingsAsync()
+            storage.getPromoterPayoutsAsync(storage.getCurrentPromoter()?.id || null)
           ]);
         } catch {}
+        window.dispatchEvent(new CustomEvent('crvper_promoter_updated', { detail: event.payload }));
+        window.dispatchEvent(new CustomEvent('crvper_promoter_payouts_updated', { detail: event.payload }));
+      });
+
+      this.channel.on('broadcast', { event: 'promoter_payout_updated' }, async (event) => {
+        try {
+          await Promise.allSettled([
+            storage.refreshCurrentPromoterFromSupabase?.(),
+            storage.getPromoterPayoutsAsync(storage.getCurrentPromoter()?.id || null),
+            storage.getPromotersAsync()
+          ]);
+        } catch {}
+        window.dispatchEvent(new CustomEvent('crvper_promoter_payouts_updated', { detail: event.payload }));
         window.dispatchEvent(new CustomEvent('crvper_promoter_updated', { detail: event.payload }));
       });
 
@@ -154,8 +167,22 @@ class RealtimeSyncService {
 
       this.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'promoters' }, async () => {
         try {
-          await storage.getPromotersAsync();
+          await Promise.allSettled([
+            storage.refreshCurrentPromoterFromSupabase?.(),
+            storage.getPromotersAsync()
+          ]);
         } catch {}
+        window.dispatchEvent(new Event('crvper_promoter_updated'));
+      });
+
+      this.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'promoter_withdrawals' }, async () => {
+        try {
+          await Promise.allSettled([
+            storage.refreshCurrentPromoterFromSupabase?.(),
+            storage.getPromoterPayoutsAsync(storage.getCurrentPromoter()?.id || null)
+          ]);
+        } catch {}
+        window.dispatchEvent(new Event('crvper_promoter_payouts_updated'));
         window.dispatchEvent(new Event('crvper_promoter_updated'));
       });
 
