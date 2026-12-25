@@ -13,40 +13,59 @@ const QUICK_TOPUP_AMOUNTS = [100, 200, 500, 1000, 2000, 5000];
 export default function WalletPage({ onBack, onGoToDeposit, onGoToWithdraw }) {
   const { user } = useAuth();
   const [hideBalance, setHideBalance] = useState(false);
-  const [deposits, setDeposits] = useState([]);
-  const [withdrawals, setWithdrawals] = useState([]);
-  const [transactions, setTransactions] = useState([]);
+  const [deposits, setDeposits] = useState(() =>
+    user?.id ? storage.getDeposits(user.id) : []
+  );
+  const [withdrawals, setWithdrawals] = useState(() =>
+    user?.id ? storage.getWithdrawals(user.id) : []
+  );
+  const [transactions, setTransactions] = useState(() =>
+    user?.id ? storage.getTransactions(user.id) : []
+  );
   const [activeTab, setActiveTab] = useState('all');
   const [refreshing, setRefreshing] = useState(false);
 
-  const loadData = async () => {
-    if (!user) return;
-    setRefreshing(true);
+  const loadData = async (showSpinner = false) => {
+    if (!user?.id) return;
+    if (showSpinner) setRefreshing(true);
+    // Instant cache display
+    setDeposits(storage.getDeposits(user.id));
+    setWithdrawals(storage.getWithdrawals(user.id));
+    setTransactions(storage.getTransactions(user.id));
     try {
-      const [allDeps, allWths, allTxs] = await Promise.all([
-        storage.getDepositsAsync(),
-        storage.getWithdrawalsAsync(),
-        storage.getTransactionsAsync(user.id)
+      const [depRes, wthRes, txRes] = await Promise.allSettled([
+        storage.getDepositsAsync({ userId: user.id, limit: 80 }),
+        storage.getWithdrawalsAsync({ userId: user.id, limit: 80 }),
+        storage.getTransactionsAsync(user.id, { limit: 80 })
       ]);
-      setDeposits((allDeps || []).filter(d => d.userId === user.id));
-      setWithdrawals((allWths || []).filter(w => w.userId === user.id));
-      setTransactions(allTxs || []);
+      if (depRes.status === 'fulfilled' && Array.isArray(depRes.value)) setDeposits(depRes.value);
+      if (wthRes.status === 'fulfilled' && Array.isArray(wthRes.value)) setWithdrawals(wthRes.value);
+      if (txRes.status === 'fulfilled' && Array.isArray(txRes.value)) setTransactions(txRes.value);
     } finally {
-      setRefreshing(false);
+      if (showSpinner) setRefreshing(false);
     }
   };
 
   useEffect(() => {
-    loadData();
-    window.addEventListener('crvper_deposits_updated', loadData);
-    window.addEventListener('crvper_withdrawals_updated', loadData);
-    window.addEventListener('crvper_wallet_delta', loadData);
+    loadData(false);
+    const onRefresh = () => loadData(false);
+    const events = [
+      'crvper_deposits_updated',
+      'crvper_deposits_changed',
+      'crvper_deposit_updated',
+      'crvper_withdrawals_updated',
+      'crvper_withdrawals_changed',
+      'crvper_withdrawal_updated',
+      'crvper_transactions_updated',
+      'crvper_wallet_delta',
+      'crvper_user_updated',
+      'focus'
+    ];
+    events.forEach((evt) => window.addEventListener(evt, onRefresh));
     return () => {
-      window.removeEventListener('crvper_deposits_updated', loadData);
-      window.removeEventListener('crvper_withdrawals_updated', loadData);
-      window.removeEventListener('crvper_wallet_delta', loadData);
+      events.forEach((evt) => window.removeEventListener(evt, onRefresh));
     };
-  }, [user]);
+  }, [user?.id]);
 
   if (!user) return null;
 
@@ -73,7 +92,7 @@ export default function WalletPage({ onBack, onGoToDeposit, onGoToWithdraw }) {
           </div>
           <button
             type="button"
-            onClick={() => { sounds.playClick(); loadData(); }}
+            onClick={() => { sounds.playClick(); loadData(true); }}
             className="p-2 rounded-xl bg-[#0d1424] border border-slate-800 hover:border-slate-700 text-slate-300 transition"
             title="Refresh"
           >

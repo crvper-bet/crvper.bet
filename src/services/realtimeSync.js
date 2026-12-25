@@ -4,7 +4,7 @@
 // Connects all clients across the internet using Supabase Realtime Broadcast
 // and Postgres Changes. Ensures admin actions (approvals, rejections, sound
 // uploads, QR changes) and player actions (new deposits/withdrawals) propagate
-// in sub-second time to every device worldwide.
+// immediately across Desktop, Mobile, Promoter, and Admin portals.
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { supabase } from './supabase.js';
@@ -13,12 +13,20 @@ import { sounds } from './audio.js';
 
 const CHANNEL_NAME = 'crvper-global-sync';
 
+function emit(name, detail) {
+  try {
+    window.dispatchEvent(
+      detail !== undefined ? new CustomEvent(name, { detail }) : new Event(name)
+    );
+  } catch {}
+}
+
 class RealtimeSyncService {
   constructor() {
     this.channel = null;
     this.isSubscribed = false;
     this.pollTimer = null;
-    this._listeners = new Map();
+    this._listenersBound = false;
   }
 
   init() {
@@ -31,8 +39,7 @@ class RealtimeSyncService {
       });
 
       // ── Broadcast Event Handlers ──
-      this.channel.on('broadcast', { event: 'sound_updated' }, async (event) => {
-        const payload = event.payload || {};
+      this.channel.on('broadcast', { event: 'sound_updated' }, async () => {
         try {
           const { soundStorage } = await import('./soundStorage.js');
           await soundStorage.syncFromRemote(true);
@@ -44,7 +51,7 @@ class RealtimeSyncService {
       this.channel.on('broadcast', { event: 'settings_updated' }, async (event) => {
         try {
           await storage.getAdminSettingsAsync();
-          window.dispatchEvent(new CustomEvent('crvper_settings_updated', { detail: event.payload }));
+          emit('crvper_settings_updated', event.payload);
         } catch (e) {
           console.warn('[RealtimeSync] Settings sync error:', e);
         }
@@ -52,51 +59,69 @@ class RealtimeSyncService {
 
       this.channel.on('broadcast', { event: 'deposit_updated' }, async (event) => {
         const payload = event.payload || {};
-        window.dispatchEvent(new CustomEvent('crvper_deposit_updated', { detail: payload }));
-        window.dispatchEvent(new Event('crvper_deposits_changed'));
+        emit('crvper_deposit_updated', payload);
+        emit('crvper_deposits_changed', payload);
+        emit('crvper_deposits_updated', payload);
+        emit('crvper_transactions_updated', payload);
 
         const currentUser = storage.getCurrentUser();
         if (currentUser && payload.userId && String(currentUser.id) === String(payload.userId)) {
-          const freshUser = await storage.refreshCurrentUserFromSupabase();
+          await Promise.allSettled([
+            storage.refreshCurrentUserFromSupabase(),
+            storage.getDepositsAsync({ userId: currentUser.id }),
+            storage.getTransactionsAsync(currentUser.id)
+          ]);
           if (payload.status === 'APPROVED') {
             try { sounds.playDeposit(); } catch {}
           }
+          emit('crvper_deposits_updated', payload);
+          emit('crvper_transactions_updated', payload);
         }
       });
 
       this.channel.on('broadcast', { event: 'deposit_created' }, (event) => {
-        window.dispatchEvent(new CustomEvent('crvper_deposits_changed', { detail: event.payload }));
+        const payload = event.payload || {};
+        emit('crvper_deposits_changed', payload);
+        emit('crvper_deposits_updated', payload);
+        emit('crvper_transactions_updated', payload);
       });
 
       this.channel.on('broadcast', { event: 'withdrawal_updated' }, async (event) => {
         const payload = event.payload || {};
-        window.dispatchEvent(new CustomEvent('crvper_withdrawal_updated', { detail: payload }));
-        window.dispatchEvent(new Event('crvper_withdrawals_changed'));
+        emit('crvper_withdrawal_updated', payload);
+        emit('crvper_withdrawals_changed', payload);
+        emit('crvper_withdrawals_updated', payload);
+        emit('crvper_transactions_updated', payload);
 
         const currentUser = storage.getCurrentUser();
         if (currentUser && payload.userId && String(currentUser.id) === String(payload.userId)) {
-          await storage.refreshCurrentUserFromSupabase();
+          await Promise.allSettled([
+            storage.refreshCurrentUserFromSupabase(),
+            storage.getWithdrawalsAsync({ userId: currentUser.id }),
+            storage.getTransactionsAsync(currentUser.id)
+          ]);
+          emit('crvper_withdrawals_updated', payload);
+          emit('crvper_transactions_updated', payload);
         }
       });
 
       this.channel.on('broadcast', { event: 'withdrawal_created' }, (event) => {
-        window.dispatchEvent(new CustomEvent('crvper_withdrawals_changed', { detail: event.payload }));
+        const payload = event.payload || {};
+        emit('crvper_withdrawals_changed', payload);
+        emit('crvper_withdrawals_updated', payload);
+        emit('crvper_transactions_updated', payload);
       });
 
       this.channel.on('broadcast', { event: 'support_message' }, async (event) => {
         const payload = event.payload || {};
-        try {
-          await storage.getSupportChatsAsync();
-        } catch {}
-        window.dispatchEvent(new CustomEvent('crvper_support_updated', { detail: payload }));
+        try { await storage.getSupportChatsAsync(); } catch {}
+        emit('crvper_support_updated', payload);
       });
 
       this.channel.on('broadcast', { event: 'support_chat_deleted' }, async (event) => {
         const payload = event.payload || {};
-        try {
-          await storage.getSupportChatsAsync();
-        } catch {}
-        window.dispatchEvent(new CustomEvent('crvper_support_updated', { detail: payload }));
+        try { await storage.getSupportChatsAsync(); } catch {}
+        emit('crvper_support_updated', payload);
       });
 
       this.channel.on('broadcast', { event: 'promoter_updated' }, async (event) => {
@@ -107,8 +132,8 @@ class RealtimeSyncService {
             storage.getPromoterPayoutsAsync(storage.getCurrentPromoter()?.id || null)
           ]);
         } catch {}
-        window.dispatchEvent(new CustomEvent('crvper_promoter_updated', { detail: event.payload }));
-        window.dispatchEvent(new CustomEvent('crvper_promoter_payouts_updated', { detail: event.payload }));
+        emit('crvper_promoter_updated', event.payload);
+        emit('crvper_promoter_payouts_updated', event.payload);
       });
 
       this.channel.on('broadcast', { event: 'promoter_payout_updated' }, async (event) => {
@@ -119,8 +144,8 @@ class RealtimeSyncService {
             storage.getPromotersAsync()
           ]);
         } catch {}
-        window.dispatchEvent(new CustomEvent('crvper_promoter_payouts_updated', { detail: event.payload }));
-        window.dispatchEvent(new CustomEvent('crvper_promoter_updated', { detail: event.payload }));
+        emit('crvper_promoter_payouts_updated', event.payload);
+        emit('crvper_promoter_updated', event.payload);
       });
 
       // ── Postgres Changes (Safety Net for direct DB updates) ──
@@ -130,39 +155,54 @@ class RealtimeSyncService {
           const { soundStorage } = await import('./soundStorage.js');
           await soundStorage.syncFromRemote(true);
         } catch {}
+        emit('crvper_settings_updated');
       });
 
       this.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'deposits' }, async (change) => {
-        window.dispatchEvent(new Event('crvper_deposits_changed'));
+        emit('crvper_deposits_changed');
+        emit('crvper_deposits_updated');
         const currentUser = storage.getCurrentUser();
         if (currentUser && change.new && String(currentUser.id) === String(change.new.user_id)) {
-          await storage.refreshCurrentUserFromSupabase();
+          await Promise.allSettled([
+            storage.refreshCurrentUserFromSupabase(),
+            storage.getDepositsAsync({ userId: currentUser.id })
+          ]);
           if (change.new.status === 'APPROVED') {
             try { sounds.playDeposit(); } catch {}
           }
+          emit('crvper_deposits_updated');
         }
       });
 
       this.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'withdrawals' }, async (change) => {
-        window.dispatchEvent(new Event('crvper_withdrawals_changed'));
+        emit('crvper_withdrawals_changed');
+        emit('crvper_withdrawals_updated');
         const currentUser = storage.getCurrentUser();
         if (currentUser && change.new && String(currentUser.id) === String(change.new.user_id)) {
-          await storage.refreshCurrentUserFromSupabase();
+          await Promise.allSettled([
+            storage.refreshCurrentUserFromSupabase(),
+            storage.getWithdrawalsAsync({ userId: currentUser.id })
+          ]);
+          emit('crvper_withdrawals_updated');
         }
       });
 
+      this.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, async (change) => {
+        const currentUser = storage.getCurrentUser();
+        if (currentUser && change.new && String(currentUser.id) === String(change.new.user_id)) {
+          try { await storage.getTransactionsAsync(currentUser.id); } catch {}
+        }
+        emit('crvper_transactions_updated');
+      });
+
       this.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'support_chats' }, async () => {
-        try {
-          await storage.getSupportChatsAsync();
-        } catch {}
-        window.dispatchEvent(new Event('crvper_support_updated'));
+        try { await storage.getSupportChatsAsync(); } catch {}
+        emit('crvper_support_updated');
       });
 
       this.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, async () => {
-        try {
-          await storage.getUsersAsync();
-        } catch {}
-        window.dispatchEvent(new Event('crvper_user_updated'));
+        try { await storage.refreshCurrentUserFromSupabase(); } catch {}
+        emit('crvper_user_updated');
       });
 
       this.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'promoters' }, async () => {
@@ -172,7 +212,7 @@ class RealtimeSyncService {
             storage.getPromotersAsync()
           ]);
         } catch {}
-        window.dispatchEvent(new Event('crvper_promoter_updated'));
+        emit('crvper_promoter_updated');
       });
 
       this.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'promoter_withdrawals' }, async () => {
@@ -182,34 +222,55 @@ class RealtimeSyncService {
             storage.getPromoterPayoutsAsync(storage.getCurrentPromoter()?.id || null)
           ]);
         } catch {}
-        window.dispatchEvent(new Event('crvper_promoter_payouts_updated'));
-        window.dispatchEvent(new Event('crvper_promoter_updated'));
+        emit('crvper_promoter_payouts_updated');
+        emit('crvper_promoter_updated');
       });
 
       this.channel.subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          this.isSubscribed = true;
-        }
+        this.isSubscribed = status === 'SUBSCRIBED';
       });
 
-      // Periodic safety net polling (every 10s) to guarantee consistency
+      // Lightweight periodic sync (every 10s when tab is visible)
       if (!this.pollTimer) {
         this.pollTimer = setInterval(async () => {
+          if (typeof document !== 'undefined' && document.hidden) return;
           const currentUser = storage.getCurrentUser();
           if (currentUser) {
             await storage.refreshCurrentUserFromSupabase();
           }
+          const currentPromo = storage.getCurrentPromoter();
+          if (currentPromo) {
+            await storage.refreshCurrentPromoterFromSupabase?.();
+          }
         }, 10000);
       }
 
-      // Re-sync immediately on window focus
-      window.addEventListener('focus', async () => {
-        const currentUser = storage.getCurrentUser();
-        if (currentUser) {
-          await storage.refreshCurrentUserFromSupabase();
+      if (!this._listenersBound) {
+        this._listenersBound = true;
+        const triggerFullResync = async () => {
+          const currentUser = storage.getCurrentUser();
+          const currentPromo = storage.getCurrentPromoter();
+          const jobs = [storage.getAdminSettingsAsync()];
+          if (currentUser) jobs.push(storage.refreshCurrentUserFromSupabase());
+          if (currentPromo) {
+            jobs.push(storage.refreshCurrentPromoterFromSupabase?.());
+            jobs.push(storage.getPromoterPayoutsAsync(currentPromo.id));
+          }
+          await Promise.allSettled(jobs);
+          emit('crvper_deposits_updated');
+          emit('crvper_withdrawals_updated');
+          emit('crvper_transactions_updated');
+          emit('crvper_promoter_updated');
+        };
+
+        window.addEventListener('focus', triggerFullResync);
+        window.addEventListener('online', triggerFullResync);
+        if (typeof document !== 'undefined') {
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) triggerFullResync();
+          });
         }
-        await storage.getAdminSettingsAsync();
-      });
+      }
     } catch (err) {
       console.warn('[RealtimeSync] Initialization error:', err);
     }

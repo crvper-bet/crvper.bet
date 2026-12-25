@@ -1517,46 +1517,63 @@ export const storage = {
   getTransactions(userId = null) {
     const raw = safeJsonParse(safeStorageGet(STORAGE_KEYS.TRANSACTIONS), []);
     const all = Array.isArray(raw) ? raw : [];
-    const normalized = all.map(t => ({
-      ...t,
-      status: (t.status === 'COMPLETED' || t.status === 'APPROVED' || t.status === 'CONFIRMED')
-        ? 'CONFIRMED'
-        : (t.status === 'REJECTED' || t.status === 'FAILED' ? 'REJECTED' : 'PENDING')
-    }));
-    if (userId) return normalized.filter(t => t.userId === userId).reverse();
-    return normalized.reverse();
+    const normalized = all
+      .map(t => ({
+        ...t,
+        status: (t.status === 'COMPLETED' || t.status === 'APPROVED' || t.status === 'CONFIRMED')
+          ? 'CONFIRMED'
+          : (t.status === 'REJECTED' || t.status === 'FAILED' ? 'REJECTED' : 'PENDING')
+      }))
+      .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+    if (userId) return normalized.filter(t => String(t.userId) === String(userId));
+    return normalized;
   },
 
-  async getTransactionsAsync(userId = null) {
+  async getTransactionsAsync(userId = null, { limit = 100 } = {}) {
     if (isSupabaseReady()) {
-      let query = supabase
-        .from('transactions')
-        .select('*')
-        .order('timestamp', { ascending: false });
-      if (userId) query = query.eq('user_id', userId);
-      const { data, error } = await query;
-      if (!error && data) {
-        return data.map(row => ({
-          id: row.id,
-          userId: row.user_id,
-          type: row.type,
-          amount: Number(row.amount),
-          description: row.description,
-          status: (row.status === 'COMPLETED' || row.status === 'APPROVED' || row.status === 'CONFIRMED')
-            ? 'CONFIRMED'
-            : (row.status === 'REJECTED' || row.status === 'FAILED' ? 'REJECTED' : 'PENDING'),
-          timestamp: row.timestamp
-        }));
+      try {
+        let query = supabase
+          .from('transactions')
+          .select('id,user_id,type,amount,description,status,timestamp')
+          .order('timestamp', { ascending: false })
+          .limit(limit);
+        if (userId) query = query.eq('user_id', userId);
+        const { data, error } = await query;
+        if (!error && data) {
+          const mapped = data.map(row => ({
+            id: row.id,
+            userId: row.user_id,
+            type: row.type,
+            amount: Number(row.amount),
+            description: row.description,
+            status: (row.status === 'COMPLETED' || row.status === 'APPROVED' || row.status === 'CONFIRMED')
+              ? 'CONFIRMED'
+              : (row.status === 'REJECTED' || row.status === 'FAILED' ? 'REJECTED' : 'PENDING'),
+            timestamp: row.timestamp
+          }));
+          if (!userId) {
+            safeStorageSet(STORAGE_KEYS.TRANSACTIONS, mapped.slice(0, 100));
+          } else {
+            const others = this.getTransactions().filter(t => String(t.userId) !== String(userId));
+            const merged = [...mapped, ...others]
+              .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0))
+              .slice(0, 100);
+            safeStorageSet(STORAGE_KEYS.TRANSACTIONS, merged);
+          }
+          return mapped;
+        }
+      } catch (err) {
+        console.warn('[Supabase] getTransactionsAsync notice:', err?.message);
       }
     }
     return this.getTransactions(userId);
   },
 
   async updateTransactionStatus(predicate, newStatus, newDescription = null) {
-    const data = localStorage.getItem(STORAGE_KEYS.TRANSACTIONS);
-    const all = data ? JSON.parse(data) : [];
+    const raw = safeJsonParse(safeStorageGet(STORAGE_KEYS.TRANSACTIONS), []);
+    const all = Array.isArray(raw) ? raw : [];
     let updatedTx = null;
-    for (let i = all.length - 1; i >= 0; i--) {
+    for (let i = 0; i < all.length; i++) {
       if (predicate(all[i])) {
         all[i].status = newStatus;
         if (newDescription) all[i].description = newDescription;
@@ -1573,20 +1590,21 @@ export const storage = {
         supabase.from('transactions').update(updatePayload).eq('id', updatedTx.id).then(() => {});
       }
       window.dispatchEvent(new Event('crvper_wallet_delta'));
+      window.dispatchEvent(new Event('crvper_transactions_updated'));
     }
     return updatedTx;
   },
 
   async addTransaction(tx) {
-    const data = localStorage.getItem(STORAGE_KEYS.TRANSACTIONS);
-    const all = data ? JSON.parse(data) : [];
+    const raw = safeJsonParse(safeStorageGet(STORAGE_KEYS.TRANSACTIONS), []);
+    const all = Array.isArray(raw) ? raw : [];
     const newTx = {
       id: 'tx_' + Date.now() + Math.random().toString(36).substring(2, 5),
       timestamp: new Date().toISOString(),
       ...tx
     };
-    all.push(newTx);
-    safeStorageSet(STORAGE_KEYS.TRANSACTIONS, all);
+    all.unshift(newTx);
+    safeStorageSet(STORAGE_KEYS.TRANSACTIONS, all.slice(0, 100));
 
     if (isSupabaseReady()) {
       const allowedDbTypes = ['DEPOSIT', 'WITHDRAW', 'BONUS', 'REFUND', 'COMMISSION'];
@@ -1608,54 +1626,121 @@ export const storage = {
       });
     }
 
+    window.dispatchEvent(new Event('crvper_transactions_updated'));
     return newTx;
   },
 
   // ── Deposits ────────────────────────────────────────────────────────────────
 
-  getDeposits() {
+  _depositScreenshotCache: new Map(),
+
+  getDeposits(userId = null) {
     const parsed = safeJsonParse(safeStorageGet(STORAGE_KEYS.DEPOSITS), []);
-    return Array.isArray(parsed) ? parsed : [];
+    const list = (Array.isArray(parsed) ? parsed : [])
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    return userId ? list.filter(d => String(d.userId) === String(userId)) : list;
   },
 
-  async getDepositsAsync() {
+  async getDepositsAsync({ userId = null, includeScreenshots = false, limit = 150 } = {}) {
     if (isSupabaseReady()) {
-      const { data, error } = await supabase
-        .from('deposits')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (!error && data) {
-        const mapped = data.map(dbDepositToApp);
-        safeStorageSet(STORAGE_KEYS.DEPOSITS, mapped);
-        return mapped;
+      try {
+        const columns = includeScreenshots
+          ? '*'
+          : 'id,user_id,user_phone,amount,utr,promoter_code,status,rejection_reason,created_at,approved_at,rejected_at';
+        let query = supabase
+          .from('deposits')
+          .select(columns)
+          .order('created_at', { ascending: false })
+          .limit(limit);
+        if (userId) query = query.eq('user_id', userId);
+        const { data, error } = await query;
+        if (!error && data) {
+          const mapped = data.map((row) => {
+            const item = dbDepositToApp(row);
+            if (!includeScreenshots) {
+              // Lightweight flag so Admin UI knows a proof exists and loads it on demand
+              item.hasScreenshot = true;
+              const cached = this._depositScreenshotCache?.get(item.id);
+              if (cached) item.screenshotUrl = cached;
+            } else if (item.screenshotUrl) {
+              this._depositScreenshotCache?.set(item.id, item.screenshotUrl);
+            }
+            return item;
+          });
+          // Store metadata-only in localStorage so mobile storage stays tiny and instant
+          const lightForCache = mapped.map((d) => ({
+            ...d,
+            screenshotUrl: (d.screenshotUrl && d.screenshotUrl.length > 300) ? undefined : d.screenshotUrl
+          }));
+          if (!userId) {
+            safeStorageSet(STORAGE_KEYS.DEPOSITS, lightForCache);
+          } else {
+            const others = this.getDeposits().filter(d => String(d.userId) !== String(userId));
+            const merged = [...lightForCache, ...others]
+              .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+              .slice(0, 150);
+            safeStorageSet(STORAGE_KEYS.DEPOSITS, merged);
+          }
+          return mapped;
+        }
+      } catch (err) {
+        console.warn('[Supabase] getDepositsAsync notice:', err?.message);
       }
     }
-    return this.getDeposits();
+    return this.getDeposits(userId);
+  },
+
+  async getDepositScreenshotAsync(depositId) {
+    if (!depositId) return null;
+    if (this._depositScreenshotCache?.has(depositId)) {
+      return this._depositScreenshotCache.get(depositId);
+    }
+    const local = this.getDeposits().find(d => d.id === depositId);
+    if (local?.screenshotUrl && local.screenshotUrl.startsWith('data:')) {
+      return local.screenshotUrl;
+    }
+    if (!isSupabaseReady()) return null;
+    const { data, error } = await supabase
+      .from('deposits')
+      .select('screenshot_url')
+      .eq('id', depositId)
+      .maybeSingle();
+    if (error) throw new Error('Could not load payment proof: ' + error.message);
+    if (data?.screenshot_url) {
+      this._depositScreenshotCache?.set(depositId, data.screenshot_url);
+      return data.screenshot_url;
+    }
+    return null;
   },
 
   async createDepositRequest({ userId, userPhone, amount, utr, screenshotUrl, promoterCode }) {
     // Guarantee the user exists in Supabase before inserting (FK guard)
     const currentUser = this.getCurrentUser();
-    const verifiedUser = await ensureUserInSupabase(currentUser);
+    const verifiedUser = isSupabaseReady() ? await ensureUserInSupabase(currentUser) : currentUser;
 
     const targetUserId = verifiedUser?.id || userId;
     const targetUserPhone = verifiedUser?.phone || userPhone;
+    const cleanAmount = Number(amount);
+    if (!Number.isFinite(cleanAmount) || cleanAmount < 100) {
+      throw new Error('Minimum deposit amount is ₹100.');
+    }
 
     const newReq = {
-      id: 'dep_' + Date.now(),
+      id: 'dep_' + Date.now() + Math.random().toString(36).substring(2, 5),
       userId: targetUserId,
       userPhone: targetUserPhone,
-      amount: Number(amount),
+      amount: cleanAmount,
       utr: utr || 'N/A',
       screenshotUrl: screenshotUrl || null,
+      hasScreenshot: Boolean(screenshotUrl),
       promoterCode: promoterCode || null,
       status: 'PENDING',
       createdAt: new Date().toISOString()
     };
 
-    // Save to Supabase
+    // Save to Supabase first and surface real network/DB errors clearly
     if (isSupabaseReady()) {
-      const { error } = await supabase.from('deposits').insert({
+      const insertPayload = {
         id: newReq.id,
         user_id: targetUserId,
         user_phone: targetUserPhone,
@@ -1665,55 +1750,55 @@ export const storage = {
         promoter_code: newReq.promoterCode,
         status: 'PENDING',
         created_at: newReq.createdAt
-      });
+      };
+      let { error } = await supabase.from('deposits').insert(insertPayload);
+
+      if (error && error.code === '23503') {
+        // Re-heal foreign key mismatch once
+        const healed = await ensureUserInSupabase(this.getCurrentUser());
+        if (healed?.id) {
+          newReq.userId = healed.id;
+          const retry = await supabase.from('deposits').insert({
+            ...insertPayload,
+            user_id: healed.id,
+            user_phone: healed.phone || targetUserPhone
+          });
+          error = retry.error;
+        }
+      }
 
       if (error) {
-        console.warn('[Supabase] createDepositRequest notice:', error.message);
-        // If foreign key constraint failed, re-heal and retry once
-        if (error.code === '23503') {
-          const healed = await ensureUserInSupabase(this.getCurrentUser());
-          if (healed?.id) {
-            newReq.userId = healed.id;
-            const { error: retryErr } = await supabase.from('deposits').insert({
-              id: newReq.id,
-              user_id: healed.id,
-              user_phone: healed.phone || targetUserPhone,
-              amount: newReq.amount,
-              utr: newReq.utr,
-              screenshot_url: newReq.screenshotUrl,
-              promoter_code: newReq.promoterCode,
-              status: 'PENDING',
-              created_at: newReq.createdAt
-            });
-            if (retryErr) {
-              console.warn('[Supabase] deposit retry notice:', retryErr.message);
-            }
-          }
-        }
+        throw new Error(error.message || 'Could not upload payment proof. Please check your connection and try again.');
       }
     }
 
-    // Local cache with Quota safety
+    if (newReq.screenshotUrl) {
+      this._depositScreenshotCache?.set(newReq.id, newReq.screenshotUrl);
+    }
+
+    // Update lightweight local cache immediately for instant UI feedback
     const deposits = this.getDeposits();
     const localReq = {
       ...newReq,
-      screenshotUrl: (newReq.screenshotUrl && newReq.screenshotUrl.length > 5000) 
-        ? '[Uploaded Cloud Proof]' 
+      screenshotUrl: (newReq.screenshotUrl && newReq.screenshotUrl.length > 5000)
+        ? undefined
         : newReq.screenshotUrl
     };
-    deposits.push(localReq);
-    safeStorageSet(STORAGE_KEYS.DEPOSITS, deposits);
+    safeStorageSet(STORAGE_KEYS.DEPOSITS, [localReq, ...deposits].slice(0, 150));
 
-    await this.addTransaction({
-      userId: targetUserId,
+    // Fire transaction log without blocking UI completion
+    this.addTransaction({
+      userId: newReq.userId,
       type: 'DEPOSIT',
-      amount: Number(amount),
+      amount: cleanAmount,
       description: `UPI Deposit (UTR: ${utr || 'Pending'})`,
       status: 'PENDING'
-    });
+    }).catch(() => {});
 
     window.dispatchEvent(new Event('crvper_deposit_submitted'));
-    broadcastRealtime('deposit_created', { depositId: newReq.id, userId: targetUserId, amount: newReq.amount });
+    window.dispatchEvent(new Event('crvper_deposits_updated'));
+    window.dispatchEvent(new Event('crvper_deposits_changed'));
+    broadcastRealtime('deposit_created', { depositId: newReq.id, userId: newReq.userId, amount: newReq.amount });
     return newReq;
   },
 
@@ -1904,6 +1989,7 @@ export const storage = {
       amount: dep.amount
     });
     window.dispatchEvent(new Event('crvper_deposits_updated'));
+    window.dispatchEvent(new Event('crvper_deposits_changed'));
   },
 
   async rejectDeposit(depositId, reason = 'Verification Failed') {
@@ -1950,28 +2036,88 @@ export const storage = {
       reason
     });
     window.dispatchEvent(new Event('crvper_deposits_updated'));
+    window.dispatchEvent(new Event('crvper_deposits_changed'));
   },
 
   // ── Withdrawals ─────────────────────────────────────────────────────────────
 
-  getWithdrawals() {
+  _withdrawalQrCache: new Map(),
+
+  getWithdrawals(userId = null) {
     const parsed = safeJsonParse(safeStorageGet(STORAGE_KEYS.WITHDRAWALS), []);
-    return Array.isArray(parsed) ? parsed : [];
+    const list = (Array.isArray(parsed) ? parsed : [])
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    return userId ? list.filter(w => String(w.userId) === String(userId)) : list;
   },
 
-  async getWithdrawalsAsync() {
+  async getWithdrawalsAsync({ userId = null, includeQr = false, limit = 150 } = {}) {
     if (isSupabaseReady()) {
-      const { data, error } = await supabase
-        .from('withdrawals')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (!error && data) {
-        const mapped = data.map(dbWithdrawalToApp);
-        safeStorageSet(STORAGE_KEYS.WITHDRAWALS, mapped);
-        return mapped;
+      try {
+        const columns = includeQr
+          ? '*'
+          : 'id,user_id,user_phone,amount,upi_id,status,rejection_reason,created_at,completed_at,rejected_at';
+        let query = supabase
+          .from('withdrawals')
+          .select(columns)
+          .order('created_at', { ascending: false })
+          .limit(limit);
+        if (userId) query = query.eq('user_id', userId);
+        const { data, error } = await query;
+        if (!error && data) {
+          const mapped = data.map((row) => {
+            const item = dbWithdrawalToApp(row);
+            if (!includeQr) {
+              item.hasQr = String(item.upiId || '').toLowerCase().includes('qr');
+              const cached = this._withdrawalQrCache?.get(item.id);
+              if (cached) item.qrUrl = cached;
+            } else if (item.qrUrl) {
+              this._withdrawalQrCache?.set(item.id, item.qrUrl);
+            }
+            return item;
+          });
+          const lightForCache = mapped.map((w) => ({
+            ...w,
+            qrUrl: (w.qrUrl && w.qrUrl.length > 300) ? undefined : w.qrUrl
+          }));
+          if (!userId) {
+            safeStorageSet(STORAGE_KEYS.WITHDRAWALS, lightForCache);
+          } else {
+            const others = this.getWithdrawals().filter(w => String(w.userId) !== String(userId));
+            const merged = [...lightForCache, ...others]
+              .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+              .slice(0, 150);
+            safeStorageSet(STORAGE_KEYS.WITHDRAWALS, merged);
+          }
+          return mapped;
+        }
+      } catch (err) {
+        console.warn('[Supabase] getWithdrawalsAsync notice:', err?.message);
       }
     }
-    return this.getWithdrawals();
+    return this.getWithdrawals(userId);
+  },
+
+  async getWithdrawalQrAsync(withdrawalId) {
+    if (!withdrawalId) return null;
+    if (this._withdrawalQrCache?.has(withdrawalId)) {
+      return this._withdrawalQrCache.get(withdrawalId);
+    }
+    const local = this.getWithdrawals().find(w => w.id === withdrawalId);
+    if (local?.qrUrl && local.qrUrl.startsWith('data:')) {
+      return local.qrUrl;
+    }
+    if (!isSupabaseReady()) return null;
+    const { data, error } = await supabase
+      .from('withdrawals')
+      .select('qr_url')
+      .eq('id', withdrawalId)
+      .maybeSingle();
+    if (error) throw new Error('Could not load withdrawal QR: ' + error.message);
+    if (data?.qr_url) {
+      this._withdrawalQrCache?.set(withdrawalId, data.qr_url);
+      return data.qr_url;
+    }
+    return null;
   },
 
   async createWithdrawalRequest({ userId, userPhone, amount, upiId, qrUrl }) {
@@ -2046,12 +2192,24 @@ export const storage = {
         status: 'PENDING',
         created_at: newReq.createdAt
       });
-      if (error) console.error('[Supabase] createWithdrawalRequest error:', error.message);
+      if (error) {
+        // Restore wallet balance if DB insert fails so money is never lost
+        try { await this.updateWalletBalance(userId, +numAmount, 'Withdrawal Rollback Refund'); } catch {}
+        throw new Error(error.message || 'Could not submit withdrawal request. Your balance has been restored.');
+      }
+    }
+
+    if (newReq.qrUrl) {
+      this._withdrawalQrCache?.set(newReq.id, newReq.qrUrl);
     }
 
     const withdrawals = this.getWithdrawals();
-    withdrawals.push(newReq);
-    safeStorageSet(STORAGE_KEYS.WITHDRAWALS, withdrawals);
+    const localWth = {
+      ...newReq,
+      hasQr: Boolean(newReq.qrUrl),
+      qrUrl: (newReq.qrUrl && newReq.qrUrl.length > 5000) ? undefined : newReq.qrUrl
+    };
+    safeStorageSet(STORAGE_KEYS.WITHDRAWALS, [localWth, ...withdrawals].slice(0, 150));
 
     // Record limit hit timestamp if this request reached the limit (3 requests or ₹1,000 combined)
     const cycleResetTime = user.withdrawalCycleResetAt ? new Date(user.withdrawalCycleResetAt).getTime() : 0;
@@ -2077,6 +2235,7 @@ export const storage = {
     });
 
     window.dispatchEvent(new Event('crvper_withdrawals_updated'));
+    window.dispatchEvent(new Event('crvper_withdrawals_changed'));
     broadcastRealtime('withdrawal_created', { withdrawalId: newReq.id, userId, amount: newReq.amount });
     return newReq;
   },
@@ -2143,6 +2302,7 @@ export const storage = {
       status: 'COMPLETED'
     });
     window.dispatchEvent(new Event('crvper_withdrawals_updated'));
+    window.dispatchEvent(new Event('crvper_withdrawals_changed'));
   },
 
   async rejectWithdrawal(withdrawalId, reason = 'Bank details invalid') {
@@ -2200,6 +2360,7 @@ export const storage = {
       reason
     });
     window.dispatchEvent(new Event('crvper_withdrawals_updated'));
+    window.dispatchEvent(new Event('crvper_withdrawals_changed'));
   },
 
   // ── Promoters ───────────────────────────────────────────────────────────────

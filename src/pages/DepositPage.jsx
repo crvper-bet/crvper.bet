@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Copy, Check, Upload, ShieldCheck, Clock, CheckCircle2, Loader2 } from 'lucide-react';
+import { ArrowLeft, Copy, Check, Upload, ShieldCheck, Clock, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
 import { storage } from '../services/storage';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
+import { compressImageToDataUrl, formatBytes } from '../services/imageUtils';
 import { StatusBadge } from '../components/ui/DesignSystem';
 
 const QUICK_AMOUNTS = [100, 200, 500, 1000, 2000, 5000];
@@ -15,16 +16,21 @@ export default function DepositPage({ onBack }) {
   const [copied, setCopied] = useState(false);
   const [utr, setUtr] = useState('');
   const [previewUrl, setPreviewUrl] = useState(null);
+  const [proofSizeLabel, setProofSizeLabel] = useState('');
+  const [optimizingProof, setOptimizingProof] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
-  const [depositHistory, setDepositHistory] = useState([]);
-  const [loadingSettings, setLoadingSettings] = useState(true);
+  const [depositHistory, setDepositHistory] = useState(() =>
+    user?.id ? storage.getDeposits(user.id) : []
+  );
+  const [loadingSettings, setLoadingSettings] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
     const fetchLiveSettings = async () => {
       try {
-        setLoadingSettings(true);
+        if (!adminSettings?.qrImageUrl) setLoadingSettings(true);
         const live = await storage.getAdminSettingsAsync();
         if (isMounted && live) setAdminSettings(live);
       } catch (err) {
@@ -34,49 +40,74 @@ export default function DepositPage({ onBack }) {
       }
     };
 
-    const loadUserDeposits = () => {
-      if (user) {
-        const allDeps = storage.getDeposits().filter(d => d.userId === user.id);
-        setDepositHistory(allDeps.reverse());
-      }
+    const loadUserDeposits = async () => {
+      if (!user) return;
+      // Show cached deposits instantly, then refresh metadata from DB in background
+      setDepositHistory(storage.getDeposits(user.id));
+      try {
+        const fresh = await storage.getDepositsAsync({ userId: user.id });
+        if (isMounted && Array.isArray(fresh)) setDepositHistory(fresh);
+      } catch {}
     };
 
     fetchLiveSettings();
     loadUserDeposits();
     window.addEventListener('crvper_deposits_updated', loadUserDeposits);
+    window.addEventListener('crvper_deposits_changed', loadUserDeposits);
+    window.addEventListener('crvper_deposit_updated', loadUserDeposits);
     window.addEventListener('crvper_settings_updated', fetchLiveSettings);
     return () => {
       isMounted = false;
       window.removeEventListener('crvper_deposits_updated', loadUserDeposits);
+      window.removeEventListener('crvper_deposits_changed', loadUserDeposits);
+      window.removeEventListener('crvper_deposit_updated', loadUserDeposits);
       window.removeEventListener('crvper_settings_updated', fetchLiveSettings);
     };
-  }, [user]);
+  }, [user?.id]);
 
   const handleCopyUPI = () => {
-    navigator.clipboard.writeText(adminSettings.upiId);
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(adminSettings.upiId).catch(() => {});
+    }
     setCopied(true);
     sounds.playClick();
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => setPreviewUrl(reader.result);
-      reader.readAsDataURL(file);
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSubmitError('');
+    setOptimizingProof(true);
+    try {
+      const compressed = await compressImageToDataUrl(file, {
+        maxWidth: 960,
+        maxHeight: 1280,
+        quality: 0.72,
+        maxOutputChars: 360000
+      });
+      setPreviewUrl(compressed);
+      setProofSizeLabel(formatBytes(Math.round(compressed.length * 0.75)));
+    } catch (err) {
+      setPreviewUrl(null);
+      setProofSizeLabel('');
+      setSubmitError(err?.message || 'Could not process the selected image. Please choose a JPG or PNG screenshot.');
+    } finally {
+      setOptimizingProof(false);
     }
   };
 
   const handleSubmitProof = async (e) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || submitting || optimizingProof) return;
+    setSubmitError('');
+
     if (Number(amount) < 100) {
-      alert('Minimum deposit amount is ₹100.');
+      setSubmitError('Minimum deposit amount is ₹100.');
       return;
     }
     if (!previewUrl) {
-      alert('Please upload payment screenshot before submitting!');
+      setSubmitError('Please upload your payment screenshot before submitting.');
       return;
     }
 
@@ -89,21 +120,25 @@ export default function DepositPage({ onBack }) {
         userPhone: user.phone,
         amount: Number(amount),
         utr: utr.trim() || 'UPI-REF-' + Math.floor(100000000000 + Math.random() * 900000000000),
-        screenshotUrl: previewUrl || null,
+        screenshotUrl: previewUrl,
         promoterCode: user.referredBy || null
       });
-      setSubmitting(false);
       setSubmittedSuccess(true);
+      setPreviewUrl(null);
+      setProofSizeLabel('');
+      setUtr('');
+      setDepositHistory(storage.getDeposits(user.id));
       sounds.playWin();
     } catch (err) {
-      console.warn('Deposit submission handled:', err);
-      setSubmitting(false);
-      if (err.name === 'QuotaExceededError' || err.message?.includes('quota') || err.message?.includes('Storage')) {
-        setSubmittedSuccess(true);
-        sounds.playWin();
+      console.warn('[DepositPage] Submit failed:', err);
+      const msg = String(err?.message || '');
+      if (err?.name === 'AbortError' || msg.toLowerCase().includes('timed out')) {
+        setSubmitError('Upload timed out on your connection. Please tap Submit again with a stable network.');
       } else {
-        alert('Submission notice: ' + (err.message || 'Please try again.'));
+        setSubmitError(msg || 'Could not submit payment proof. Please try again.');
       }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -307,6 +342,13 @@ export default function DepositPage({ onBack }) {
             </div>
 
             <form onSubmit={handleSubmitProof} className="space-y-3 pt-1">
+              {submitError && (
+                <div className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2 font-medium animate-fade-in">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+                  <span>{submitError}</span>
+                </div>
+              )}
+
               <div>
                 <label className="text-[11px] font-semibold text-slate-300 block mb-1.5">
                   Upload Payment Screenshot <span className="text-rose-400">*</span>
@@ -319,18 +361,24 @@ export default function DepositPage({ onBack }) {
                     accept="image/*"
                     onChange={handleFileChange}
                     className="absolute inset-0 opacity-0 cursor-pointer"
-                    required
                   />
-                  {previewUrl ? (
+                  {optimizingProof ? (
+                    <div className="flex flex-col items-center gap-1.5 py-2 text-blue-300">
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span className="text-xs font-semibold">Optimizing image for fast upload...</span>
+                    </div>
+                  ) : previewUrl ? (
                     <div className="flex flex-col items-center">
                       <img src={previewUrl} alt="Preview" className="max-h-28 rounded-lg object-contain mb-1.5" />
-                      <span className="text-[11px] text-emerald-400 font-semibold">Screenshot attached</span>
+                      <span className="text-[11px] text-emerald-400 font-semibold">
+                        Screenshot ready {proofSizeLabel ? `(${proofSizeLabel})` : ''} • Tap to change
+                      </span>
                     </div>
                   ) : (
                     <div className="flex flex-col items-center gap-1 text-slate-400">
                       <Upload className="w-5 h-5 text-blue-400" />
                       <span className="text-xs font-semibold text-slate-200">Tap to upload payment proof</span>
-                      <span className="text-[10px] text-slate-500">PNG / JPG screenshot required</span>
+                      <span className="text-[10px] text-slate-500">Auto-compressed for fast mobile upload</span>
                     </div>
                   )}
                 </div>
@@ -360,13 +408,18 @@ export default function DepositPage({ onBack }) {
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting || !previewUrl}
+                  disabled={submitting || optimizingProof || !previewUrl}
                   className="btn-primary flex-1 py-3 text-xs sm:text-sm flex items-center justify-center gap-1.5"
                 >
                   {submitting ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Submitting...</span>
+                      <span>Uploading Proof...</span>
+                    </>
+                  ) : optimizingProof ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Preparing...</span>
                     </>
                   ) : previewUrl ? (
                     <span>Submit Payment Proof</span>

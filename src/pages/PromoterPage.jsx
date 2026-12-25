@@ -163,6 +163,7 @@ export default function PromoterPage({ onExit }) {
     window.addEventListener('crvper_user_updated', handleQuickLocalRefresh);
     window.addEventListener('crvper_deposits_changed', handleQuickLocalRefresh);
     window.addEventListener('crvper_deposits_updated', handleQuickLocalRefresh);
+    window.addEventListener('crvper_deposit_updated', handleQuickLocalRefresh);
     window.addEventListener('crvper_settings_updated', handleQuickLocalRefresh);
     window.addEventListener('focus', handleQuickLocalRefresh);
 
@@ -173,6 +174,7 @@ export default function PromoterPage({ onExit }) {
       window.removeEventListener('crvper_user_updated', handleQuickLocalRefresh);
       window.removeEventListener('crvper_deposits_changed', handleQuickLocalRefresh);
       window.removeEventListener('crvper_deposits_updated', handleQuickLocalRefresh);
+      window.removeEventListener('crvper_deposit_updated', handleQuickLocalRefresh);
       window.removeEventListener('crvper_settings_updated', handleQuickLocalRefresh);
       window.removeEventListener('focus', handleQuickLocalRefresh);
     };

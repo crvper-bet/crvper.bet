@@ -3,6 +3,7 @@ import { ArrowLeft, QrCode, ShieldAlert, CheckCircle2, Clock, AlertCircle, Loade
 import { storage } from '../services/storage';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
+import { compressImageToDataUrl } from '../services/imageUtils';
 import { AnimatedNumber, StatusBadge } from '../components/ui/DesignSystem';
 
 export default function WithdrawPage({ onBack, onTriggerCompulsoryModal, onGoToDeposit }) {
@@ -10,29 +11,53 @@ export default function WithdrawPage({ onBack, onTriggerCompulsoryModal, onGoToD
   const [amount, setAmount] = useState('');
   const [upiId, setUpiId] = useState('');
   const [qrUrl, setQrUrl] = useState(null);
+  const [optimizingQr, setOptimizingQr] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
-  const [withdrawals, setWithdrawals] = useState([]);
+  const [withdrawals, setWithdrawals] = useState(() =>
+    user?.id ? storage.getWithdrawals(user.id) : []
+  );
 
   useEffect(() => {
-    const load = () => {
-      if (user) {
-        const allWths = storage.getWithdrawals().filter(w => w.userId === user.id);
-        setWithdrawals(allWths.reverse());
-      }
+    let active = true;
+    const load = async () => {
+      if (!user) return;
+      setWithdrawals(storage.getWithdrawals(user.id));
+      try {
+        const fresh = await storage.getWithdrawalsAsync({ userId: user.id });
+        if (active && Array.isArray(fresh)) setWithdrawals(fresh);
+      } catch {}
     };
     load();
     window.addEventListener('crvper_withdrawals_updated', load);
-    return () => window.removeEventListener('crvper_withdrawals_updated', load);
-  }, [user]);
+    window.addEventListener('crvper_withdrawals_changed', load);
+    window.addEventListener('crvper_withdrawal_updated', load);
+    return () => {
+      active = false;
+      window.removeEventListener('crvper_withdrawals_updated', load);
+      window.removeEventListener('crvper_withdrawals_changed', load);
+      window.removeEventListener('crvper_withdrawal_updated', load);
+    };
+  }, [user?.id]);
 
-  const handleQrUpload = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => setQrUrl(reader.result);
-      reader.readAsDataURL(file);
+  const handleQrUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError('');
+    setOptimizingQr(true);
+    try {
+      const compressed = await compressImageToDataUrl(file, {
+        maxWidth: 720,
+        maxHeight: 720,
+        quality: 0.78,
+        maxOutputChars: 240000
+      });
+      setQrUrl(compressed);
+    } catch (err) {
+      setError(err?.message || 'Could not process the selected QR image.');
+    } finally {
+      setOptimizingQr(false);
     }
   };
 
@@ -58,8 +83,9 @@ export default function WithdrawPage({ onBack, onTriggerCompulsoryModal, onGoToD
     return () => clearInterval(interval);
   }, [eligibility.isLimitReached, eligibility.resetTimeRemainingMs, user?.id]);
 
-  const handleWithdrawRequest = (e) => {
+  const handleWithdrawRequest = async (e) => {
     e.preventDefault();
+    if (submitting || optimizingQr) return;
     setError('');
     sounds.playClick();
     if (!user) return;
@@ -102,7 +128,7 @@ export default function WithdrawPage({ onBack, onTriggerCompulsoryModal, onGoToD
 
     setSubmitting(true);
     try {
-      storage.createWithdrawalRequest({
+      await storage.createWithdrawalRequest({
         userId: user.id,
         userPhone: user.phone,
         amount: numAmount,
@@ -110,10 +136,11 @@ export default function WithdrawPage({ onBack, onTriggerCompulsoryModal, onGoToD
         qrUrl: qrUrl || null
       });
       refreshUser();
+      setWithdrawals(storage.getWithdrawals(user.id));
       setSuccess(true);
       sounds.playWin();
     } catch (err) {
-      setError(err.message || 'Withdrawal failed');
+      setError(err.message || 'Withdrawal failed. Please try again.');
     } finally {
       setSubmitting(false);
     }

@@ -59,6 +59,60 @@ export default function AdminPage({ onExit }) {
 
   // Modals
   const [viewScreenshot, setViewScreenshot] = useState(null);
+  const [proofLoading, setProofLoading] = useState(false);
+  const [proofError, setProofError] = useState('');
+
+  const openDepositProof = async (dep) => {
+    if (dep.screenshotUrl && dep.screenshotUrl.startsWith('data:')) {
+      setProofError('');
+      setProofLoading(false);
+      setViewScreenshot(dep.screenshotUrl);
+      return;
+    }
+    setProofError('');
+    setViewScreenshot('loading');
+    setProofLoading(true);
+    try {
+      const url = await storage.getDepositScreenshotAsync(dep.id);
+      if (url) setViewScreenshot(url);
+      else {
+        setViewScreenshot(null);
+        alert('No payment screenshot attached to this deposit.');
+      }
+    } catch (err) {
+      setProofError(err.message || 'Failed to load payment screenshot.');
+      setViewScreenshot(null);
+      alert(err.message || 'Failed to load payment screenshot.');
+    } finally {
+      setProofLoading(false);
+    }
+  };
+
+  const openWithdrawalQr = async (wth) => {
+    if (wth.qrUrl && wth.qrUrl.startsWith('data:')) {
+      setProofError('');
+      setProofLoading(false);
+      setViewScreenshot(wth.qrUrl);
+      return;
+    }
+    setProofError('');
+    setViewScreenshot('loading');
+    setProofLoading(true);
+    try {
+      const url = await storage.getWithdrawalQrAsync(wth.id);
+      if (url) setViewScreenshot(url);
+      else {
+        setViewScreenshot(null);
+        alert('No QR image attached to this withdrawal.');
+      }
+    } catch (err) {
+      setProofError(err.message || 'Failed to load withdrawal QR.');
+      setViewScreenshot(null);
+      alert(err.message || 'Failed to load withdrawal QR.');
+    } finally {
+      setProofLoading(false);
+    }
+  };
   const [selectedPlayer, setSelectedPlayer] = useState(null); // For Player Details & Ledger Modal
   const [rejectionModal, setRejectionModal] = useState(null); // { type: 'deposit' | 'withdrawal', id: string, defaultReason: string }
   const [rejectionReason, setRejectionReason] = useState('');
@@ -224,8 +278,11 @@ export default function AdminPage({ onExit }) {
       const handleEventRefresh = () => loadData(true);
       window.addEventListener('crvper_deposits_updated', handleEventRefresh);
       window.addEventListener('crvper_deposits_changed', handleEventRefresh);
+      window.addEventListener('crvper_deposit_updated', handleEventRefresh);
       window.addEventListener('crvper_withdrawals_updated', handleEventRefresh);
       window.addEventListener('crvper_withdrawals_changed', handleEventRefresh);
+      window.addEventListener('crvper_withdrawal_updated', handleEventRefresh);
+      window.addEventListener('crvper_transactions_updated', handleEventRefresh);
       window.addEventListener('crvper_support_updated', handleEventRefresh);
       window.addEventListener('crvper_promoter_updated', handleEventRefresh);
       window.addEventListener('crvper_promoter_payouts_updated', handleEventRefresh);
@@ -238,8 +295,11 @@ export default function AdminPage({ onExit }) {
         clearInterval(pollTimer);
         window.removeEventListener('crvper_deposits_updated', handleEventRefresh);
         window.removeEventListener('crvper_deposits_changed', handleEventRefresh);
+        window.removeEventListener('crvper_deposit_updated', handleEventRefresh);
         window.removeEventListener('crvper_withdrawals_updated', handleEventRefresh);
         window.removeEventListener('crvper_withdrawals_changed', handleEventRefresh);
+        window.removeEventListener('crvper_withdrawal_updated', handleEventRefresh);
+        window.removeEventListener('crvper_transactions_updated', handleEventRefresh);
         window.removeEventListener('crvper_support_updated', handleEventRefresh);
         window.removeEventListener('crvper_promoter_updated', handleEventRefresh);
         window.removeEventListener('crvper_promoter_payouts_updated', handleEventRefresh);
@@ -1569,10 +1629,10 @@ export default function AdminPage({ onExit }) {
                             </div>
                           </td>
                           <td className="p-3">
-                            {dep.screenshotUrl ? (
+                            {(dep.screenshotUrl || dep.hasScreenshot) ? (
                               <button
-                                onClick={() => setViewScreenshot(dep.screenshotUrl)}
-                                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-400 font-bold text-[11px] flex items-center space-x-1"
+                                onClick={() => openDepositProof(dep)}
+                                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-blue-300 font-bold text-[11px] flex items-center space-x-1"
                               >
                                 <Eye className="w-3 h-3" />
                                 <span>View SS</span>
@@ -1765,10 +1825,10 @@ export default function AdminPage({ onExit }) {
                             </div>
                           </td>
                           <td className="p-3">
-                            {wth.qrUrl ? (
+                            {(wth.qrUrl || wth.hasQr) ? (
                               <button
-                                onClick={() => setViewScreenshot(wth.qrUrl)}
-                                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-400 font-bold text-[11px] flex items-center space-x-1"
+                                onClick={() => openWithdrawalQr(wth)}
+                                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-blue-300 font-bold text-[11px] flex items-center space-x-1"
                               >
                                 <Eye className="w-3 h-3" />
                                 <span>View QR</span>
@@ -3084,12 +3144,19 @@ export default function AdminPage({ onExit }) {
                 <XCircle className="w-5 h-5" />
               </button>
             </div>
-            <div className="bg-black/90 p-2 rounded-xl flex items-center justify-center max-h-[70vh] overflow-hidden">
-              <img
-                src={viewScreenshot}
-                alt="Payment Proof"
-                className="w-full max-h-[65vh] object-contain rounded-lg"
-              />
+            <div className="bg-black/90 p-2 rounded-xl flex items-center justify-center min-h-[180px] max-h-[70vh] overflow-hidden">
+              {proofLoading || viewScreenshot === 'loading' ? (
+                <div className="flex flex-col items-center gap-2 text-slate-300 py-10">
+                  <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
+                  <span className="text-xs font-semibold">Loading payment proof...</span>
+                </div>
+              ) : (
+                <img
+                  src={viewScreenshot}
+                  alt="Payment Proof"
+                  className="w-full max-h-[65vh] object-contain rounded-lg"
+                />
+              )}
             </div>
           </div>
         </div>

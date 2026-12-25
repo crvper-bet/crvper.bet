@@ -8,43 +8,72 @@ import { StatusBadge, EmptyState, Skeleton } from './ui/DesignSystem';
 export default function ActivityView() {
   const { user } = useAuth();
   const [filterTab, setFilterTab] = useState('all');
-  const [transactions, setTransactions] = useState([]);
-  const [deposits, setDeposits] = useState([]);
-  const [withdrawals, setWithdrawals] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Instant cache-first hydration so Activity opens in 0ms on mobile
+  const [transactions, setTransactions] = useState(() =>
+    user?.id ? storage.getTransactions(user.id) : []
+  );
+  const [deposits, setDeposits] = useState(() =>
+    user?.id ? storage.getDeposits(user.id) : []
+  );
+  const [withdrawals, setWithdrawals] = useState(() =>
+    user?.id ? storage.getWithdrawals(user.id) : []
+  );
+  const [loading, setLoading] = useState(() => {
+    if (!user?.id) return false;
+    return (
+      storage.getTransactions(user.id).length === 0 &&
+      storage.getDeposits(user.id).length === 0 &&
+      storage.getWithdrawals(user.id).length === 0
+    );
+  });
+  const [refreshing, setRefreshing] = useState(false);
 
-  const loadData = async () => {
-    if (!user) return;
+  const loadData = async (showSpinner = false) => {
+    if (!user?.id) return;
+    if (showSpinner) setRefreshing(true);
+    // Sync immediate local cache first
+    setTransactions(storage.getTransactions(user.id));
+    setDeposits(storage.getDeposits(user.id));
+    setWithdrawals(storage.getWithdrawals(user.id));
     try {
-      const [txs, allDeps, allWths] = await Promise.all([
-        storage.getTransactionsAsync(user.id),
-        storage.getDepositsAsync(),
-        storage.getWithdrawalsAsync()
+      const [txRes, depRes, wthRes] = await Promise.allSettled([
+        storage.getTransactionsAsync(user.id, { limit: 80 }),
+        storage.getDepositsAsync({ userId: user.id, limit: 80 }),
+        storage.getWithdrawalsAsync({ userId: user.id, limit: 80 })
       ]);
-      setTransactions(txs || []);
-      setDeposits((allDeps || []).filter((d) => d.userId === user.id));
-      setWithdrawals((allWths || []).filter((w) => w.userId === user.id));
+      if (txRes.status === 'fulfilled' && Array.isArray(txRes.value)) setTransactions(txRes.value);
+      if (depRes.status === 'fulfilled' && Array.isArray(depRes.value)) setDeposits(depRes.value);
+      if (wthRes.status === 'fulfilled' && Array.isArray(wthRes.value)) setWithdrawals(wthRes.value);
     } finally {
       setLoading(false);
+      if (showSpinner) setRefreshing(false);
     }
   };
 
   useEffect(() => {
-    loadData();
-    window.addEventListener('crvper_wallet_delta', loadData);
-    window.addEventListener('crvper_deposits_updated', loadData);
-    window.addEventListener('crvper_withdrawals_updated', loadData);
+    loadData(false);
+    const onRefresh = () => loadData(false);
+    const events = [
+      'crvper_wallet_delta',
+      'crvper_user_updated',
+      'crvper_transactions_updated',
+      'crvper_deposits_updated',
+      'crvper_deposits_changed',
+      'crvper_deposit_updated',
+      'crvper_withdrawals_updated',
+      'crvper_withdrawals_changed',
+      'crvper_withdrawal_updated',
+      'focus'
+    ];
+    events.forEach((evt) => window.addEventListener(evt, onRefresh));
     return () => {
-      window.removeEventListener('crvper_wallet_delta', loadData);
-      window.removeEventListener('crvper_deposits_updated', loadData);
-      window.removeEventListener('crvper_withdrawals_updated', loadData);
+      events.forEach((evt) => window.removeEventListener(evt, onRefresh));
     };
-  }, [user]);
+  }, [user?.id]);
 
   const handleRefresh = () => {
     sounds.playClick();
-    setLoading(true);
-    loadData();
+    loadData(true);
   };
 
   return (
@@ -66,7 +95,7 @@ export default function ActivityView() {
           className="p-2 rounded-xl bg-[#0d1424] border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition"
           title="Refresh activity"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-blue-400' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${refreshing || loading ? 'animate-spin text-blue-400' : ''}`} />
         </button>
       </div>
 
