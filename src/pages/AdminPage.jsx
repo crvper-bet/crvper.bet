@@ -11,6 +11,7 @@ import { storage, normalizePayoutStatus, canTransitionPromoterPayout } from '../
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
 import { soundStorage } from '../services/soundStorage';
+import { optimizeQrImageToDataUrl } from '../services/imageUtils';
 import { AnimatedNumber, StatusBadge, MiniBarChart } from '../components/ui/DesignSystem';
 
 export default function AdminPage({ onExit }) {
@@ -156,7 +157,12 @@ export default function AdminPage({ onExit }) {
   // Settings states
   const [newUpiId, setNewUpiId] = useState('');
   const [newPayeeName, setNewPayeeName] = useState('');
+  const [newMinDeposit, setNewMinDeposit] = useState('100');
+  const [newMaxDeposit, setNewMaxDeposit] = useState('100000');
   const [newQrImage, setNewQrImage] = useState(null);
+  const [qrSaving, setQrSaving] = useState(false);
+  const [qrFeedback, setQrFeedback] = useState(null); // { type: 'success'|'error', text: string }
+  const settingsEditedRef = useRef(false);
   const [audioFeedback, setAudioFeedback] = useState('');
   const [customSoundMeta, setCustomSoundMeta] = useState({});
   const [soundModes, setSoundModes] = useState(() => storage.getAdminSettings()?.soundModes || {});
@@ -216,7 +222,9 @@ export default function AdminPage({ onExit }) {
       const txs = results[6].status === 'fulfilled' ? results[6].value : storage.getTransactions();
       const pPayouts = results[7].status === 'fulfilled' ? results[7].value : storage.getPromoterPayouts();
 
-      if (deps && Array.isArray(deps)) setDeposits([...deps].reverse());
+      if (deps && Array.isArray(deps)) {
+        setDeposits([...deps].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)));
+      }
       if (withs && Array.isArray(withs)) setWithdrawals([...withs].reverse());
       if (usrs && Array.isArray(usrs)) setUsers([...usrs].reverse());
       if (proms && Array.isArray(proms)) setPromoters(proms);
@@ -232,8 +240,13 @@ export default function AdminPage({ onExit }) {
       if (settings) {
         setAdminSettings(settings);
         setSoundModes(settings?.soundModes || {});
-        setNewUpiId(settings?.upiId || '');
-        setNewPayeeName(settings?.payeeName || '');
+        // Do not clobber admin's unsaved form edits during 5s background polling
+        if (!settingsEditedRef.current) {
+          setNewUpiId(settings?.upiId || '');
+          setNewPayeeName(settings?.payeeName || 'SHYAM-U');
+          setNewMinDeposit(String(settings?.minDeposit ?? 100));
+          setNewMaxDeposit(String(settings?.maxDeposit ?? 100000));
+        }
         setPromoActive(settings?.promoActive ?? true);
         setSignupBonus(settings?.signupBonus ?? 150);
         setMinQualifyingDeposit(settings?.minQualifyingDeposit ?? 100);
@@ -378,24 +391,63 @@ export default function AdminPage({ onExit }) {
 
   const handleSaveSettings = async (e) => {
     e.preventDefault();
+    setQrFeedback(null);
+    const cleanUpi = newUpiId.trim();
+    const cleanPayee = newPayeeName.trim();
+    const minDep = Number(newMinDeposit);
+    const maxDep = Number(newMaxDeposit);
+
+    if (!cleanUpi || !cleanUpi.includes('@')) {
+      setQrFeedback({ type: 'error', text: 'Please enter a valid UPI ID (e.g. name@upi).' });
+      return;
+    }
+    if (!cleanPayee) {
+      setQrFeedback({ type: 'error', text: 'Payee name is required.' });
+      return;
+    }
+    if (!Number.isFinite(minDep) || minDep < 10) {
+      setQrFeedback({ type: 'error', text: 'Minimum deposit must be at least ₹10.' });
+      return;
+    }
+    if (!Number.isFinite(maxDep) || maxDep < minDep) {
+      setQrFeedback({ type: 'error', text: 'Maximum deposit must be greater than or equal to minimum deposit.' });
+      return;
+    }
+
+    setQrSaving(true);
     try {
-      await storage.updateAdminSettings({
-        upiId: newUpiId,
-        payeeName: newPayeeName,
+      const saved = await storage.updateAdminSettings({
+        upiId: cleanUpi,
+        payeeName: cleanPayee,
+        minDeposit: minDep,
+        maxDeposit: maxDep,
         ...(newQrImage ? { qrImageUrl: newQrImage } : {})
       });
-      alert('Admin UPI Payment details successfully updated! Players will now see this new QR.');
+      settingsEditedRef.current = false;
+      setAdminSettings(saved);
+      setNewQrImage(null);
+      setQrFeedback({
+        type: 'success',
+        text: 'Payment QR, UPI ID, payee name & deposit limits updated live for all users!'
+      });
+      sounds.playWin();
     } catch (err) {
-      alert('Failed to save settings: ' + (err.message || 'Error occurred'));
+      setQrFeedback({ type: 'error', text: 'Failed to save settings: ' + (err.message || 'Error occurred') });
+    } finally {
+      setQrSaving(false);
     }
   };
 
-  const handleQrUpload = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => setNewQrImage(reader.result);
-      reader.readAsDataURL(file);
+  const handleQrUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setQrFeedback(null);
+    try {
+      const optimized = await optimizeQrImageToDataUrl(file);
+      settingsEditedRef.current = true;
+      setNewQrImage(optimized);
+    } catch (err) {
+      setQrFeedback({ type: 'error', text: err?.message || 'Unsupported QR image file. Use JPG, PNG, or WEBP.' });
     }
   };
 
@@ -2916,8 +2968,18 @@ export default function AdminPage({ onExit }) {
           <div className="fintech-card border-slate-800/70 rounded-2xl p-6 shadow-xl max-w-xl mx-auto">
             <h2 className="text-base font-black text-white mb-1">Update Platform UPI QR &amp; Payee Details</h2>
             <p className="text-xs text-slate-400 mb-5">
-              Strictly controls the exact QR code and UPI ID shown to all users on the deposit page.
+              Strictly controls the exact QR code, UPI ID, payee name, and deposit bounds shown live on the Deposit Page.
             </p>
+
+            {qrFeedback && (
+              <div className={`mb-4 p-3 rounded-xl text-xs font-bold border ${
+                qrFeedback.type === 'success'
+                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+                  : 'bg-rose-950/60 border-rose-500/40 text-rose-300'
+              }`}>
+                {qrFeedback.text}
+              </div>
+            )}
 
             <form onSubmit={handleSaveSettings} className="space-y-4">
               <div>
@@ -2925,48 +2987,75 @@ export default function AdminPage({ onExit }) {
                 <input
                   type="text"
                   value={newUpiId}
-                  onChange={(e) => setNewUpiId(e.target.value)}
+                  onChange={(e) => { settingsEditedRef.current = true; setNewUpiId(e.target.value); }}
                   className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl px-4 py-2.5 text-sm font-mono text-cyan-300 focus:outline-none focus:border-cyan-500"
                   required
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-300 block mb-1">Payee Business Name</label>
+                <label className="text-xs font-bold text-slate-300 block mb-1">Payee Name (Shown below QR)</label>
                 <input
                   type="text"
                   value={newPayeeName}
-                  onChange={(e) => setNewPayeeName(e.target.value)}
+                  onChange={(e) => { settingsEditedRef.current = true; setNewPayeeName(e.target.value); }}
+                  placeholder="SHYAM-U"
                   className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500"
                   required
                 />
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-bold text-slate-300 block mb-1">Min Deposit (₹)</label>
+                  <input
+                    type="number"
+                    min="10"
+                    value={newMinDeposit}
+                    onChange={(e) => { settingsEditedRef.current = true; setNewMinDeposit(e.target.value); }}
+                    className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl px-4 py-2.5 text-sm font-mono text-emerald-300 focus:outline-none focus:border-cyan-500"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-300 block mb-1">Max Deposit (₹)</label>
+                  <input
+                    type="number"
+                    min="100"
+                    value={newMaxDeposit}
+                    onChange={(e) => { settingsEditedRef.current = true; setNewMaxDeposit(e.target.value); }}
+                    className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl px-4 py-2.5 text-sm font-mono text-emerald-300 focus:outline-none focus:border-cyan-500"
+                    required
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="text-xs font-bold text-slate-300 block mb-1">Upload New UPI QR Image</label>
+                <label className="text-xs font-bold text-slate-300 block mb-1">Upload New UPI QR Image (JPG, PNG, WEBP)</label>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                   onChange={handleQrUpload}
                   className="w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-cyan-400 hover:file:bg-slate-700 cursor-pointer"
                 />
                 <div className="mt-3 flex items-center space-x-4">
-                  <div className="bg-white p-2 rounded-xl w-24 h-24 flex items-center justify-center">
-                    <img
-                      src={newQrImage || adminSettings.qrImageUrl}
-                      alt="Current QR"
-                      className="max-h-20 object-contain"
-                    />
-                  </div>
-                  <span className="text-xs text-slate-400">Current active QR code shown to players</span>
+                  <img
+                    src={newQrImage || adminSettings.qrImageUrl}
+                    alt="Current QR"
+                    className="max-w-[140px] max-h-[140px] w-auto h-auto object-contain block"
+                  />
+                  <span className="text-xs text-slate-400">
+                    {newQrImage ? 'New QR preview ready — click Save to publish' : 'Current active QR code shown to players'}
+                  </span>
                 </div>
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3 bg-cyan-500 hover:bg-cyan-400 text-black font-black rounded-xl text-sm transition shadow-lg shadow-cyan-500/20"
+                disabled={qrSaving}
+                className="w-full py-3 bg-cyan-500 hover:bg-cyan-400 text-black font-black rounded-xl text-sm transition shadow-lg shadow-cyan-500/20 disabled:opacity-60"
               >
-                Save &amp; Apply to Players Deposit Page
+                {qrSaving ? 'Saving to Database...' : 'Save & Apply to Players Deposit Page'}
               </button>
             </form>
           </div>

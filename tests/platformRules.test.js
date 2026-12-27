@@ -46,6 +46,8 @@ const {
 describe('CRVPER Platform Specifications Test Suite', () => {
 
   const randomPhone = () => '9' + Math.floor(100000000 + Math.random() * 900000000);
+  const randomUtr = () => String(Math.floor(100000000000 + Math.random() * 899999999999));
+  const SAMPLE_PROOF = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
   beforeEach(() => {
     localStorage.clear();
@@ -151,7 +153,8 @@ describe('CRVPER Platform Specifications Test Suite', () => {
       userId: user.id,
       userPhone: user.phone,
       amount: 100,
-      utr: '123456789012'
+      utr: randomUtr(),
+      screenshotUrl: SAMPLE_PROOF
     });
     await storage.approveDeposit(depReq.id);
 
@@ -295,7 +298,8 @@ describe('CRVPER Platform Specifications Test Suite', () => {
       userId: user.id,
       userPhone: user.phone,
       amount: 100,
-      utr: '998877665544'
+      utr: randomUtr(),
+      screenshotUrl: SAMPLE_PROOF
     });
     await storage.approveDeposit(depReq.id);
 
@@ -396,7 +400,8 @@ describe('CRVPER Platform Specifications Test Suite', () => {
         userId: player.id,
         userPhone: player.phone,
         amount: 1000,
-        utr: '554433221100',
+        utr: randomUtr(),
+        screenshotUrl: SAMPLE_PROOF,
         promoterCode: promo.code
       });
       await storage.approveDeposit(dep.id);
@@ -438,6 +443,82 @@ describe('CRVPER Platform Specifications Test Suite', () => {
       // Restore initial promoter payouts list in shared admin_settings
       await storage.updateAdminSettings({ promoterPayouts: initialPayouts });
     }
+  });
+
+  test('8. Deposit Validation, Duplicate UTR Prevention & Security Rules', async () => {
+    const user = await storage.registerUser({
+      phone: randomPhone(),
+      password: 'password123'
+    });
+    const balanceBefore = user.walletBalance;
+
+    // 1. Reject invalid deposit amounts (below minDeposit or above maxDeposit)
+    await assert.rejects(
+      () => storage.createDepositRequest({ userId: user.id, userPhone: user.phone, amount: 50, utr: randomUtr(), screenshotUrl: SAMPLE_PROOF }),
+      /Minimum deposit amount/
+    );
+    await assert.rejects(
+      () => storage.createDepositRequest({ userId: user.id, userPhone: user.phone, amount: 9999999, utr: randomUtr(), screenshotUrl: SAMPLE_PROOF }),
+      /Maximum deposit amount/
+    );
+
+    // 2. Reject missing or invalid UTR
+    await assert.rejects(
+      () => storage.createDepositRequest({ userId: user.id, userPhone: user.phone, amount: 200, utr: '', screenshotUrl: SAMPLE_PROOF }),
+      /valid UTR/
+    );
+    await assert.rejects(
+      () => storage.createDepositRequest({ userId: user.id, userPhone: user.phone, amount: 200, utr: '123', screenshotUrl: SAMPLE_PROOF }),
+      /valid UTR/
+    );
+
+    // 3. Reject missing or unsupported screenshot format
+    await assert.rejects(
+      () => storage.createDepositRequest({ userId: user.id, userPhone: user.phone, amount: 200, utr: randomUtr(), screenshotUrl: null }),
+      /payment screenshot/
+    );
+    await assert.rejects(
+      () => storage.createDepositRequest({ userId: user.id, userPhone: user.phone, amount: 200, utr: randomUtr(), screenshotUrl: 'data:image/svg+xml;base64,PHN2Zz4=' }),
+      /Invalid payment screenshot format/
+    );
+
+    // 4. Valid deposit stays strictly PENDING and does NOT credit wallet until admin approves
+    const uniqueUtr = randomUtr();
+    const dep = await storage.createDepositRequest({
+      userId: user.id,
+      userPhone: user.phone,
+      amount: 250,
+      utr: uniqueUtr,
+      screenshotUrl: SAMPLE_PROOF
+    });
+    assert.strictEqual(dep.status, 'PENDING');
+    assert.strictEqual(storage.getCurrentUser().walletBalance, balanceBefore, 'Wallet must not credit before admin approval');
+
+    // 5. Reject duplicate UTR submission
+    await assert.rejects(
+      () => storage.createDepositRequest({
+        userId: user.id,
+        userPhone: user.phone,
+        amount: 250,
+        utr: uniqueUtr,
+        screenshotUrl: SAMPLE_PROOF
+      }),
+      /Duplicate UTR submissions are not allowed/
+    );
+
+    // 6. Admin rejection keeps wallet uncredited; admin approval credits wallet
+    await storage.rejectDeposit(dep.id, 'Screenshot mismatch');
+    assert.strictEqual(storage.getCurrentUser().walletBalance, balanceBefore);
+
+    const dep2 = await storage.createDepositRequest({
+      userId: user.id,
+      userPhone: user.phone,
+      amount: 250,
+      utr: uniqueUtr,
+      screenshotUrl: SAMPLE_PROOF
+    });
+    await storage.approveDeposit(dep2.id);
+    assert.strictEqual(storage.getCurrentUser().walletBalance, balanceBefore + 250);
   });
 
 });

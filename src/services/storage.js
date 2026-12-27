@@ -23,9 +23,10 @@ const DEFAULT_UPI_QR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/20
 
 const DEFAULT_ADMIN_SETTINGS = {
   upiId: 'crvper.pay@upi',
-  payeeName: 'CRVPER ENTERTAINMENT PVT LTD',
+  payeeName: 'SHYAM-U',
   qrImageUrl: DEFAULT_UPI_QR,
   minDeposit: 100,
+  maxDeposit: 100000,
   minWithdraw: 100,
   maxWithdrawalRequests: 3, // User can only request 3 times
   maxCombinedWithdrawal: 5000, // Not more than ₹5,000 combined total
@@ -65,6 +66,20 @@ const INITIAL_PROMOTERS = [
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+const LEGACY_PAYEE_PLACEHOLDERS = new Set([
+  'CRVPER ENTERTAINMENT PVT LTD',
+  'CRVPER.BET PVT LTD',
+  'CRVPER'
+]);
+
+function resolvePayeeName(rawName) {
+  const clean = String(rawName || '').trim();
+  if (!clean || LEGACY_PAYEE_PLACEHOLDERS.has(clean.toUpperCase())) {
+    return 'SHYAM-U';
+  }
+  return clean;
+}
 
 const isSupabaseReady = () => !!supabase;
 
@@ -704,9 +719,10 @@ export const storage = {
         const settings = {
           ...DEFAULT_ADMIN_SETTINGS,
           upiId: data.upi_id,
-          payeeName: data.payee_name,
+          payeeName: resolvePayeeName(data.payee_name),
           qrImageUrl: envelope.qrImageUrl,
-          minDeposit: Number(data.min_deposit),
+          minDeposit: Number(data.min_deposit || DEFAULT_ADMIN_SETTINGS.minDeposit),
+          maxDeposit: Number(envelope.promotions?.maxDeposit ?? DEFAULT_ADMIN_SETTINGS.maxDeposit),
           minWithdraw: Number(data.min_withdraw),
           signupBonus: Number(data.signup_bonus),
           promoActive: envelope.promotions?.promoActive !== undefined ? Boolean(envelope.promotions.promoActive) : DEFAULT_ADMIN_SETTINGS.promoActive,
@@ -769,6 +785,9 @@ export const storage = {
       return {
         ...DEFAULT_ADMIN_SETTINGS,
         ...parsed,
+        payeeName: resolvePayeeName(parsed.payeeName),
+        minDeposit: Number(parsed.minDeposit ?? DEFAULT_ADMIN_SETTINGS.minDeposit),
+        maxDeposit: Number(parsed.maxDeposit ?? DEFAULT_ADMIN_SETTINGS.maxDeposit),
         soundModes,
         customSounds: {
           ...DEFAULT_ADMIN_SETTINGS.customSounds,
@@ -806,6 +825,7 @@ export const storage = {
       let promotions = {
         promoActive: updated.promoActive ?? true,
         minQualifyingDeposit: updated.minQualifyingDeposit ?? 100,
+        maxDeposit: Number(updated.maxDeposit ?? 100000),
         wageringPercentage: updated.wageringPercentage ?? 50,
         aviatorWingoLimitMultiplier: updated.aviatorWingoLimitMultiplier ?? 3.0,
         eligibleGames: updated.eligibleGames || DEFAULT_ADMIN_SETTINGS.eligibleGames
@@ -833,8 +853,8 @@ export const storage = {
 
       const { error: upsertErr } = await supabase.from('admin_settings').upsert({
         id: 1,
-        upi_id: updated.upiId || existing?.upi_id || 'crvper@ibl',
-        payee_name: updated.payeeName || existing?.payee_name || 'CRVPER.BET PVT LTD',
+        upi_id: String(updated.upiId || existing?.upi_id || '').trim(),
+        payee_name: resolvePayeeName(updated.payeeName || existing?.payee_name),
         qr_image_url: envelope,
         min_deposit: Number(updated.minDeposit ?? existing?.min_deposit ?? 100),
         min_withdraw: Number(updated.minWithdraw ?? existing?.min_withdraw ?? 100),
@@ -1633,6 +1653,7 @@ export const storage = {
   // ── Deposits ────────────────────────────────────────────────────────────────
 
   _depositScreenshotCache: new Map(),
+  _inFlightDepositKeys: new Set(),
 
   getDeposits(userId = null) {
     const parsed = safeJsonParse(safeStorageGet(STORAGE_KEYS.DEPOSITS), []);
@@ -1713,93 +1734,161 @@ export const storage = {
     return null;
   },
 
-  async createDepositRequest({ userId, userPhone, amount, utr, screenshotUrl, promoterCode }) {
-    // Guarantee the user exists in Supabase before inserting (FK guard)
+  async createDepositRequest({ userId, userPhone, amount, utr, screenshotUrl, promoterCode, requireScreenshot = true }) {
+    // 1. Verify authenticated user
     const currentUser = this.getCurrentUser();
     const verifiedUser = isSupabaseReady() ? await ensureUserInSupabase(currentUser) : currentUser;
 
     const targetUserId = verifiedUser?.id || userId;
     const targetUserPhone = verifiedUser?.phone || userPhone;
-    const cleanAmount = Number(amount);
-    if (!Number.isFinite(cleanAmount) || cleanAmount < 100) {
-      throw new Error('Minimum deposit amount is ₹100.');
+    if (!targetUserId) {
+      throw new Error('You must be logged in to submit a deposit.');
     }
 
-    const newReq = {
-      id: 'dep_' + Date.now() + Math.random().toString(36).substring(2, 5),
-      userId: targetUserId,
-      userPhone: targetUserPhone,
-      amount: cleanAmount,
-      utr: utr || 'N/A',
-      screenshotUrl: screenshotUrl || null,
-      hasScreenshot: Boolean(screenshotUrl),
-      promoterCode: promoterCode || null,
-      status: 'PENDING',
-      createdAt: new Date().toISOString()
-    };
+    // 2. Load live admin deposit bounds (minDeposit / maxDeposit)
+    const settings = isSupabaseReady()
+      ? await this.getAdminSettingsAsync().catch(() => this.getAdminSettings())
+      : this.getAdminSettings();
+    const minDeposit = Number(settings.minDeposit ?? 100);
+    const maxDeposit = Number(settings.maxDeposit ?? 100000);
 
-    // Save to Supabase first and surface real network/DB errors clearly
-    if (isSupabaseReady()) {
-      const insertPayload = {
-        id: newReq.id,
-        user_id: targetUserId,
-        user_phone: targetUserPhone,
-        amount: newReq.amount,
-        utr: newReq.utr,
-        screenshot_url: newReq.screenshotUrl,
-        promoter_code: newReq.promoterCode,
-        status: 'PENDING',
-        created_at: newReq.createdAt
-      };
-      let { error } = await supabase.from('deposits').insert(insertPayload);
+    const cleanAmount = Number(Number(amount).toFixed(2));
+    if (!Number.isFinite(cleanAmount) || cleanAmount < minDeposit) {
+      throw new Error(`Minimum deposit amount is ₹${minDeposit}.`);
+    }
+    if (cleanAmount > maxDeposit) {
+      throw new Error(`Maximum deposit amount is ₹${maxDeposit.toLocaleString('en-IN')}.`);
+    }
 
-      if (error && error.code === '23503') {
-        // Re-heal foreign key mismatch once
-        const healed = await ensureUserInSupabase(this.getCurrentUser());
-        if (healed?.id) {
-          newReq.userId = healed.id;
-          const retry = await supabase.from('deposits').insert({
-            ...insertPayload,
-            user_id: healed.id,
-            user_phone: healed.phone || targetUserPhone
-          });
-          error = retry.error;
+    // 3. Strict UTR / UPI Transaction ID validation
+    const cleanUtr = String(utr || '').trim().toUpperCase();
+    if (!cleanUtr || cleanUtr === 'N/A' || cleanUtr === 'PENDING' || !/^[A-Z0-9]{8,35}$/.test(cleanUtr)) {
+      throw new Error('Please enter a valid UTR / UPI Transaction ID (8 to 35 alphanumeric characters, e.g. 12-digit UTR).');
+    }
+
+    // 4. Validate screenshot proof format and presence
+    const cleanScreenshot = screenshotUrl ? String(screenshotUrl).trim() : null;
+    if (requireScreenshot && !cleanScreenshot) {
+      throw new Error('Please upload your payment screenshot before submitting.');
+    }
+    if (cleanScreenshot) {
+      const isAllowedImage =
+        /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(cleanScreenshot) ||
+        /^https:\/\//i.test(cleanScreenshot);
+      if (!isAllowedImage) {
+        throw new Error('Invalid payment screenshot format. Please upload a JPG, JPEG, PNG, or WEBP image.');
+      }
+      if (cleanScreenshot.startsWith('data:') && cleanScreenshot.length > 1500000) {
+        throw new Error('Screenshot payload is too large. Please upload a smaller JPG, PNG, or WEBP screenshot.');
+      }
+    }
+
+    // 5. Prevent duplicate concurrent submissions
+    const flightKey = `${targetUserId}:${cleanUtr}`;
+    if (this._inFlightDepositKeys.has(flightKey)) {
+      throw new Error('Deposit submission is already in progress. Please wait.');
+    }
+    this._inFlightDepositKeys.add(flightKey);
+
+    try {
+      // 6. Prevent duplicate UTR submissions (local cache + live database)
+      const localDup = this.getDeposits().find(
+        (d) => d.status !== 'REJECTED' && String(d.utr || '').trim().toUpperCase() === cleanUtr
+      );
+      if (localDup) {
+        throw new Error(`This UTR / Transaction ID (${cleanUtr}) has already been submitted. Duplicate UTR submissions are not allowed.`);
+      }
+
+      if (isSupabaseReady()) {
+        const { data: existingUtr, error: utrErr } = await supabase
+          .from('deposits')
+          .select('id, status')
+          .ilike('utr', cleanUtr)
+          .neq('status', 'REJECTED')
+          .limit(1);
+        if (!utrErr && Array.isArray(existingUtr) && existingUtr.length > 0) {
+          throw new Error(`This UTR / Transaction ID (${cleanUtr}) has already been submitted. Duplicate UTR submissions are not allowed.`);
         }
       }
 
-      if (error) {
-        throw new Error(error.message || 'Could not upload payment proof. Please check your connection and try again.');
+      const newReq = {
+        id: 'dep_' + Date.now() + Math.random().toString(36).substring(2, 5),
+        userId: targetUserId,
+        userPhone: targetUserPhone,
+        amount: cleanAmount,
+        utr: cleanUtr,
+        screenshotUrl: cleanScreenshot,
+        hasScreenshot: Boolean(cleanScreenshot),
+        promoterCode: promoterCode || null,
+        status: 'PENDING',
+        createdAt: new Date().toISOString()
+      };
+
+      // 7. Save to Supabase first and surface real network/DB errors clearly
+      if (isSupabaseReady()) {
+        const insertPayload = {
+          id: newReq.id,
+          user_id: targetUserId,
+          user_phone: targetUserPhone,
+          amount: newReq.amount,
+          utr: newReq.utr,
+          screenshot_url: newReq.screenshotUrl,
+          promoter_code: newReq.promoterCode,
+          status: 'PENDING',
+          created_at: newReq.createdAt
+        };
+        let { error } = await supabase.from('deposits').insert(insertPayload);
+
+        if (error && error.code === '23503') {
+          // Re-heal foreign key mismatch once
+          const healed = await ensureUserInSupabase(this.getCurrentUser());
+          if (healed?.id) {
+            newReq.userId = healed.id;
+            const retry = await supabase.from('deposits').insert({
+              ...insertPayload,
+              user_id: healed.id,
+              user_phone: healed.phone || targetUserPhone
+            });
+            error = retry.error;
+          }
+        }
+
+        if (error) {
+          throw new Error(error.message || 'Could not upload payment proof. Please check your connection and try again.');
+        }
       }
+
+      if (newReq.screenshotUrl) {
+        this._depositScreenshotCache?.set(newReq.id, newReq.screenshotUrl);
+      }
+
+      // Update lightweight local cache immediately for instant UI feedback
+      const deposits = this.getDeposits();
+      const localReq = {
+        ...newReq,
+        screenshotUrl: (newReq.screenshotUrl && newReq.screenshotUrl.length > 5000)
+          ? undefined
+          : newReq.screenshotUrl
+      };
+      safeStorageSet(STORAGE_KEYS.DEPOSITS, [localReq, ...deposits].slice(0, 150));
+
+      // Fire transaction log without blocking UI completion
+      this.addTransaction({
+        userId: newReq.userId,
+        type: 'DEPOSIT',
+        amount: cleanAmount,
+        description: `UPI Deposit (UTR: ${cleanUtr})`,
+        status: 'PENDING'
+      }).catch(() => {});
+
+      window.dispatchEvent(new Event('crvper_deposit_submitted'));
+      window.dispatchEvent(new Event('crvper_deposits_updated'));
+      window.dispatchEvent(new Event('crvper_deposits_changed'));
+      broadcastRealtime('deposit_created', { depositId: newReq.id, userId: newReq.userId, amount: newReq.amount });
+      return newReq;
+    } finally {
+      this._inFlightDepositKeys.delete(flightKey);
     }
-
-    if (newReq.screenshotUrl) {
-      this._depositScreenshotCache?.set(newReq.id, newReq.screenshotUrl);
-    }
-
-    // Update lightweight local cache immediately for instant UI feedback
-    const deposits = this.getDeposits();
-    const localReq = {
-      ...newReq,
-      screenshotUrl: (newReq.screenshotUrl && newReq.screenshotUrl.length > 5000)
-        ? undefined
-        : newReq.screenshotUrl
-    };
-    safeStorageSet(STORAGE_KEYS.DEPOSITS, [localReq, ...deposits].slice(0, 150));
-
-    // Fire transaction log without blocking UI completion
-    this.addTransaction({
-      userId: newReq.userId,
-      type: 'DEPOSIT',
-      amount: cleanAmount,
-      description: `UPI Deposit (UTR: ${utr || 'Pending'})`,
-      status: 'PENDING'
-    }).catch(() => {});
-
-    window.dispatchEvent(new Event('crvper_deposit_submitted'));
-    window.dispatchEvent(new Event('crvper_deposits_updated'));
-    window.dispatchEvent(new Event('crvper_deposits_changed'));
-    broadcastRealtime('deposit_created', { depositId: newReq.id, userId: newReq.userId, amount: newReq.amount });
-    return newReq;
   },
 
   async approveDeposit(depositId) {
