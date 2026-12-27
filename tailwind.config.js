@@ -43,6 +43,7 @@ export default {
         'fade-up': 'fadeInUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both',
         'modal-in': 'modalIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both',
         'drawer-in': 'drawerIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both',
+        'slide-up': 'slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both',
       },
       keyframes: {
         glow: {
@@ -64,6 +65,10 @@ export default {
         drawerIn: {
           from: { transform: 'translate3d(-100%, 0, 0)' },
           to: { transform: 'translate3d(0, 0, 0)' },
+        },
+        slideUp: {
+          from: { opacity: '0', transform: 'translate3d(0, 28px, 0)' },
+          to: { opacity: '1', transform: 'translate3d(0, 0, 0)' },
         }
       }
     },

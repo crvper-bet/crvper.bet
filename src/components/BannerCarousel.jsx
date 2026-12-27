@@ -51,7 +51,7 @@ const BANNERS = [
     gradient: 'from-[#171829] via-[#101424] to-[#0a1020]',
     accentBorder: 'border-amber-500/25',
     tagStyle: 'bg-amber-500/15 text-amber-300 border-amber-500/25',
-    btnStyle: 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(245,158,11,0.4)] transition-all duration-150 active:scale-[0.98]',
+    btnStyle: 'btn-primary',
     glow: 'from-amber-500/16 to-violet-500/8',
     icon: Headphones
   }

@@ -23,10 +23,7 @@ export default function WalletCard({ onDepositClick, onWithdrawClick, onWalletCl
 
   return (
     <div className="w-full max-w-5xl mx-auto px-4 mt-4 select-none animate-fade-up">
-      <div
-        onClick={onWalletClick}
-        className="fintech-card rounded-3xl p-5 sm:p-6 cursor-pointer relative overflow-hidden group transition-all duration-200 hover:border-blue-500/30"
-      >
+      <div className="fintech-card rounded-3xl p-5 sm:p-6 relative overflow-hidden group transition-all duration-200 hover:border-blue-500/30">
         {/* Subtle blue/violet light accent */}
         <div className="absolute -top-20 -right-16 w-52 h-52 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-20 -left-16 w-48 h-48 bg-violet-500/8 rounded-full blur-3xl pointer-events-none" />
@@ -35,19 +32,28 @@ export default function WalletCard({ onDepositClick, onWithdrawClick, onWalletCl
           {/* Left: Balance & Breakdown */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between sm:justify-start gap-2.5">
-              <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-400 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  sounds.playClick();
+                  if (onWalletClick) onWalletClick();
+                }}
+                className="text-[11px] font-semibold uppercase tracking-widest text-slate-400 hover:text-blue-300 flex items-center gap-2 transition rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+                title="Open Wallet Dashboard"
+              >
                 <span className="w-2 h-2 rounded-full bg-emerald-400" />
                 <span>Total Account Balance</span>
-              </span>
+              </button>
 
-              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => {
                     sounds.playClick();
                     setHideBalance(!hideBalance);
                   }}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition"
+                  aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                   title={hideBalance ? 'Show Balance' : 'Hide Balance'}
                 >
                   {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -55,7 +61,8 @@ export default function WalletCard({ onDepositClick, onWithdrawClick, onWalletCl
                 <button
                   type="button"
                   onClick={handleRefresh}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-blue-400 hover:bg-slate-800/60 transition"
+                  aria-label="Refresh wallet balance"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-blue-400 hover:bg-slate-800/60 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                   title="Refresh balance"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${spinning ? 'animate-spin text-blue-400' : ''}`} />
@@ -65,13 +72,21 @@ export default function WalletCard({ onDepositClick, onWithdrawClick, onWalletCl
 
             {/* Primary Balance Display */}
             <div className="mt-2 flex items-center flex-wrap gap-3">
-              <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+              <button
+                type="button"
+                onClick={() => {
+                  sounds.playClick();
+                  if (onWalletClick) onWalletClick();
+                }}
+                aria-label="Open full wallet overview"
+                className="text-3xl sm:text-4xl font-extrabold text-white hover:text-blue-200 tracking-tight text-left transition rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+              >
                 {hideBalance ? (
                   <span className="tabular-nums-mono tracking-widest text-slate-300">₹ ••••••</span>
                 ) : (
                   <AnimatedNumber value={balance} prefix="₹" decimals={2} />
                 )}
-              </div>
+              </button>
 
               {walletFlash && (
                 <span
@@ -89,25 +104,25 @@ export default function WalletCard({ onDepositClick, onWithdrawClick, onWalletCl
             {/* 4-Card Vault Breakdown */}
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="fintech-subcard rounded-2xl px-3 py-2.5">
-                <span className="text-[10px] text-slate-400 uppercase font-semibold tracking-wider block">Deposited</span>
+                <span className="text-[11px] text-slate-400 uppercase font-semibold tracking-wider block">Deposited</span>
                 <span className="text-sm font-bold text-slate-100 mt-0.5 block">
                   {hideBalance ? '••••' : <AnimatedNumber value={eligibility.depositBalance} prefix="₹" />}
                 </span>
               </div>
               <div className="fintech-subcard rounded-2xl px-3 py-2.5">
-                <span className="text-[10px] text-violet-300 uppercase font-semibold tracking-wider block">Bonus</span>
+                <span className="text-[11px] text-violet-300 uppercase font-semibold tracking-wider block">Bonus</span>
                 <span className="text-sm font-bold text-violet-200 mt-0.5 block">
                   {hideBalance ? '••••' : <AnimatedNumber value={eligibility.bonusBalance} prefix="₹" />}
                 </span>
               </div>
               <div className="fintech-subcard rounded-2xl px-3 py-2.5">
-                <span className="text-[10px] text-blue-300 uppercase font-semibold tracking-wider block">Winnings</span>
+                <span className="text-[11px] text-blue-300 uppercase font-semibold tracking-wider block">Winnings</span>
                 <span className="text-sm font-bold text-blue-200 mt-0.5 block">
                   {hideBalance ? '••••' : <AnimatedNumber value={eligibility.winningsBalance} prefix="₹" />}
                 </span>
               </div>
               <div className="fintech-subcard rounded-2xl px-3 py-2.5 border-emerald-500/20">
-                <span className="text-[10px] text-emerald-300 uppercase font-semibold tracking-wider block">Withdrawable</span>
+                <span className="text-[11px] text-emerald-300 uppercase font-semibold tracking-wider block">Withdrawable</span>
                 <span className="text-sm font-bold text-emerald-300 mt-0.5 block">
                   {hideBalance ? '••••' : <AnimatedNumber value={eligibility.withdrawableBalance} prefix="₹" />}
                 </span>
@@ -138,7 +153,7 @@ export default function WalletCard({ onDepositClick, onWithdrawClick, onWalletCl
           </div>
 
           {/* Right: Actions */}
-          <div className="flex sm:flex-col items-stretch gap-2.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+          <div className="flex sm:flex-col items-stretch gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => {

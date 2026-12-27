@@ -150,13 +150,14 @@ export default function WithdrawPage({ onBack, onTriggerCompulsoryModal, onGoToD
 
   return (
     <div className="min-h-screen bg-[#060b14] p-4 pb-24 selection:bg-blue-500/30 selection:text-white">
-      <div className="max-w-md mx-auto animate-fade-up">
+      <div className="max-w-lg mx-auto animate-fade-up">
         {/* Header */}
         <div className="flex items-center gap-3 mb-5">
           <button
             type="button"
             onClick={() => { sounds.playClick(); onBack(); }}
-            className="p-2.5 rounded-xl bg-[#0d1424] hover:bg-[#131d33] border border-slate-800 text-slate-300 transition"
+            aria-label="Go back"
+            className="p-2.5 rounded-xl bg-[#0d1424] hover:bg-[#131d33] border border-slate-800 text-slate-300 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Dices, RotateCcw, TrendingUp, Sparkles, CheckCircle2, XCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
+import { showToast } from '../components/ui/DesignSystem';
 
 export default function QuantumDiceGame({ onBack }) {
   const { user, modifyBalance } = useAuth();
@@ -41,11 +42,11 @@ export default function QuantumDiceGame({ onBack }) {
     if (rolling) return;
     const wager = Number(betAmount);
     if (!user || user.walletBalance < wager) {
-      alert('Insufficient wallet balance to place this bet!');
+      showToast('Insufficient wallet balance to place this bet!', 'error');
       return;
     }
     if (isNaN(wager) || wager < 10) {
-      alert('Minimum bet is ₹10.');
+      showToast('Minimum bet is ₹10.', 'error');
       return;
     }
 
@@ -99,24 +100,26 @@ export default function QuantumDiceGame({ onBack }) {
   const handleDouble = () => setBetAmount((p) => String(Math.min(user ? user.walletBalance : 10000, Number(p) * 2)));
 
   return (
-    <div className="min-h-screen bg-[#090e17] p-3 sm:p-4 pb-24 selection:bg-emerald-500 selection:text-black">
-      <div className="max-w-md mx-auto space-y-3 sm:space-y-4">
+    <div className="min-h-screen bg-[#060b14] p-3 sm:p-4 pb-24 selection:bg-emerald-500 selection:text-black">
+      <div className="max-w-lg mx-auto space-y-3 sm:space-y-4">
         {/* Header */}
-        <div className="flex items-center justify-between bg-[#0f1826] border border-slate-800 rounded-2xl p-3">
+        <div className="flex items-center justify-between fintech-card rounded-2xl p-3">
           <div className="flex items-center space-x-2.5">
             <button
+              type="button"
               onClick={() => {
                 sounds.playClick();
                 onBack();
               }}
-              className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 transition"
+              aria-label="Back to Games"
+              className="p-2 rounded-xl bg-[#0b1220] border border-slate-800 hover:border-slate-700 text-slate-300 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div>
               <h1 className="text-base sm:text-lg font-black text-white flex items-center space-x-2">
                 <span>QUANTUM DICE</span>
-                <span className="text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-500/40 px-2 py-0.5 rounded-full font-bold">
+                <span className="text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">
                   100-Point
                 </span>
               </h1>
@@ -125,20 +128,20 @@ export default function QuantumDiceGame({ onBack }) {
           </div>
 
           <div className="text-right">
-            <span className="text-[10px] text-slate-400 block font-bold uppercase">Balance</span>
-            <span className="text-xs sm:text-sm font-black font-mono text-emerald-400">
+            <span className="text-[11px] text-slate-400 block font-bold uppercase">Balance</span>
+            <span className="text-xs sm:text-sm font-black tabular-nums-mono text-emerald-400">
               ₹{user ? Number(user.walletBalance).toFixed(2) : '0.00'}
             </span>
           </div>
         </div>
 
         {/* History Strip */}
-        <div className="bg-[#0f1826] border border-slate-800 rounded-2xl px-3 py-2 flex items-center space-x-2 overflow-x-auto select-none no-scrollbar">
+        <div className="fintech-card rounded-2xl px-3 py-2 flex items-center space-x-2 overflow-x-auto select-none no-scrollbar">
           <div className="flex items-center space-x-2">
             {history.map((h, i) => (
               <span
                 key={i}
-                className={`px-2.5 py-0.5 rounded-lg text-xs font-mono font-black shrink-0 ${
+                className={`px-2.5 py-0.5 rounded-lg text-xs tabular-nums-mono font-black shrink-0 ${
                   h.won
                     ? 'bg-emerald-950 text-emerald-400 border border-emerald-500/30'
                     : 'bg-rose-950 text-rose-400 border border-rose-500/30'
@@ -151,9 +154,9 @@ export default function QuantumDiceGame({ onBack }) {
         </div>
 
         {/* The Massive Digital Target Number Display */}
-        <div className={`bg-[#0f1826] border rounded-3xl p-5 sm:p-6 shadow-2xl text-center relative overflow-hidden transition-all duration-300 ${
+        <div className={`fintech-card rounded-3xl p-5 sm:p-6 text-center relative overflow-hidden transition-all duration-300 ${
           lastOutcome?.won ? 'border-emerald-500/70 shadow-emerald-500/20' :
-          lastOutcome?.won === false ? 'border-rose-500/60 shadow-rose-500/20' : 'border-slate-800'
+          lastOutcome?.won === false ? 'border-rose-500/60 shadow-rose-500/20' : ''
         }`}>
           {/* Neon background ambient glow */}
           <div className={`absolute inset-0 opacity-15 pointer-events-none transition-all duration-500 ${
@@ -171,7 +174,7 @@ export default function QuantumDiceGame({ onBack }) {
             <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-1">
               {rolling ? '🎲 Rolling Quantum Dice...' : 'Roll Outcome'}
             </span>
-            <div className={`text-6xl sm:text-7xl font-black font-mono tracking-tight transition duration-200 ${
+            <div className={`text-6xl sm:text-7xl font-black tabular-nums-mono tracking-tight transition duration-200 ${
               rolling ? 'text-emerald-300 animate-pulse scale-105' :
               lastOutcome?.won ? 'text-emerald-400 drop-shadow-[0_0_30px_rgba(16,185,129,0.8)] animate-win-celebrate' :
               lastOutcome?.won === false ? 'text-rose-500 drop-shadow-[0_0_25px_rgba(239,68,68,0.7)] animate-bomb-shake' : 'text-white'
@@ -183,12 +186,12 @@ export default function QuantumDiceGame({ onBack }) {
             {lastOutcome && !rolling && (
               <div className="mt-2.5 flex justify-center">
                 {lastOutcome.won ? (
-                  <span className="px-3.5 py-1 rounded-full text-xs font-black font-mono bg-emerald-950/90 border border-emerald-400 text-emerald-300 animate-pop-in shadow-lg shadow-emerald-500/30 flex items-center space-x-1.5">
+                  <span className="px-3.5 py-1 rounded-full text-xs font-black tabular-nums-mono bg-emerald-950/90 border border-emerald-400 text-emerald-300 animate-pop-in shadow-lg shadow-emerald-500/30 flex items-center space-x-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                     <span>HIT ({lastOutcome.number.toFixed(2)} {(lastOutcome.rollType || rollType) === 'over' ? '>' : '<'} {(lastOutcome.target ?? target).toFixed(2)}) • WON ₹{Number(lastOutcome.payout).toFixed(2)} ({lastOutcome.multiplier ?? multiplier}x)!</span>
                   </span>
                 ) : (
-                  <span className="px-3.5 py-1 rounded-full text-xs font-black font-mono bg-rose-950/90 border border-rose-500 text-rose-300 animate-bomb-shake flex items-center space-x-1.5">
+                  <span className="px-3.5 py-1 rounded-full text-xs font-black tabular-nums-mono bg-rose-950/90 border border-rose-500 text-rose-300 animate-bomb-shake flex items-center space-x-1.5">
                     <XCircle className="w-3.5 h-3.5 text-rose-400" />
                     <span>MISSED ({lastOutcome.number.toFixed(2)} not {(lastOutcome.rollType || rollType) === 'over' ? '>' : '<'} {(lastOutcome.target ?? target).toFixed(2)})</span>
                   </span>
@@ -202,16 +205,17 @@ export default function QuantumDiceGame({ onBack }) {
             <div className="relative mb-2">
               <input
                 type="range"
+                aria-label="Target probability threshold"
                 min="2.0"
                 max="98.0"
                 step="1"
                 disabled={rolling}
                 value={target}
                 onChange={(e) => setTarget(Number(e.target.value))}
-                className="w-full h-3 bg-gradient-to-r from-rose-500 via-amber-500 to-emerald-500 rounded-lg appearance-none cursor-pointer accent-emerald-400"
+                className="w-full h-3 bg-gradient-to-r from-rose-500 via-amber-500 to-emerald-500 rounded-lg appearance-none cursor-pointer accent-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
               />
             </div>
-            <div className="flex justify-between text-xs font-mono font-bold text-slate-400">
+            <div className="flex justify-between text-xs tabular-nums-mono font-bold text-slate-400">
               <span className="text-rose-400">0.00</span>
               <span className="text-emerald-400 px-2.5 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/30 font-black">
                 Target: {target.toFixed(2)} ({rollType.toUpperCase()})
@@ -222,47 +226,49 @@ export default function QuantumDiceGame({ onBack }) {
         </div>
 
         {/* Dynamic Odds Calculator Bar */}
-        <div className="grid grid-cols-3 gap-2 bg-[#0f1826] border border-slate-800 rounded-2xl p-3 shadow-xl text-center">
+        <div className="grid grid-cols-3 gap-2 fintech-card rounded-2xl p-3 text-center">
           <div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase block">Multiplier</span>
-            <span className="text-base sm:text-lg font-black font-mono text-emerald-400">{multiplier}x</span>
+            <span className="text-[11px] font-bold text-slate-400 uppercase block">Multiplier</span>
+            <span className="text-base sm:text-lg font-black tabular-nums-mono text-emerald-400">{multiplier}x</span>
           </div>
           <div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase block">Win Chance</span>
-            <span className="text-base sm:text-lg font-black font-mono text-teal-400">{winChance.toFixed(1)}%</span>
+            <span className="text-[11px] font-bold text-slate-400 uppercase block">Win Chance</span>
+            <span className="text-base sm:text-lg font-black tabular-nums-mono text-teal-400">{winChance.toFixed(1)}%</span>
           </div>
           <div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase block">Profit on Win</span>
-            <span className="text-base sm:text-lg font-black font-mono text-amber-400">₹{potentialProfit.toFixed(2)}</span>
+            <span className="text-[11px] font-bold text-slate-400 uppercase block">Profit on Win</span>
+            <span className="text-base sm:text-lg font-black tabular-nums-mono text-amber-400">₹{potentialProfit.toFixed(2)}</span>
           </div>
         </div>
 
         {/* Controls & Roll Action */}
-        <div className="bg-[#0f1826] border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-3.5">
+        <div className="fintech-card rounded-3xl p-4 sm:p-5 space-y-3.5">
           {/* Roll Over / Roll Under Switch */}
           <div className="grid grid-cols-2 gap-2">
             <button
+              type="button"
               onClick={() => {
                 sounds.playClick();
                 setRollType('over');
               }}
-              className={`py-2.5 rounded-xl text-xs font-black uppercase transition ${
+              className={`py-2.5 rounded-xl text-xs font-black uppercase transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 ${
                 rollType === 'over'
                   ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
-                  : 'bg-[#131f33] text-slate-400 hover:text-white'
+                  : 'bg-[#0b1220] border border-slate-800 text-slate-400 hover:text-white'
               }`}
             >
               Roll Over ({target.toFixed(0)})
             </button>
             <button
+              type="button"
               onClick={() => {
                 sounds.playClick();
                 setRollType('under');
               }}
-              className={`py-2.5 rounded-xl text-xs font-black uppercase transition ${
+              className={`py-2.5 rounded-xl text-xs font-black uppercase transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 ${
                 rollType === 'under'
                   ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
-                  : 'bg-[#131f33] text-slate-400 hover:text-white'
+                  : 'bg-[#0b1220] border border-slate-800 text-slate-400 hover:text-white'
               }`}
             >
               Roll Under ({target.toFixed(0)})
@@ -271,31 +277,36 @@ export default function QuantumDiceGame({ onBack }) {
 
           {/* Bet Input */}
           <div>
-            <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">
+            <label htmlFor="dice-bet-input" className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">
               Bet Amount (₹)
             </label>
-            <div className="flex items-center bg-[#131f33] border border-slate-700 rounded-2xl overflow-hidden focus-within:border-emerald-500">
-              <span className="pl-3.5 pr-2 font-black text-emerald-400 font-mono">₹</span>
+            <div className="flex items-center bg-[#0b1220] border border-slate-700/80 rounded-2xl overflow-hidden focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20">
+              <span className="pl-3.5 pr-2 font-black text-emerald-400 tabular-nums-mono">₹</span>
               <input
+                id="dice-bet-input"
                 type="number"
                 min="10"
                 disabled={rolling}
                 value={betAmount}
                 onChange={(e) => setBetAmount(e.target.value)}
-                className="w-full bg-transparent py-2.5 pr-2 text-base font-black text-white font-mono focus:outline-none"
+                className="w-full bg-transparent py-2.5 pr-2 text-base font-black text-white tabular-nums-mono focus:outline-none"
               />
               <div className="flex items-center space-x-1 pr-2">
                 <button
+                  type="button"
                   disabled={rolling}
                   onClick={handleHalf}
-                  className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300 disabled:opacity-40"
+                  aria-label="Halve bet amount"
+                  className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                 >
                   ½
                 </button>
                 <button
+                  type="button"
                   disabled={rolling}
                   onClick={handleDouble}
-                  className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300 disabled:opacity-40"
+                  aria-label="Double bet amount"
+                  className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                 >
                   2×
                 </button>
@@ -305,9 +316,10 @@ export default function QuantumDiceGame({ onBack }) {
 
           {/* Roll Button */}
           <button
+            type="button"
             onClick={handleRoll}
             disabled={rolling}
-            className="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black rounded-2xl text-base tracking-wide transition transform active:scale-95 shadow-xl shadow-emerald-500/25 flex items-center justify-center space-x-2 disabled:opacity-50"
+            className="btn-success w-full py-3.5 rounded-2xl text-base font-black tracking-wide flex items-center justify-center space-x-2"
           >
             <Dices className={`w-5 h-5 ${rolling ? 'animate-spin' : ''}`} />
             <span>{rolling ? 'ROLLING...' : `ROLL DICE (₹${betAmount})`}</span>

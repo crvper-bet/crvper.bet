@@ -82,7 +82,8 @@ export default function WalletPage({ onBack, onGoToDeposit, onGoToWithdraw }) {
           <button
             type="button"
             onClick={() => { sounds.playClick(); onBack(); }}
-            className="p-2 rounded-xl bg-[#0d1424] border border-slate-800 hover:border-slate-700 text-slate-300 transition"
+            aria-label="Go back"
+            className="p-2 rounded-xl bg-[#0d1424] border border-slate-800 hover:border-slate-700 text-slate-300 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>

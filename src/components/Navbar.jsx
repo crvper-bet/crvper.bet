@@ -5,6 +5,7 @@ import { sounds } from '../services/audio';
 import { AnimatedNumber } from './ui/DesignSystem';
 
 export default function Navbar({
+  onGoHome,
   onOpenSupport,
   onOpenProfile,
   onOpenPromoter,
@@ -21,10 +22,12 @@ export default function Navbar({
         {/* Brand Identity */}
         <button
           type="button"
-          className="flex items-center space-x-2.5 cursor-pointer select-none shrink-0 group"
+          aria-label="Go to CRVPER Home"
+          className="flex items-center space-x-2.5 cursor-pointer select-none shrink-0 group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
           onClick={() => {
             sounds.playClick();
-            window.location.hash = '';
+            if (onGoHome) onGoHome();
+            else window.location.hash = '';
           }}
         >
           <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 p-[1px] shadow-glow-blue transition-transform duration-200 group-hover:scale-105">
@@ -83,7 +86,8 @@ export default function Navbar({
               sounds.playClick();
               onOpenSupport();
             }}
-            className="relative p-2 rounded-xl bg-[#0d1424] hover:bg-[#131d33] border border-slate-800/90 hover:border-slate-700 text-slate-300 hover:text-blue-300 transition"
+            aria-label="Open 24/7 live support"
+            className="relative p-2 rounded-xl bg-[#0d1424] hover:bg-[#131d33] border border-slate-800/90 hover:border-slate-700 text-slate-300 hover:text-blue-300 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
             title="Live Support"
           >
             <Headphones className="w-4 h-4" />
@@ -98,7 +102,8 @@ export default function Navbar({
                 sounds.playClick();
                 onOpenProfile();
               }}
-              className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-[#0d1424] hover:bg-[#131d33] border border-slate-800/90 hover:border-blue-500/40 text-slate-200 transition flex items-center gap-1.5"
+              aria-label="Open player account"
+              className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl bg-[#0d1424] hover:bg-[#131d33] border border-slate-800/90 hover:border-blue-500/40 text-slate-200 transition flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
               title="My Account"
             >
               <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-blue-500/20 to-violet-500/20 border border-blue-500/25 flex items-center justify-center text-blue-300">

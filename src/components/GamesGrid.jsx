@@ -283,13 +283,14 @@ export default function GamesGrid({ onSelectGame }) {
       {/* 2x3 Game Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         {filteredGames.map((game) => (
-          <div
+          <button
             key={game.id}
+            type="button"
             onClick={() => {
               sounds.playClick();
               onSelectGame(game.id);
             }}
-            className="fintech-card-hover group relative overflow-hidden rounded-3xl p-5 flex items-center justify-between cursor-pointer active:scale-[0.985]"
+            className="fintech-card-hover group relative overflow-hidden rounded-3xl p-5 flex items-center justify-between text-left w-full cursor-pointer active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70"
           >
             <div
               className="absolute -right-12 -top-12 w-40 h-40 rounded-full opacity-[0.12] blur-3xl pointer-events-none transition-opacity duration-300 group-hover:opacity-[0.22]"
@@ -298,10 +299,10 @@ export default function GamesGrid({ onSelectGame }) {
 
             <div className="relative z-10 flex-1 pr-3 min-w-0">
               <div className="flex items-center flex-wrap gap-2 mb-1.5">
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800/90 border border-slate-700/70 text-slate-200 tracking-wider uppercase">
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800/90 border border-slate-700/70 text-slate-200 tracking-wider uppercase">
                   {game.badge}
                 </span>
-                <span className="text-[10px] font-semibold tabular-nums-mono text-emerald-400">
+                <span className="text-[11px] font-semibold tabular-nums-mono text-emerald-400">
                   {game.rtp}
                 </span>
               </div>
@@ -327,7 +328,7 @@ export default function GamesGrid({ onSelectGame }) {
             <div className="relative z-10 shrink-0 pl-2">
               {game.previewSvg}
             </div>
-          </div>
+          </button>
         ))}
       </div>
     </div>

@@ -7,7 +7,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
 import { storage } from '../services/storage';
-import { AnimatedNumber } from '../components/ui/DesignSystem';
+import { AccessibleModal, AnimatedNumber, ConfirmDialog, showToast } from '../components/ui/DesignSystem';
 
 export default function AccountPage({
   onBack,
@@ -29,6 +29,8 @@ export default function AccountPage({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passError, setPassError] = useState('');
   const [passSuccess, setPassSuccess] = useState(false);
+  const [updatingPass, setUpdatingPass] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   if (!user) return null;
 
@@ -53,7 +55,7 @@ export default function AccountPage({
     if (!nextState) sounds.playClick();
   };
 
-  const handleChangePassword = (e) => {
+  const handleChangePassword = async (e) => {
     e.preventDefault();
     setPassError('');
     setPassSuccess(false);
@@ -71,23 +73,24 @@ export default function AccountPage({
       return;
     }
 
-    const users = storage.getUsers();
-    const idx = users.findIndex(u => u.id === user.id);
-    if (idx !== -1) {
-      users[idx].password = newPassword;
-      storage.saveUsers(users);
-      user.password = newPassword;
-      storage.setCurrentUser(user);
+    setUpdatingPass(true);
+    try {
+      await storage.updateUserPassword(user.id, newPassword);
       refreshUser();
       setPassSuccess(true);
       sounds.playWin();
+      showToast('Password updated and synced to your account.', 'success');
       setTimeout(() => {
         setShowPasswordModal(false);
         setPassSuccess(false);
         setOldPassword('');
         setNewPassword('');
         setConfirmPassword('');
-      }, 1400);
+      }, 1200);
+    } catch (err) {
+      setPassError(err?.message || 'Could not update password. Please try again.');
+    } finally {
+      setUpdatingPass(false);
     }
   };
 
@@ -373,12 +376,10 @@ export default function AccountPage({
           <button
             type="button"
             onClick={() => {
-              if (confirm('Are you sure you want to log out of your CRVPER account?')) {
-                sounds.playClick();
-                logout();
-              }
+              sounds.playClick();
+              setShowLogoutConfirm(true);
             }}
-            className="w-full mt-3 bg-rose-500/10 hover:bg-rose-500/18 border border-rose-500/25 rounded-2xl p-3.5 flex items-center justify-center gap-2 text-rose-300 font-semibold text-xs transition"
+            className="w-full mt-3 bg-rose-500/10 hover:bg-rose-500/18 border border-rose-500/25 rounded-2xl p-3.5 flex items-center justify-center gap-2 text-rose-300 font-semibold text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60"
           >
             <LogOut className="w-4 h-4" />
             <span>Sign Out</span>
@@ -386,46 +387,65 @@ export default function AccountPage({
         </div>
       </div>
 
+      <ConfirmDialog
+        isOpen={showLogoutConfirm}
+        title="Sign Out of CRVPER?"
+        description="You can sign back in anytime with your mobile number and password."
+        confirmLabel="Sign Out"
+        cancelLabel="Stay Logged In"
+        variant="danger"
+        onCancel={() => setShowLogoutConfirm(false)}
+        onConfirm={() => {
+          setShowLogoutConfirm(false);
+          sounds.playClick();
+          logout();
+        }}
+      />
+
       {/* Change Password Modal */}
-      {showPasswordModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-          <div className="w-full max-w-sm fintech-card rounded-3xl p-6 relative animate-modal-in">
-            <h3 className="text-lg font-extrabold text-white mb-1">Change Password</h3>
-            <p className="text-xs text-slate-400 mb-4">Set a new password for your account.</p>
+      <AccessibleModal
+        isOpen={showPasswordModal}
+        onClose={() => !updatingPass && setShowPasswordModal(false)}
+        labelledBy="change-password-title"
+        backdropClassName="bg-black/80 backdrop-blur-md"
+        containerClassName="w-full max-w-sm fintech-card rounded-3xl p-6 relative animate-modal-in"
+      >
+        <h3 id="change-password-title" className="text-lg font-extrabold text-white mb-1">Change Password</h3>
+        <p className="text-xs text-slate-400 mb-4">Set a new password for your account.</p>
 
-            {passError && (
-              <div className="mb-3 p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-300 text-xs font-medium text-center">
-                {passError}
-              </div>
-            )}
-            {passSuccess && (
-              <div className="mb-3 p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-center justify-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Password updated!</span>
-              </div>
-            )}
-
-            <form onSubmit={handleChangePassword} className="space-y-3">
-              <div>
-                <label className="text-[11px] font-semibold text-slate-400 block mb-1">Current Password</label>
-                <input type="password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} className="fintech-input" required />
-              </div>
-              <div>
-                <label className="text-[11px] font-semibold text-slate-400 block mb-1">New Password</label>
-                <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="fintech-input" required />
-              </div>
-              <div>
-                <label className="text-[11px] font-semibold text-slate-400 block mb-1">Confirm New Password</label>
-                <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="fintech-input" required />
-              </div>
-              <div className="flex gap-2 pt-2">
-                <button type="button" onClick={() => setShowPasswordModal(false)} className="btn-ghost flex-1 py-2.5 text-xs">Cancel</button>
-                <button type="submit" className="btn-primary flex-1 py-2.5 text-xs">Update Password</button>
-              </div>
-            </form>
+        {passError && (
+          <div className="mb-3 p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-300 text-xs font-medium text-center">
+            {passError}
           </div>
-        </div>
-      )}
+        )}
+        {passSuccess && (
+          <div className="mb-3 p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-center justify-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4" />
+            <span>Password updated!</span>
+          </div>
+        )}
+
+        <form onSubmit={handleChangePassword} className="space-y-3">
+          <div>
+            <label htmlFor="acc-old-pass" className="text-[11px] font-semibold text-slate-400 block mb-1">Current Password</label>
+            <input id="acc-old-pass" type="password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} className="fintech-input" required />
+          </div>
+          <div>
+            <label htmlFor="acc-new-pass" className="text-[11px] font-semibold text-slate-400 block mb-1">New Password</label>
+            <input id="acc-new-pass" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="fintech-input" required />
+          </div>
+          <div>
+            <label htmlFor="acc-confirm-pass" className="text-[11px] font-semibold text-slate-400 block mb-1">Confirm New Password</label>
+            <input id="acc-confirm-pass" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="fintech-input" required />
+          </div>
+          <div className="flex gap-2 pt-2">
+            <button type="button" disabled={updatingPass} onClick={() => setShowPasswordModal(false)} className="btn-ghost flex-1 py-2.5 text-xs">Cancel</button>
+            <button type="submit" disabled={updatingPass} className="btn-primary flex-1 py-2.5 text-xs">
+              {updatingPass ? 'Saving...' : 'Update Password'}
+            </button>
+          </div>
+        </form>
+      </AccessibleModal>
     </div>
   );
 }

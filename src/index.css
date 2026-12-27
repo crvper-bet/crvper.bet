@@ -93,23 +93,27 @@ body::before {
   }
 
   .fintech-input {
-    @apply w-full bg-[#0b1220]/90 border border-slate-700/70 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500/80 focus:ring-2 focus:ring-blue-500/20 transition-all;
+    @apply w-full bg-[#0b1220]/90 border border-slate-700/70 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500/80 focus:ring-2 focus:ring-blue-500/20 focus-visible:ring-2 focus-visible:ring-blue-500/40 transition-all;
   }
 
   .btn-primary {
-    @apply bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(59,130,246,0.5)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(59,130,246,0.5)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70;
   }
 
   .btn-violet {
-    @apply bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(139,92,246,0.45)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(139,92,246,0.45)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70;
   }
 
   .btn-success {
-    @apply bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-400 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(16,185,129,0.42)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-400 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(16,185,129,0.42)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70;
+  }
+
+  .btn-danger {
+    @apply bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(244,63,94,0.4)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70;
   }
 
   .btn-ghost {
-    @apply bg-slate-800/60 hover:bg-slate-700/70 border border-slate-700/60 text-slate-200 font-medium rounded-xl transition-all duration-150 active:scale-[0.98];
+    @apply bg-slate-800/60 hover:bg-slate-700/70 border border-slate-700/60 text-slate-200 font-medium rounded-xl transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60;
   }
 
   .tabular-nums-mono {
@@ -159,30 +163,7 @@ body::before {
   animation: skeletonShimmer 1.6s ease-in-out infinite;
 }
 
-/* ─── Smooth Micro-Interactions & Game Animations (Preserved) ───────────── */
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.animate-fade-in {
-  animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translate3d(0, 10px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-.animate-fade-up {
-  animation: fadeInUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes modalIn {
-  from { opacity: 0; transform: scale(0.96) translate3d(0, 8px, 0); }
-  to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
-}
-.animate-modal-in {
-  animation: modalIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
+/* ─── Smooth Micro-Interactions & Game Animations (Single-source Tailwind handles fadeIn/fadeInUp/modalIn) ─── */
 
 @keyframes pulseGlow {
   0%, 100% { opacity: 0.88; transform: scale(1); filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.35)); }

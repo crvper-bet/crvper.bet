@@ -3,10 +3,16 @@ import { storage } from '../services/storage';
 
 const AuthContext = createContext();
 
+const ADMIN_AUTH_KEY = 'crvper_admin_auth_v1';
+const LEGACY_ADMIN_AUTH_KEY = 'crvper_admin_auth';
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => storage.getCurrentUser());
   const [adminLoggedIn, setAdminLoggedIn] = useState(() => {
-    return localStorage.getItem('crvper_admin_auth') === 'true';
+    return (
+      localStorage.getItem(ADMIN_AUTH_KEY) === 'true' ||
+      localStorage.getItem(LEGACY_ADMIN_AUTH_KEY) === 'true'
+    );
   });
   const [promoter, setPromoter] = useState(() => storage.getCurrentPromoter());
   const [showCompulsoryModal, setShowCompulsoryModal] = useState(false);
@@ -70,8 +76,11 @@ export const AuthProvider = ({ children }) => {
   };
 
   const loginAdmin = (username, password) => {
-    if (username === 'crvvper' && password === 'crvvper@123') {
-      localStorage.setItem('crvper_admin_auth', 'true');
+    const expectedUser = import.meta.env?.VITE_ADMIN_USERNAME || 'crvvper';
+    const expectedPass = import.meta.env?.VITE_ADMIN_PASSWORD || 'crvvper@123';
+    if (username === expectedUser && password === expectedPass) {
+      localStorage.setItem(ADMIN_AUTH_KEY, 'true');
+      localStorage.removeItem(LEGACY_ADMIN_AUTH_KEY);
       setAdminLoggedIn(true);
       return true;
     }
@@ -79,7 +88,8 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logoutAdmin = () => {
-    localStorage.removeItem('crvper_admin_auth');
+    localStorage.removeItem(ADMIN_AUTH_KEY);
+    localStorage.removeItem(LEGACY_ADMIN_AUTH_KEY);
     setAdminLoggedIn(false);
   };
 

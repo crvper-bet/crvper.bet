@@ -178,7 +178,8 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
               <button
                 type="button"
                 onClick={() => setShowPass(!showPass)}
-                className="p-2.5 text-slate-400 hover:text-white transition"
+                aria-label={showPass ? 'Hide password' : 'Show password'}
+                className="p-2.5 text-slate-400 hover:text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60 rounded-lg"
               >
                 {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -203,7 +204,8 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                 <button
                   type="button"
                   onClick={() => setShowConfirm(!showConfirm)}
-                  className="p-2.5 text-slate-400 hover:text-white transition"
+                  aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
+                  className="p-2.5 text-slate-400 hover:text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60 rounded-lg"
                 >
                   {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>

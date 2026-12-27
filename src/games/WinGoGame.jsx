@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { storage } from '../services/storage';
 import { sounds } from '../services/audio';
 import { getLiveWinGoState, getWinGoHistory, getWinGoOutcomeForRound } from '../services/globalGameEngine';
+import { AccessibleModal, showToast } from '../components/ui/DesignSystem';
 
 const NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const PRESET_AMOUNTS = [10, 50, 100, 500, 1000];
@@ -91,7 +92,7 @@ export default function WinGoGame({ onBack }) {
 
   const handleOpenBetSheet = (type, value) => {
     if (isLocked) {
-      alert('Betting is locked for the final 10 seconds of this round!');
+      showToast('Betting is locked for the final 10 seconds of this round!', 'error');
       return;
     }
     sounds.playClick();
@@ -107,11 +108,11 @@ export default function WinGoGame({ onBack }) {
   const handleConfirmBet = () => {
     const freshUser = storage.getCurrentUser() || user;
     if (!freshUser || Number(freshUser.walletBalance || 0) < totalBetAmount) {
-      alert('Insufficient wallet balance!');
+      showToast('Insufficient wallet balance!', 'error');
       return;
     }
     if (isLocked) {
-      alert('Betting has been locked for this round.');
+      showToast('Betting has been locked for this round.', 'error');
       return;
     }
 
@@ -132,49 +133,53 @@ export default function WinGoGame({ onBack }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#090e17] p-3 sm:p-4 pb-28 selection:bg-emerald-500 selection:text-black">
-      <div className="max-w-md mx-auto space-y-3 sm:space-y-4">
+    <div className="min-h-screen bg-[#060b14] p-3 sm:p-4 pb-28 selection:bg-emerald-500 selection:text-black">
+      <div className="max-w-lg mx-auto space-y-3 sm:space-y-4">
         {/* Header */}
-        <div className="flex items-center justify-between bg-[#0f1826] border border-slate-800 rounded-2xl p-3">
+        <div className="flex items-center justify-between fintech-card rounded-2xl p-3">
           <div className="flex items-center space-x-2.5">
             <button
+              type="button"
               onClick={() => {
                 sounds.playClick();
                 onBack();
               }}
-              className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 transition"
+              aria-label="Back to Games"
+              className="p-2 rounded-xl bg-[#0b1220] border border-slate-800 hover:border-slate-700 text-slate-300 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div>
               <h1 className="text-base sm:text-lg font-black text-white flex items-center space-x-2">
                 <span>WIN GO</span>
-                <span className="text-[10px] bg-emerald-950/80 text-emerald-400 border border-emerald-500/40 px-2 py-0.5 rounded-full font-bold flex items-center">
+                <span className="text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold flex items-center">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1 animate-pulse" />
                   LIVE
                 </span>
-                <span className="text-[10px] bg-purple-950 text-purple-400 border border-purple-500/40 px-2 py-0.5 rounded-full font-bold">
+                <span className="text-[11px] bg-purple-500/15 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full font-bold">
                   60s
                 </span>
               </h1>
-              <p className="text-[11px] text-slate-400 font-mono">{roundId}</p>
+              <p className="text-[11px] text-slate-400 tabular-nums-mono">{roundId}</p>
             </div>
           </div>
 
           <div className="flex items-center space-x-2.5">
             <button
+              type="button"
               onClick={() => {
                 sounds.playClick();
                 setShowRulesModal(true);
               }}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-slate-300 border border-slate-700 transition"
+              aria-label="View Win Go rules and provable fairness"
+              className="px-2.5 py-1.5 rounded-xl bg-[#0b1220] hover:bg-[#131d33] text-xs font-bold text-slate-300 border border-slate-700 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
               title="Game Rules & Provable Fairness"
             >
               ⚖ Rules
             </button>
             <div className="text-right">
-              <span className="text-[10px] text-slate-400 block font-bold uppercase">Balance</span>
-              <span className="text-xs sm:text-sm font-black font-mono text-emerald-400">
+              <span className="text-[11px] text-slate-400 block font-bold uppercase">Balance</span>
+              <span className="text-xs sm:text-sm font-black tabular-nums-mono text-emerald-400">
                 ₹{user ? Number(user.walletBalance).toFixed(2) : '0.00'}
               </span>
             </div>
@@ -182,16 +187,16 @@ export default function WinGoGame({ onBack }) {
         </div>
 
         {/* 60s Countdown Clock Header */}
-        <div className="bg-[#0f1826] border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl text-center relative overflow-hidden">
+        <div className="fintech-card rounded-3xl p-4 sm:p-5 text-center relative overflow-hidden">
           <div className="flex items-center justify-between px-1">
             <div className="text-left">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">Period Round</span>
-              <span className="text-xs sm:text-sm font-black text-emerald-400 font-mono">{roundId}</span>
+              <span className="text-[11px] uppercase font-bold text-slate-400 block">Period Round</span>
+              <span className="text-xs sm:text-sm font-black text-emerald-400 tabular-nums-mono">{roundId}</span>
             </div>
 
             <div className="text-right">
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">Betting Status</span>
-              <span className={`text-xs font-black uppercase font-mono ${isLocked ? 'text-rose-400 animate-pulse' : 'text-emerald-400 flex items-center justify-end space-x-1'}`}>
+              <span className="text-[11px] uppercase font-bold text-slate-400 block">Betting Status</span>
+              <span className={`text-xs font-black uppercase tabular-nums-mono ${isLocked ? 'text-rose-400 animate-pulse' : 'text-emerald-400 flex items-center justify-end space-x-1'}`}>
                 {!isLocked && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping mr-1"></span>}
                 <span>{isLocked ? '🔒 LOCKED (Last 10s)' : '🟢 OPEN FOR BETS'}</span>
               </span>
@@ -206,9 +211,9 @@ export default function WinGoGame({ onBack }) {
             <div className={`relative z-10 px-6 py-2 rounded-2xl border transition-all duration-300 ${
               isLocked 
                 ? 'bg-gradient-to-r from-rose-950/80 via-red-900/40 to-rose-950/80 border-rose-500 shadow-xl shadow-rose-600/30 text-rose-400 scale-105' 
-                : 'bg-[#131f33]/80 border-slate-700/60 text-white shadow-lg'
+                : 'bg-[#0b1220] border-slate-700/60 text-white shadow-lg'
             }`}>
-              <div className="text-3xl sm:text-5xl font-black font-mono tracking-wider drop-shadow-md">
+              <div className="text-3xl sm:text-5xl font-black tabular-nums-mono tracking-wider drop-shadow-md">
                 00:{timeLeft < 10 ? `0${timeLeft}` : timeLeft}
               </div>
             </div>
@@ -223,7 +228,7 @@ export default function WinGoGame({ onBack }) {
         </div>
 
         {/* AUTHENTIC LOTTERY NUMBER SELECTION & BETTING INTERFACE */}
-        <div className="bg-[#0f1826] border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-4">
+        <div className="fintech-card rounded-3xl p-4 sm:p-5 space-y-4">
           
           {/* 1. NUMBERS (0 - 9) with 10X Payout */}
           <div>
@@ -382,135 +387,148 @@ export default function WinGoGame({ onBack }) {
       </div>
 
       {/* BOTTOM SHEET BETTING PAD (Slides up smoothly from bottom) */}
-      {betModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center animate-fade-in">
-          <div className="w-full max-w-md bg-[#0f1826] border-t-2 border-emerald-500 rounded-t-3xl p-5 shadow-2xl space-y-4 animate-slide-up">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-xs font-bold text-slate-400 uppercase">Selected Prediction:</span>
-                <div className="text-xl font-black text-emerald-400 font-mono mt-0.5">
-                  {selectedBetValue} ({selectedBetType === 'number' ? '10X Payout' : '2X Payout'})
-                </div>
-              </div>
-              <button
-                onClick={() => setBetModalOpen(false)}
-                className="p-2 rounded-full bg-slate-900 border border-slate-800 text-slate-400 hover:text-white"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Amount Selection */}
-            <div>
-              <span className="text-[11px] font-bold text-slate-400 uppercase block mb-1.5">
-                Base Chip (₹)
-              </span>
-              <div className="grid grid-cols-5 gap-1.5">
-                {PRESET_AMOUNTS.map((amt) => (
-                  <button
-                    key={amt}
-                    onClick={() => {
-                      sounds.playClick();
-                      setWagerBase(amt);
-                    }}
-                    className={`py-2 rounded-xl text-xs font-bold font-mono transition ${
-                      wagerBase === amt
-                        ? 'bg-emerald-500 text-slate-950 font-black'
-                        : 'bg-[#131f33] text-slate-300 hover:bg-slate-800'
-                    }`}
-                  >
-                    ₹{amt}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Multiplier Quantity (x1, x5, x10, x20) */}
-            <div>
-              <span className="text-[11px] font-bold text-slate-400 uppercase block mb-1.5">
-                Multiplier Quantity
-              </span>
-              <div className="grid grid-cols-4 gap-2">
-                {[1, 5, 10, 20].map((mult) => (
-                  <button
-                    key={mult}
-                    onClick={() => {
-                      sounds.playClick();
-                      setSelectedMultiplier(mult);
-                    }}
-                    className={`py-2 rounded-xl text-xs font-bold font-mono transition ${
-                      selectedMultiplier === mult
-                        ? 'bg-purple-600 text-white font-black'
-                        : 'bg-[#131f33] text-slate-400'
-                    }`}
-                  >
-                    ×{mult}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Total Summary & Confirm Button */}
-            <div className="pt-2">
-              <div className="flex justify-between items-center mb-3 text-sm">
-                <span className="text-slate-400 font-bold">Total Bet Wager:</span>
-                <span className="text-xl font-black font-mono text-emerald-400">
-                  ₹{totalBetAmount}
-                </span>
-              </div>
-
-              <button
-                onClick={handleConfirmBet}
-                className="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black rounded-2xl text-base shadow-lg shadow-emerald-500/25 transition transform active:scale-95"
-              >
-                Confirm & Place Bet (₹{totalBetAmount})
-              </button>
+      <AccessibleModal
+        isOpen={betModalOpen}
+        onClose={() => setBetModalOpen(false)}
+        labelledBy="wingo-betsheet-title"
+        align="bottom"
+        backdropClassName="bg-black/75 backdrop-blur-sm"
+        containerClassName="w-full max-w-lg fintech-card border-t-2 border-emerald-500 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 animate-slide-up"
+      >
+        <div className="flex items-center justify-between">
+          <div>
+            <span className="text-xs font-bold text-slate-400 uppercase">Selected Prediction:</span>
+            <div id="wingo-betsheet-title" className="text-xl font-black text-emerald-400 tabular-nums-mono mt-0.5">
+              {selectedBetValue} ({selectedBetType === 'number' ? '10X Payout' : '2X Payout'})
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setBetModalOpen(false)}
+            aria-label="Close bet slip"
+            className="p-2 rounded-full bg-[#0b1220] border border-slate-800 text-slate-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
-      )}
+
+        {/* Amount Selection */}
+        <div>
+          <span className="text-[11px] font-bold text-slate-400 uppercase block mb-1.5">
+            Base Chip (₹)
+          </span>
+          <div className="grid grid-cols-5 gap-1.5">
+            {PRESET_AMOUNTS.map((amt) => (
+              <button
+                key={amt}
+                type="button"
+                onClick={() => {
+                  sounds.playClick();
+                  setWagerBase(amt);
+                }}
+                className={`py-2 rounded-xl text-xs font-bold tabular-nums-mono transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 ${
+                  wagerBase === amt
+                    ? 'bg-emerald-500 text-slate-950 font-black'
+                    : 'bg-[#0b1220] border border-slate-800 text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                ₹{amt}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Multiplier Quantity (x1, x5, x10, x20) */}
+        <div>
+          <span className="text-[11px] font-bold text-slate-400 uppercase block mb-1.5">
+            Multiplier Quantity
+          </span>
+          <div className="grid grid-cols-4 gap-2">
+            {[1, 5, 10, 20].map((mult) => (
+              <button
+                key={mult}
+                type="button"
+                onClick={() => {
+                  sounds.playClick();
+                  setSelectedMultiplier(mult);
+                }}
+                className={`py-2 rounded-xl text-xs font-bold tabular-nums-mono transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60 ${
+                  selectedMultiplier === mult
+                    ? 'bg-purple-600 text-white font-black'
+                    : 'bg-[#0b1220] border border-slate-800 text-slate-400'
+                }`}
+              >
+                ×{mult}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Total Summary & Confirm Button */}
+        <div className="pt-2">
+          <div className="flex justify-between items-center mb-3 text-sm">
+            <span className="text-slate-400 font-bold">Total Bet Wager:</span>
+            <span className="text-xl font-black tabular-nums-mono text-emerald-400">
+              ₹{totalBetAmount}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleConfirmBet}
+            className="btn-success w-full py-3.5 rounded-2xl text-base font-black"
+          >
+            Confirm &amp; Place Bet (₹{totalBetAmount})
+          </button>
+        </div>
+      </AccessibleModal>
 
       {/* Win Go Rules & Provable Fairness Modal */}
-      {showRulesModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-in">
-          <div className="bg-[#0f1826] border border-slate-700 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center space-x-2">
-                <span className="text-xl">🎲</span>
-                <h3 className="text-base font-black text-white">Win Go Rules & Provable Fairness</h3>
-              </div>
-              <button
-                onClick={() => setShowRulesModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
-              >
-                ✕
-              </button>
-            </div>
+      <AccessibleModal
+        isOpen={showRulesModal}
+        onClose={() => setShowRulesModal(false)}
+        labelledBy="wingo-rules-title"
+        backdropClassName="bg-black/80 backdrop-blur-sm"
+        containerClassName="fintech-card border-slate-700 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto animate-modal-in"
+      >
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="flex items-center space-x-2">
+            <span className="text-xl">🎲</span>
+            <h3 id="wingo-rules-title" className="text-base font-black text-white">Win Go Rules &amp; Provable Fairness</h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowRulesModal(false)}
+            aria-label="Close Win Go rules dialog"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
-            <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
-              <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800">
-                <h4 className="font-black text-purple-400 uppercase tracking-wider mb-1">Game Mechanics & Payouts</h4>
-                <p>• <strong>Lucky Numbers (0 - 9):</strong> Match exact number for a <strong>10× payout</strong> (9x net profit).</p>
-                <p>• <strong>Colors:</strong> Green (1,3,7,9) &amp; Red (2,4,6,8) pay <strong>2×</strong>. Violet (0, 5) pays <strong>4.5×</strong>.</p>
-                <p>• <strong>Size:</strong> Big (5-9) &amp; Small (0-4) pay <strong>2×</strong>.</p>
-                <p>• <strong>Countdown:</strong> Rounds run on a synchronized 60-second atomic UTC cycle. The final 10 seconds lock bets.</p>
-              </div>
+        <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
+          <div className="p-3 rounded-2xl bg-[#0b1220] border border-slate-800">
+            <h4 className="font-black text-purple-400 uppercase tracking-wider mb-1">Game Mechanics &amp; Payouts</h4>
+            <p>• <strong>Lucky Numbers (0 - 9):</strong> Match exact number for a <strong>10× payout</strong> (9x net profit).</p>
+            <p>• <strong>Colors:</strong> Green (1,3,7,9) &amp; Red (2,4,6,8) pay <strong>2×</strong>. Violet (0, 5) pays <strong>4.5×</strong>.</p>
+            <p>• <strong>Size:</strong> Big (5-9) &amp; Small (0-4) pay <strong>2×</strong>.</p>
+            <p>• <strong>Countdown:</strong> Rounds run on a synchronized 60-second atomic UTC cycle. The final 10 seconds lock bets.</p>
+          </div>
 
-              <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800">
-                <h4 className="font-black text-emerald-400 uppercase tracking-wider mb-1">Provable Fairness & Synchronicity</h4>
-                <p>Results are generated using deterministic high-entropy cryptographic avalanche hashing seeded with synchronized global epoch time. Every device worldwide sees the exact same numbers, colors, and countdowns in real-time.</p>
-              </div>
-            </div>
-
-            <button
-              onClick={() => setShowRulesModal(false)}
-              className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition"
-            >
-              I Understand
-            </button>
+          <div className="p-3 rounded-2xl bg-[#0b1220] border border-slate-800">
+            <h4 className="font-black text-emerald-400 uppercase tracking-wider mb-1">Provable Fairness &amp; Synchronicity</h4>
+            <p>Results are generated using deterministic high-entropy cryptographic avalanche hashing seeded with synchronized global epoch time. Every device worldwide sees the exact same numbers, colors, and countdowns in real-time.</p>
           </div>
         </div>
-      )}
+
+        <button
+          type="button"
+          onClick={() => setShowRulesModal(false)}
+          className="btn-success w-full py-3 rounded-xl font-black text-xs"
+        >
+          I Understand
+        </button>
+      </AccessibleModal>
     </div>
   );
 }

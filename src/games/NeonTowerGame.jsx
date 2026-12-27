@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { ArrowLeft, Skull, Shield, Sparkles, Trophy, ArrowUp } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
+import { showToast } from '../components/ui/DesignSystem';
 
 const DIFFICULTY_CONFIG = {
   easy: {
@@ -45,11 +46,11 @@ export default function NeonTowerGame({ onBack }) {
   const handleStartGame = () => {
     const wager = Number(betAmount);
     if (!user || user.walletBalance < wager) {
-      alert('Insufficient wallet balance!');
+      showToast('Insufficient wallet balance!', 'error');
       return;
     }
     if (isNaN(wager) || wager < 10) {
-      alert('Minimum bet is ₹10.');
+      showToast('Minimum bet is ₹10.', 'error');
       return;
     }
 
@@ -128,24 +129,26 @@ export default function NeonTowerGame({ onBack }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#070b14] p-4 pb-24 selection:bg-emerald-500 selection:text-black">
-      <div className="max-w-md mx-auto space-y-4">
+    <div className="min-h-screen bg-[#060b14] p-3 sm:p-4 pb-24 selection:bg-emerald-500 selection:text-black">
+      <div className="max-w-lg mx-auto space-y-4">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between fintech-card rounded-2xl p-3">
           <div className="flex items-center space-x-3">
             <button
+              type="button"
               onClick={() => {
                 sounds.playClick();
                 onBack();
               }}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+              aria-label="Back to Games"
+              className="p-2 rounded-xl bg-[#0b1220] border border-slate-800 hover:border-slate-700 text-slate-300 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div>
-              <h1 className="text-xl font-black text-white flex items-center space-x-2">
+              <h1 className="text-lg sm:text-xl font-black text-white flex items-center space-x-2">
                 <span>NEON TOWER</span>
-                <span className="text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-500/40 px-2 py-0.5 rounded-full font-bold">
+                <span className="text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">
                   Max {config.multipliers[8]}x
                 </span>
               </h1>
@@ -154,17 +157,17 @@ export default function NeonTowerGame({ onBack }) {
           </div>
 
           <div className="text-right">
-            <span className="text-[10px] text-slate-400 block font-bold">Wallet</span>
-            <span className="text-sm font-black font-mono text-cyan-400">
+            <span className="text-[11px] text-slate-400 block font-bold uppercase">Wallet</span>
+            <span className="text-sm font-black tabular-nums-mono text-emerald-400">
               ₹{user ? Number(user.walletBalance).toFixed(2) : '0.00'}
             </span>
           </div>
         </div>
 
         {/* 9-Row Vertical Tower Stage */}
-        <div className={`bg-[#0f172a] border rounded-3xl p-4 shadow-2xl space-y-1.5 select-none transition-all duration-300 ${
+        <div className={`fintech-card rounded-3xl p-4 space-y-1.5 select-none transition-all duration-300 ${
           gameOver && !lastWin ? 'border-rose-500/60 shadow-rose-950/40 animate-bomb-shake' :
-          lastWin ? 'border-emerald-400/80 shadow-emerald-500/30' : 'border-slate-800'
+          lastWin ? 'border-emerald-400/80 shadow-emerald-500/30' : ''
         }`}>
           {Array.from({ length: 9 }).map((_, rIdx) => {
             const rowIndex = 8 - rIdx; // Render row 8 at top, row 0 at bottom
@@ -180,8 +183,8 @@ export default function NeonTowerGame({ onBack }) {
                   isActiveRow
                     ? 'bg-gradient-to-r from-emerald-950/60 via-teal-900/30 to-emerald-950/60 border-2 border-emerald-400 shadow-lg shadow-emerald-500/30 scale-[1.02] z-10'
                     : isCompletedRow
-                    ? 'bg-[#131b2e]/70 border border-emerald-500/30 opacity-90'
-                    : 'bg-[#0b101c]/40 border border-slate-900/80 opacity-40'
+                    ? 'bg-[#121b2f]/70 border border-emerald-500/30 opacity-90'
+                    : 'bg-[#0b1220]/60 border border-slate-900/80 opacity-45'
                 }`}
               >
                 {/* Active Row Indicator Arrow */}
@@ -190,7 +193,7 @@ export default function NeonTowerGame({ onBack }) {
                 )}
 
                 {/* Row Multiplier Badge */}
-                <span className={`w-14 text-center font-mono font-black text-xs py-1.5 rounded-xl transition-all ${
+                <span className={`w-14 text-center tabular-nums-mono font-black text-xs py-1.5 rounded-xl transition-all ${
                   isActiveRow
                     ? 'bg-gradient-to-r from-emerald-400 to-teal-300 text-slate-950 shadow-md shadow-emerald-500/40 scale-105'
                     : isCompletedRow
@@ -205,17 +208,19 @@ export default function NeonTowerGame({ onBack }) {
                   {rowTiles.map((tile, tIdx) => (
                     <button
                       key={tIdx}
+                      type="button"
+                      aria-label={`Row ${rowIndex + 1} tile ${tIdx + 1}`}
                       disabled={!isActiveRow}
                       onClick={() => handleTileClick(rowIndex, tIdx)}
-                      className={`h-10 rounded-xl font-bold transition-all transform active:scale-90 flex items-center justify-center text-lg select-none ${
+                      className={`h-10 rounded-xl font-bold transition-all transform active:scale-90 flex items-center justify-center text-lg select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${
                         tile.revealed
                           ? tile.isHazard
                             ? 'bg-gradient-to-br from-rose-600 to-red-800 text-white shadow-lg shadow-rose-600/50 border border-rose-400 animate-bomb-shake'
                             : 'bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 shadow-lg shadow-emerald-500/50 border border-emerald-300 animate-pop-in'
                           : isActiveRow
-                          ? 'bg-[#1e2d4d] hover:bg-[#273a63] hover:scale-105 border-2 border-emerald-400/60 shadow-md cursor-pointer animate-pulse active:bg-emerald-500'
+                          ? 'bg-[#1a2844] hover:bg-[#233559] hover:scale-105 border-2 border-emerald-400/60 shadow-md cursor-pointer animate-pulse active:bg-emerald-500'
                           : isCompletedRow
-                          ? 'bg-[#10192e] border border-slate-800 text-slate-600 cursor-not-allowed'
+                          ? 'bg-[#0d1424] border border-slate-800 text-slate-600 cursor-not-allowed'
                           : 'bg-[#0d1424] border border-slate-900 cursor-not-allowed'
                       }`}
                     >
@@ -227,7 +232,7 @@ export default function NeonTowerGame({ onBack }) {
                         )
                       ) : (
                         isActiveRow && (
-                          <span className="text-[10px] text-emerald-400/60 font-black tracking-widest font-mono">?</span>
+                          <span className="text-[11px] text-emerald-400/60 font-black tracking-widest tabular-nums-mono">?</span>
                         )
                       )}
                     </button>
@@ -239,7 +244,7 @@ export default function NeonTowerGame({ onBack }) {
         </div>
 
         {/* Controls & Action Button */}
-        <div className="bg-[#0f172a] border border-slate-800 rounded-3xl p-5 shadow-xl space-y-4">
+        <div className="fintech-card rounded-3xl p-5 space-y-4">
           {/* Difficulty Toggles */}
           {!isPlaying && (
             <div>
@@ -250,14 +255,15 @@ export default function NeonTowerGame({ onBack }) {
                 {['easy', 'medium', 'hard'].map((diff) => (
                   <button
                     key={diff}
+                    type="button"
                     onClick={() => {
                       sounds.playClick();
                       setDifficulty(diff);
                     }}
-                    className={`py-2 rounded-xl text-xs font-bold uppercase transition ${
+                    className={`py-2 rounded-xl text-xs font-bold uppercase transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 ${
                       difficulty === diff
-                        ? 'bg-emerald-500 text-black font-black shadow-md'
-                        : 'bg-[#131b2e] text-slate-400 hover:bg-slate-800'
+                        ? 'bg-emerald-500 text-slate-950 font-black shadow-md'
+                        : 'bg-[#0b1220] border border-slate-800 text-slate-400 hover:text-white'
                     }`}
                   >
                     {diff}
@@ -270,16 +276,17 @@ export default function NeonTowerGame({ onBack }) {
           {/* Bet Input */}
           <div>
             <div className="flex justify-between items-center mb-1">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+              <label htmlFor="tower-bet-input" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
                 Bet Amount (₹)
               </label>
               <div className="flex space-x-1">
                 {[10, 50, 100, 500].map((amt) => (
                   <button
                     key={amt}
+                    type="button"
                     disabled={isPlaying}
                     onClick={() => setBetAmount(String(amt))}
-                    className="px-2 py-0.5 rounded-lg bg-slate-800 text-[10px] font-mono text-slate-300 disabled:opacity-40"
+                    className="px-2 py-0.5 rounded-lg bg-[#0b1220] border border-slate-800 text-[11px] tabular-nums-mono text-slate-300 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                   >
                     ₹{amt}
                   </button>
@@ -287,42 +294,45 @@ export default function NeonTowerGame({ onBack }) {
               </div>
             </div>
             <input
+              id="tower-bet-input"
               type="number"
               min="10"
               disabled={isPlaying}
               value={betAmount}
               onChange={(e) => setBetAmount(e.target.value)}
-              className="w-full bg-[#131b2e] border border-slate-700 rounded-2xl px-4 py-3 text-base font-black text-white font-mono focus:outline-none focus:border-emerald-500"
+              className="fintech-input text-base font-black tabular-nums-mono"
             />
           </div>
 
           {/* Action Button */}
           {!isPlaying ? (
             <button
+              type="button"
               onClick={handleStartGame}
-              className="w-full py-4 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black font-black rounded-2xl text-base tracking-wide transition transform active:scale-95 shadow-lg shadow-emerald-500/25"
+              className="btn-success w-full py-4 rounded-2xl text-base font-black tracking-wide"
             >
               BET ₹{betAmount}
             </button>
           ) : (
             <button
+              type="button"
               onClick={() => handleCashout()}
               disabled={currentRow === 0}
-              className={`w-full py-4 rounded-2xl font-black text-base tracking-wide transition transform active:scale-95 shadow-xl flex flex-col items-center justify-center ${
+              className={`w-full py-4 rounded-2xl font-black text-base tracking-wide transition transform active:scale-95 shadow-xl flex flex-col items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60 ${
                 currentRow > 0
                   ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-black shadow-amber-500/20'
                   : 'bg-slate-800 text-slate-500 cursor-not-allowed'
               }`}
             >
               <span>CASH OUT</span>
-              <span className="text-xs font-mono font-black mt-0.5">
+              <span className="text-xs tabular-nums-mono font-black mt-0.5">
                 ₹{potentialWinnings} ({currentMultiplier}x)
               </span>
             </button>
           )}
 
           {lastWin && (
-            <div className="p-3 bg-emerald-950/80 border border-emerald-500 rounded-xl text-center text-xs font-mono font-black text-emerald-400 animate-bounce">
+            <div className="p-3 bg-emerald-950/80 border border-emerald-500 rounded-xl text-center text-xs tabular-nums-mono font-black text-emerald-400 animate-bounce">
               🎉 Cashed Out: +₹{lastWin.amount} ({lastWin.multiplier}x)!
             </div>
           )}

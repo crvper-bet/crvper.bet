@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { storage } from '../services/storage';
 import { sounds } from '../services/audio';
 import { getLiveAviatorState, getAviatorHistory } from '../services/globalGameEngine';
+import { AccessibleModal, showToast } from '../components/ui/DesignSystem';
 
 export default function AviatorGame({ onBack }) {
   const { user, modifyBalance } = useAuth();
@@ -239,7 +240,7 @@ export default function AviatorGame({ onBack }) {
 
     const wager = Number(panel1Amount);
     if (isNaN(wager) || wager < 10) {
-      alert('Minimum bet amount is ₹10.');
+      showToast('Minimum bet amount is ₹10.', 'error');
       return;
     }
 
@@ -249,7 +250,7 @@ export default function AviatorGame({ onBack }) {
     const availableForPanel1 = Math.max(0, currentBalance - panel2Queued);
 
     if (wager > availableForPanel1) {
-      alert(`Insufficient balance! Your total bets across both panels cannot exceed your wallet balance (₹${currentBalance.toFixed(2)}).`);
+      showToast(`Insufficient balance! Your total bets across both panels cannot exceed your wallet balance (₹${currentBalance.toFixed(2)}).`, 'error');
       return;
     }
     sounds.playClick();
@@ -272,7 +273,7 @@ export default function AviatorGame({ onBack }) {
 
     const wager = Number(panel2Amount);
     if (isNaN(wager) || wager < 10) {
-      alert('Minimum bet amount is ₹10.');
+      showToast('Minimum bet amount is ₹10.', 'error');
       return;
     }
 
@@ -282,7 +283,7 @@ export default function AviatorGame({ onBack }) {
     const availableForPanel2 = Math.max(0, currentBalance - panel1Queued);
 
     if (wager > availableForPanel2) {
-      alert(`Insufficient balance! Your total bets across both panels cannot exceed your wallet balance (₹${currentBalance.toFixed(2)}).`);
+      showToast(`Insufficient balance! Your total bets across both panels cannot exceed your wallet balance (₹${currentBalance.toFixed(2)}).`, 'error');
       return;
     }
     sounds.playClick();
@@ -439,28 +440,30 @@ export default function AviatorGame({ onBack }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#090e17] p-3 sm:p-4 pb-28 selection:bg-emerald-500 selection:text-black">
+    <div className="min-h-screen bg-[#060b14] p-3 sm:p-4 pb-28 selection:bg-emerald-500 selection:text-black">
       <div className="max-w-5xl mx-auto space-y-3 sm:space-y-4">
         {/* Top Header */}
-        <div className="flex items-center justify-between bg-[#0f1826] border border-slate-800 rounded-2xl p-3">
+        <div className="flex items-center justify-between fintech-card rounded-2xl p-3">
           <div className="flex items-center space-x-2.5 sm:space-x-3">
             <button
+              type="button"
               onClick={() => {
                 sounds.playClick();
                 onBack();
               }}
-              className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 transition"
+              aria-label="Back to Games"
+              className="p-2 rounded-xl bg-[#0b1220] border border-slate-800 hover:border-slate-700 text-slate-300 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div>
               <h1 className="text-base sm:text-lg font-black text-white flex items-center space-x-2">
                 <span>AVIATOR</span>
-                <span className="text-[10px] bg-emerald-950/80 text-emerald-400 border border-emerald-500/40 px-2 py-0.5 rounded-full font-bold flex items-center">
+                <span className="text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold flex items-center">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1 animate-pulse" />
                   LIVE
                 </span>
-                <span className="text-[10px] bg-slate-900 text-slate-400 border border-slate-700/60 px-2 py-0.5 rounded-full font-mono font-bold">
+                <span className="text-[11px] bg-[#0b1220] text-slate-400 border border-slate-700/60 px-2 py-0.5 rounded-full tabular-nums-mono font-bold">
                   {currentRoundId}
                 </span>
               </h1>
@@ -470,18 +473,20 @@ export default function AviatorGame({ onBack }) {
 
           <div className="flex items-center space-x-2.5">
             <button
+              type="button"
               onClick={() => {
                 sounds.playClick();
                 setShowRulesModal(true);
               }}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-slate-300 border border-slate-700 transition"
+              aria-label="View Aviator rules and provable fairness"
+              className="px-2.5 py-1.5 rounded-xl bg-[#0b1220] hover:bg-[#131d33] text-xs font-bold text-slate-300 border border-slate-700 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
               title="Game Rules & Provable Fairness"
             >
               ⚖ Rules
             </button>
             <div className="text-right">
-              <span className="text-[10px] text-slate-400 block font-bold uppercase">Balance</span>
-              <span className="text-xs sm:text-sm font-black font-mono text-emerald-400">
+              <span className="text-[11px] text-slate-400 block font-bold uppercase">Balance</span>
+              <span className="text-xs sm:text-sm font-black tabular-nums-mono text-emerald-400">
                 ₹{user ? Number(user.walletBalance).toFixed(2) : '0.00'}
               </span>
             </div>
@@ -489,13 +494,13 @@ export default function AviatorGame({ onBack }) {
         </div>
 
         {/* Recent Crash Multipliers History Strip */}
-        <div className="bg-[#0f1826] border border-slate-800 rounded-2xl px-3 py-2 flex items-center space-x-2 overflow-x-auto select-none no-scrollbar">
+        <div className="fintech-card rounded-2xl px-3 py-2 flex items-center space-x-2 overflow-x-auto select-none no-scrollbar">
           <History className="w-4 h-4 text-slate-500 shrink-0" />
           <div className="flex items-center space-x-2">
             {crashHistory.map((mult, idx) => (
               <span
                 key={idx}
-                className={`px-2.5 py-0.5 rounded-lg text-xs font-mono font-black shrink-0 ${
+                className={`px-2.5 py-0.5 rounded-lg text-xs tabular-nums-mono font-black shrink-0 ${
                   mult < 2.0
                     ? 'bg-blue-950/80 text-blue-400 border border-blue-500/30'
                     : mult < 10.0
@@ -514,14 +519,15 @@ export default function AviatorGame({ onBack }) {
           
           {/* LEFT SECTION (approx 55% on lg): Flight Main Stage / Canvas with 2D Animated Plane */}
           <div className="lg:col-span-7 flex flex-col">
-            <div className={`relative bg-[#0f1826] border rounded-3xl h-64 sm:h-80 lg:h-full min-h-[260px] overflow-hidden shadow-2xl flex items-center justify-center transition-all duration-300 ${
+            <div className={`relative fintech-card rounded-3xl h-64 sm:h-80 lg:h-full min-h-[260px] overflow-hidden flex items-center justify-center transition-all duration-300 ${
               gameState === 'CRASHED' ? 'border-rose-600/80 shadow-rose-950/60' :
-              gameState === 'FLYING' ? 'border-emerald-500/30 shadow-emerald-950/20' : 'border-slate-800'
+              gameState === 'FLYING' ? 'border-emerald-500/30 shadow-emerald-950/20' : ''
             }`}>
               <canvas
                 ref={canvasRef}
                 width={720}
                 height={320}
+                aria-label="Aviator live multiplier trajectory canvas"
                 className="absolute inset-0 w-full h-full object-cover"
               />
 
@@ -579,7 +585,7 @@ export default function AviatorGame({ onBack }) {
           <div className="lg:col-span-5 flex flex-col space-y-3 sm:space-y-4">
             
             {/* --- BET PANEL 1 --- */}
-            <div className="bg-[#0f1826] border border-slate-800 rounded-3xl p-3.5 sm:p-4 shadow-xl space-y-2.5">
+            <div className="fintech-card rounded-3xl p-3.5 sm:p-4 space-y-2.5">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span className="text-xs font-black text-emerald-400 uppercase tracking-wider flex items-center space-x-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
@@ -592,7 +598,7 @@ export default function AviatorGame({ onBack }) {
                     type="checkbox"
                     checked={panel1AutoBet}
                     onChange={(e) => setPanel1AutoBet(e.target.checked)}
-                    className="rounded border-slate-700 text-emerald-500 bg-slate-900 focus:ring-0"
+                    className="rounded border-slate-700 text-emerald-500 bg-slate-900 focus:ring-2 focus:ring-emerald-400/40"
                   />
                   <span className="text-slate-300 font-bold text-[11px]">Auto Bet</span>
                 </label>
@@ -601,36 +607,42 @@ export default function AviatorGame({ onBack }) {
               {/* Stepper & Chips */}
               <div>
                 <div className="flex justify-between items-center mb-1">
-                  <span className="text-[10px] uppercase font-bold text-slate-400">Amount (₹)</span>
+                  <span className="text-[11px] uppercase font-bold text-slate-400">Amount (₹)</span>
                   <div className="flex space-x-1">
                     {[10, 50, 100, 500].map((amt) => (
                       <button
                         key={amt}
+                        type="button"
                         onClick={() => setPanel1Amount(String(amt))}
-                        className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 hover:border-slate-700 text-[10px] font-mono text-slate-300"
+                        className="px-1.5 py-0.5 rounded bg-[#0b1220] border border-slate-800 hover:border-slate-700 text-[11px] tabular-nums-mono text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                       >
                         ₹{amt}
                       </button>
                     ))}
                   </div>
                 </div>
-                <div className="flex items-center bg-[#131f33] border border-slate-700 rounded-xl overflow-hidden">
+                <div className="flex items-center bg-[#0b1220] border border-slate-700/80 rounded-xl overflow-hidden focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20">
                   <button
+                    type="button"
+                    aria-label="Decrease Panel 1 bet by ₹10"
                     onClick={() => setPanel1Amount((p) => String(Math.max(10, Number(p) - 10)))}
-                    className="px-3 py-2 text-slate-400 hover:text-white"
+                    className="px-3 py-2 text-slate-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
                   <input
                     type="number"
+                    aria-label="Panel 1 bet amount"
                     min="10"
                     value={panel1Amount}
                     onChange={(e) => setPanel1Amount(e.target.value)}
-                    className="w-full text-center bg-transparent py-2 text-sm font-black text-white font-mono focus:outline-none"
+                    className="w-full text-center bg-transparent py-2 text-sm font-black text-white tabular-nums-mono focus:outline-none"
                   />
                   <button
+                    type="button"
+                    aria-label="Increase Panel 1 bet by ₹10"
                     onClick={() => setPanel1Amount((p) => String(Number(p) + 10))}
-                    className="px-3 py-2 text-slate-400 hover:text-white"
+                    className="px-3 py-2 text-slate-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -644,18 +656,19 @@ export default function AviatorGame({ onBack }) {
                     type="checkbox"
                     checked={panel1AutoCashout}
                     onChange={(e) => setPanel1AutoCashout(e.target.checked)}
-                    className="rounded border-slate-700 text-emerald-500 bg-slate-900 focus:ring-0"
+                    className="rounded border-slate-700 text-emerald-500 bg-slate-900 focus:ring-2 focus:ring-emerald-400/40"
                   />
                   <span className="text-slate-300 font-bold text-[11px]">Auto Cashout</span>
                 </label>
                 <div className="flex items-center space-x-1">
                   <input
                     type="number"
+                    aria-label="Panel 1 auto cashout target multiplier"
                     step="0.1"
                     disabled={!panel1AutoCashout}
                     value={panel1AutoCashoutTarget}
                     onChange={(e) => setPanel1AutoCashoutTarget(e.target.value)}
-                    className="w-16 bg-[#131f33] border border-slate-700 rounded-lg px-2 py-0.5 text-xs font-mono font-bold text-center text-emerald-400 focus:outline-none disabled:opacity-40"
+                    className="w-16 bg-[#0b1220] border border-slate-700 rounded-lg px-2 py-0.5 text-xs tabular-nums-mono font-bold text-center text-emerald-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 disabled:opacity-40"
                   />
                   <span className="text-slate-500 text-xs">x</span>
                 </div>
@@ -713,7 +726,7 @@ export default function AviatorGame({ onBack }) {
             </div>
 
             {/* --- BET PANEL 2 --- */}
-            <div className="bg-[#0f1826] border border-slate-800 rounded-3xl p-3.5 sm:p-4 shadow-xl space-y-2.5">
+            <div className="fintech-card rounded-3xl p-3.5 sm:p-4 space-y-2.5">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span className="text-xs font-black text-teal-400 uppercase tracking-wider flex items-center space-x-1.5">
                   <span className="w-2 h-2 rounded-full bg-teal-400"></span>
@@ -726,7 +739,7 @@ export default function AviatorGame({ onBack }) {
                     type="checkbox"
                     checked={panel2AutoBet}
                     onChange={(e) => setPanel2AutoBet(e.target.checked)}
-                    className="rounded border-slate-700 text-teal-500 bg-slate-900 focus:ring-0"
+                    className="rounded border-slate-700 text-teal-500 bg-slate-900 focus:ring-2 focus:ring-teal-400/40"
                   />
                   <span className="text-slate-300 font-bold text-[11px]">Auto Bet</span>
                 </label>
@@ -735,36 +748,42 @@ export default function AviatorGame({ onBack }) {
               {/* Stepper & Chips */}
               <div>
                 <div className="flex justify-between items-center mb-1">
-                  <span className="text-[10px] uppercase font-bold text-slate-400">Amount (₹)</span>
+                  <span className="text-[11px] uppercase font-bold text-slate-400">Amount (₹)</span>
                   <div className="flex space-x-1">
                     {[10, 50, 100, 500].map((amt) => (
                       <button
                         key={amt}
+                        type="button"
                         onClick={() => setPanel2Amount(String(amt))}
-                        className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 hover:border-slate-700 text-[10px] font-mono text-slate-300"
+                        className="px-1.5 py-0.5 rounded bg-[#0b1220] border border-slate-800 hover:border-slate-700 text-[11px] tabular-nums-mono text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                       >
                         ₹{amt}
                       </button>
                     ))}
                   </div>
                 </div>
-                <div className="flex items-center bg-[#131f33] border border-slate-700 rounded-xl overflow-hidden">
+                <div className="flex items-center bg-[#0b1220] border border-slate-700/80 rounded-xl overflow-hidden focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/20">
                   <button
+                    type="button"
+                    aria-label="Decrease Panel 2 bet by ₹10"
                     onClick={() => setPanel2Amount((p) => String(Math.max(10, Number(p) - 10)))}
-                    className="px-3 py-2 text-slate-400 hover:text-white"
+                    className="px-3 py-2 text-slate-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
                   <input
                     type="number"
+                    aria-label="Panel 2 bet amount"
                     min="10"
                     value={panel2Amount}
                     onChange={(e) => setPanel2Amount(e.target.value)}
-                    className="w-full text-center bg-transparent py-2 text-sm font-black text-white font-mono focus:outline-none"
+                    className="w-full text-center bg-transparent py-2 text-sm font-black text-white tabular-nums-mono focus:outline-none"
                   />
                   <button
+                    type="button"
+                    aria-label="Increase Panel 2 bet by ₹10"
                     onClick={() => setPanel2Amount((p) => String(Number(p) + 10))}
-                    className="px-3 py-2 text-slate-400 hover:text-white"
+                    className="px-3 py-2 text-slate-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -778,18 +797,19 @@ export default function AviatorGame({ onBack }) {
                     type="checkbox"
                     checked={panel2AutoCashout}
                     onChange={(e) => setPanel2AutoCashout(e.target.checked)}
-                    className="rounded border-slate-700 text-teal-500 bg-slate-900 focus:ring-0"
+                    className="rounded border-slate-700 text-teal-500 bg-slate-900 focus:ring-2 focus:ring-teal-400/40"
                   />
                   <span className="text-slate-300 font-bold text-[11px]">Auto Cashout</span>
                 </label>
                 <div className="flex items-center space-x-1">
                   <input
                     type="number"
+                    aria-label="Panel 2 auto cashout target multiplier"
                     step="0.1"
                     disabled={!panel2AutoCashout}
                     value={panel2AutoCashoutTarget}
                     onChange={(e) => setPanel2AutoCashoutTarget(e.target.value)}
-                    className="w-16 bg-[#131f33] border border-slate-700 rounded-lg px-2 py-0.5 text-xs font-mono font-bold text-center text-teal-400 focus:outline-none disabled:opacity-40"
+                    className="w-16 bg-[#0b1220] border border-slate-700 rounded-lg px-2 py-0.5 text-xs tabular-nums-mono font-bold text-center text-teal-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60 disabled:opacity-40"
                   />
                   <span className="text-slate-500 text-xs">x</span>
                 </div>
@@ -849,45 +869,50 @@ export default function AviatorGame({ onBack }) {
         </div>
 
         {/* Game Rules & Provable Fairness Modal */}
-        {showRulesModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-in">
-            <div className="bg-[#0f172a] border border-slate-700 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <div className="flex items-center space-x-2">
-                  <span className="text-xl">✈</span>
-                  <h3 className="text-base font-black text-white">Aviator Rules & Provable Fairness</h3>
-                </div>
-                <button
-                  onClick={() => setShowRulesModal(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
-                >
-                  ✕
-                </button>
-              </div>
+        <AccessibleModal
+          isOpen={showRulesModal}
+          onClose={() => setShowRulesModal(false)}
+          labelledBy="aviator-rules-title"
+          backdropClassName="bg-black/80 backdrop-blur-sm"
+          containerClassName="fintech-card border-slate-700 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto animate-modal-in"
+        >
+          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="flex items-center space-x-2">
+              <span className="text-xl">✈</span>
+              <h3 id="aviator-rules-title" className="text-base font-black text-white">Aviator Rules &amp; Provable Fairness</h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowRulesModal(false)}
+              aria-label="Close Aviator rules dialog"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+            >
+              ✕
+            </button>
+          </div>
 
-              <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
-                <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800">
-                  <h4 className="font-black text-rose-400 uppercase tracking-wider mb-1">How To Play</h4>
-                  <p>1. Place one or two bets before the round starts during the 5-second countdown.</p>
-                  <p>2. Watch the plane climb — the multiplier starts at 1.00x and increases exponentially.</p>
-                  <p>3. Hit <strong className="text-amber-400">Cash Out</strong> before the plane crashes to lock in your winnings.</p>
-                </div>
+          <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
+            <div className="p-3 rounded-2xl bg-[#0b1220] border border-slate-800">
+              <h4 className="font-black text-rose-400 uppercase tracking-wider mb-1">How To Play</h4>
+              <p>1. Place one or two bets before the round starts during the 5-second countdown.</p>
+              <p>2. Watch the plane climb — the multiplier starts at 1.00x and increases exponentially.</p>
+              <p>3. Hit <strong className="text-amber-400">Cash Out</strong> before the plane crashes to lock in your winnings.</p>
+            </div>
 
-                <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800">
-                  <h4 className="font-black text-cyan-400 uppercase tracking-wider mb-1">Provable Fairness & Synchronicity</h4>
-                  <p>Every round is generated deterministically using a cryptographic non-linear avalanche hash combined with synchronized global atomic UTC time. Outcomes are completely identical on every device across the world in real-time, mathematically unmanipulated, and protected from prediction.</p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setShowRulesModal(false)}
-                className="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-black text-xs transition"
-              >
-                I Understand
-              </button>
+            <div className="p-3 rounded-2xl bg-[#0b1220] border border-slate-800">
+              <h4 className="font-black text-cyan-400 uppercase tracking-wider mb-1">Provable Fairness &amp; Synchronicity</h4>
+              <p>Every round is generated deterministically using a cryptographic non-linear avalanche hash combined with synchronized global atomic UTC time. Outcomes are completely identical on every device across the world in real-time, mathematically unmanipulated, and protected from prediction.</p>
             </div>
           </div>
-        )}
+
+          <button
+            type="button"
+            onClick={() => setShowRulesModal(false)}
+            className="btn-primary w-full py-3 rounded-xl font-black text-xs"
+          >
+            I Understand
+          </button>
+        </AccessibleModal>
       </div>
     </div>
   );

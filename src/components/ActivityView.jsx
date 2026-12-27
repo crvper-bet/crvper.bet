@@ -92,7 +92,8 @@ export default function ActivityView() {
         <button
           type="button"
           onClick={handleRefresh}
-          className="p-2 rounded-xl bg-[#0d1424] border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition"
+          aria-label="Refresh activity history"
+          className="p-2 rounded-xl bg-[#0d1424] border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
           title="Refresh activity"
         >
           <RefreshCw className={`w-4 h-4 ${refreshing || loading ? 'animate-spin text-blue-400' : ''}`} />

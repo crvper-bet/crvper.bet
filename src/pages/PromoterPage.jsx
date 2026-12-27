@@ -1027,7 +1027,6 @@ export default function PromoterPage({ onExit }) {
                 ) : (
                   filteredPayouts.map((p) => {
                     const meta = STATUS_META[p.status] || STATUS_META.PENDING;
-                    const StatusIcon = meta.icon;
                     const isExpanded = expandedPayoutId === p.id;
                     const history = Array.isArray(p.statusHistory) ? p.statusHistory : [];
 
@@ -1061,12 +1060,7 @@ export default function PromoterPage({ onExit }) {
                             </span>
                           </div>
 
-                          <span
-                            className={`inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shrink-0 ${meta.badgeClass}`}
-                          >
-                            <StatusIcon className={`w-3 h-3 ${p.status === 'PROCESSING' ? 'animate-spin' : ''}`} />
-                            <span>{meta.label}</span>
-                          </span>
+                          <StatusBadge status={p.status} />
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2.5 border-t border-slate-800/80 text-[11px]">
@@ -1118,13 +1112,10 @@ export default function PromoterPage({ onExit }) {
                             {isExpanded && (
                               <div className="mt-2.5 ml-1.5 pl-3 border-l border-slate-700 space-y-2 animate-fade-in">
                                 {history.map((step, i) => {
-                                  const sm = STATUS_META[normalizePayoutStatus(step.status)] || STATUS_META.PENDING;
                                   return (
                                     <div key={i} className="text-[11px]">
                                       <div className="flex items-center flex-wrap gap-2">
-                                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${sm.badgeClass}`}>
-                                          {sm.label}
-                                        </span>
+                                        <StatusBadge status={normalizePayoutStatus(step.status)} showIcon={false} />
                                         <span className="tabular-nums-mono text-[10px] text-slate-400">{formatDateTime(step.at)}</span>
                                       </div>
                                       {step.remarks && (

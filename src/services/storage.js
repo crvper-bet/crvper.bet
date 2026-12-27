@@ -312,7 +312,7 @@ function isAdminSessionAuthorized(explicitFlag = null) {
   const ls = globalThis.localStorage ?? (typeof window !== 'undefined' ? window.localStorage : null);
   if (!ls) return false;
   try {
-    return ls.getItem('crvper_admin_auth') === 'true';
+    return ls.getItem(STORAGE_KEYS.ADMIN_AUTH) === 'true' || ls.getItem('crvper_admin_auth') === 'true';
   } catch {
     return false;
   }
@@ -774,14 +774,7 @@ export const storage = {
     }
     try {
       const parsed = typeof data === 'string' ? JSON.parse(data) : data;
-      // Merge soundModes from soundStorage local cache (highest priority)
-      let soundModes = parsed.soundModes || DEFAULT_ADMIN_SETTINGS.soundModes;
-      try {
-        const sc = safeJsonParse(safeStorageGet('crvper_sound_config_v3'), {});
-        if (sc.soundModes && Object.keys(sc.soundModes).length > 0) {
-          soundModes = { ...soundModes, ...sc.soundModes };
-        }
-      } catch {}
+      const soundModes = parsed.soundModes || DEFAULT_ADMIN_SETTINGS.soundModes;
       return {
         ...DEFAULT_ADMIN_SETTINGS,
         ...parsed,
@@ -999,6 +992,30 @@ export const storage = {
       console.warn('[Storage] updateUser error:', e.message);
     }
     return null;
+  },
+
+  async updateUserPassword(userId, newPassword) {
+    if (!userId || !newPassword || String(newPassword).length < 4) {
+      throw new Error('New password must be at least 4 characters.');
+    }
+
+    if (isSupabaseReady()) {
+      const { error } = await supabase
+        .from('users')
+        .update({ password: newPassword })
+        .eq('id', userId);
+      if (error) {
+        throw new Error('Could not update password in database: ' + error.message);
+      }
+    }
+
+    const updated = this.updateUser(userId, { password: newPassword });
+    const curr = this.getCurrentUser();
+    if (curr && curr.id === userId) {
+      safeStorageSet(STORAGE_KEYS.CURRENT_USER, { ...curr, password: newPassword });
+      window.dispatchEvent(new Event('crvper_user_updated'));
+    }
+    return updated;
   },
 
   async registerUser({ phone, password, inviteCode }) {
@@ -1627,10 +1644,16 @@ export const storage = {
     safeStorageSet(STORAGE_KEYS.TRANSACTIONS, all.slice(0, 100));
 
     if (isSupabaseReady()) {
-      const allowedDbTypes = ['DEPOSIT', 'WITHDRAW', 'BONUS', 'REFUND', 'COMMISSION'];
+      const allowedDbTypes = ['BONUS', 'DEPOSIT', 'WITHDRAW', 'REFUND', 'GAME_WIN', 'GAME_LOSS'];
       const dbType = allowedDbTypes.includes(newTx.type)
         ? newTx.type
-        : (newTx.type === 'WIN' ? 'BONUS' : 'WITHDRAW');
+        : newTx.type === 'WIN'
+        ? 'GAME_WIN'
+        : newTx.type === 'WAGER'
+        ? 'GAME_LOSS'
+        : newTx.type === 'COMMISSION'
+        ? 'BONUS'
+        : 'WITHDRAW';
       const dbStatus = (newTx.status === 'CONFIRMED' || newTx.status === 'APPROVED') ? 'COMPLETED' : (newTx.status || 'PENDING');
 
       supabase.from('transactions').insert({

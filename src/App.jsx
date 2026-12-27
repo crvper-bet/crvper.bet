@@ -31,6 +31,7 @@ import NeonTowerGame from './games/NeonTowerGame';
 import QuantumDiceGame from './games/QuantumDiceGame';
 import PlinkoGame from './games/PlinkoGame';
 import { realtimeSync } from './services/realtimeSync';
+import { ToastViewport } from './components/ui/DesignSystem';
 
 export default function App() {
   const { user, showCompulsoryModal, setShowCompulsoryModal } = useAuth();
@@ -74,107 +75,190 @@ export default function App() {
     }
   };
 
-  // ROUTE 1: ADMIN PORTAL
-  if (currentView === 'admin') {
-    return <AdminPage onExit={() => setCurrentView('home')} />;
-  }
+  // Render the active view inside a persistent shell so Toasts & Modals work everywhere
+  const renderView = () => {
+    // ROUTE 1: ADMIN PORTAL
+    if (currentView === 'admin') {
+      return <AdminPage onExit={() => setCurrentView('home')} />;
+    }
 
-  // ROUTE 2: PROMOTER / AFFILIATE PORTAL (20% Commission)
-  if (currentView === 'promoter') {
-    return <PromoterPage onExit={() => setCurrentView('home')} />;
-  }
+    // ROUTE 2: PROMOTER / AFFILIATE PORTAL (20% Commission)
+    if (currentView === 'promoter') {
+      return <PromoterPage onExit={() => setCurrentView('home')} />;
+    }
 
-  // FIRST-VISIT AUTH GATE: Unauthenticated visitors see Registration/Login first
-  if (!user || currentView === 'auth') {
-    return (
-      <AuthPage
-        onAdminClick={() => setCurrentView('admin')}
-        onPromoterClick={() => setCurrentView('promoter')}
-        onComplete={() => setCurrentView('home')}
-      />
-    );
-  }
+    // FIRST-VISIT AUTH GATE: Unauthenticated visitors see Registration/Login first
+    if (!user || currentView === 'auth') {
+      return (
+        <AuthPage
+          onAdminClick={() => setCurrentView('admin')}
+          onPromoterClick={() => setCurrentView('promoter')}
+          onComplete={() => setCurrentView('home')}
+        />
+      );
+    }
 
-  // ROUTE 4: DEPOSIT PAGE
-  if (currentView === 'deposit') {
-    return (
-      <DepositPage
-        onBack={() => setCurrentView('home')}
-      />
-    );
-  }
+    // ROUTE 4: DEPOSIT PAGE
+    if (currentView === 'deposit') {
+      return (
+        <DepositPage
+          onBack={() => setCurrentView('home')}
+        />
+      );
+    }
 
-  // ROUTE 5: WITHDRAW PAGE
-  if (currentView === 'withdraw') {
-    return (
-      <WithdrawPage
-        onBack={() => setCurrentView('home')}
-        onGoToDeposit={() => setCurrentView('deposit')}
-        onTriggerCompulsoryModal={() => setShowCompulsoryModal(true)}
-      />
-    );
-  }
+    // ROUTE 5: WITHDRAW PAGE
+    if (currentView === 'withdraw') {
+      return (
+        <WithdrawPage
+          onBack={() => setCurrentView('home')}
+          onGoToDeposit={() => setCurrentView('deposit')}
+          onTriggerCompulsoryModal={() => setShowCompulsoryModal(true)}
+        />
+      );
+    }
 
-  // ROUTE 6: FULL WALLET DASHBOARD
-  if (currentView === 'wallet') {
-    return (
-      <WalletPage
-        onBack={() => setCurrentView('home')}
-        onGoToDeposit={() => setCurrentView('deposit')}
-        onGoToWithdraw={() => setCurrentView('withdraw')}
-        onTriggerCompulsoryModal={() => setShowCompulsoryModal(true)}
-      />
-    );
-  }
+    // ROUTE 6: FULL WALLET DASHBOARD
+    if (currentView === 'wallet') {
+      return (
+        <WalletPage
+          onBack={() => setCurrentView('home')}
+          onGoToDeposit={() => setCurrentView('deposit')}
+          onGoToWithdraw={() => setCurrentView('withdraw')}
+          onTriggerCompulsoryModal={() => setShowCompulsoryModal(true)}
+        />
+      );
+    }
 
-  // ROUTE 7: DEDICATED FULL ACCOUNT PAGE
-  if (currentView === 'account') {
-    return (
-      <AccountPage
-        onBack={() => setCurrentView('home')}
-        onGoToWallet={() => setCurrentView('wallet')}
-        onGoToDeposit={() => setCurrentView('deposit')}
-        onGoToWithdraw={() => setCurrentView('withdraw')}
-        onGoToActivity={() => setCurrentView('activity')}
-        onGoToPromoter={() => setCurrentView('promoter')}
-        onOpenSupport={() => setSupportModalOpen(true)}
-      />
-    );
-  }
-
-  // ROUTE 6: ACTIVE GAMES
-  if (activeGame === 'mines') {
-    return <MinesGame onBack={() => setActiveGame(null)} />;
-  }
-  if (activeGame === 'wingo') {
-    return <WinGoGame onBack={() => setActiveGame(null)} />;
-  }
-  if (activeGame === 'aviator') {
-    return <AviatorGame onBack={() => setActiveGame(null)} />;
-  }
-  if (activeGame === 'tower') {
-    return <NeonTowerGame onBack={() => setActiveGame(null)} />;
-  }
-  if (activeGame === 'dice') {
-    return <QuantumDiceGame onBack={() => setActiveGame(null)} />;
-  }
-  if (activeGame === 'plinko') {
-    return <PlinkoGame onBack={() => setActiveGame(null)} />;
-  }
-
-  // ROUTE 7: ACTIVITY TAB
-  if (currentView === 'activity') {
-    return (
-      <div className="min-h-screen bg-[#060b14]">
-        <Navbar
+    // ROUTE 7: DEDICATED FULL ACCOUNT PAGE
+    if (currentView === 'account') {
+      return (
+        <AccountPage
+          onBack={() => setCurrentView('home')}
+          onGoToWallet={() => setCurrentView('wallet')}
+          onGoToDeposit={() => setCurrentView('deposit')}
+          onGoToWithdraw={() => setCurrentView('withdraw')}
+          onGoToActivity={() => setCurrentView('activity')}
+          onGoToPromoter={() => setCurrentView('promoter')}
           onOpenSupport={() => setSupportModalOpen(true)}
-          onOpenProfile={() => setProfileModalOpen(true)}
+        />
+      );
+    }
+
+    // ROUTE 8: ACTIVE GAMES
+    if (activeGame === 'mines') {
+      return <MinesGame onBack={() => setActiveGame(null)} />;
+    }
+    if (activeGame === 'wingo') {
+      return <WinGoGame onBack={() => setActiveGame(null)} />;
+    }
+    if (activeGame === 'aviator') {
+      return <AviatorGame onBack={() => setActiveGame(null)} />;
+    }
+    if (activeGame === 'tower') {
+      return <NeonTowerGame onBack={() => setActiveGame(null)} />;
+    }
+    if (activeGame === 'dice') {
+      return <QuantumDiceGame onBack={() => setActiveGame(null)} />;
+    }
+    if (activeGame === 'plinko') {
+      return <PlinkoGame onBack={() => setActiveGame(null)} />;
+    }
+
+    // ROUTE 9: ACTIVITY TAB
+    if (currentView === 'activity') {
+      return (
+        <div className="min-h-screen bg-[#060b14]">
+          <Navbar
+            onGoHome={() => { setActiveGame(null); setCurrentView('home'); }}
+            onOpenSupport={() => setSupportModalOpen(true)}
+            onOpenProfile={() => setProfileModalOpen(true)}
+            onOpenPromoter={() => setCurrentView('promoter')}
+            onOpenAdmin={() => setCurrentView('admin')}
+            onGoToDeposit={() => setCurrentView('deposit')}
+            onGoToWallet={() => setCurrentView('wallet')}
+          />
+          <ActivityView />
+          <BottomNav
+            activeTab={currentView}
+            onChangeTab={(tab) => {
+              if (tab === 'deposit') { requireAuth(() => setCurrentView('deposit')); return; }
+              if (tab === 'wallet') { requireAuth(() => setCurrentView('wallet')); return; }
+              if (tab === 'account') { requireAuth(() => setCurrentView('account')); return; }
+              setCurrentView(tab);
+            }}
+            onOpenSupport={() => setSupportModalOpen(true)}
+          />
+        </div>
+      );
+    }
+
+    // ROUTE 10: MAIN HOME DASHBOARD
+    return (
+      <div className="min-h-screen bg-[#060b14] text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-white">
+        {/* Top Navbar */}
+        <Navbar
+          onGoHome={() => { setActiveGame(null); setCurrentView('home'); }}
+          onOpenSupport={() => setSupportModalOpen(true)}
+          onOpenProfile={() => {
+            if (!user) setCurrentView('auth');
+            else setCurrentView('account');
+          }}
           onOpenPromoter={() => setCurrentView('promoter')}
           onOpenAdmin={() => setCurrentView('admin')}
-          onGoToDeposit={() => setCurrentView('deposit')}
-          onGoToWallet={() => setCurrentView('wallet')}
+          onGoToDeposit={() => requireAuth(() => setCurrentView('deposit'))}
+          onGoToWallet={() => requireAuth(() => setCurrentView('wallet'))}
         />
-        <ActivityView />
+
+        {/* Main Content Area */}
+        <main className="flex-1 pb-28">
+          {/* Carousel Banner */}
+          <BannerCarousel onActionClick={handleBannerAction} />
+
+          {/* Live Wallet Card */}
+          <WalletCard
+            onWalletClick={() => requireAuth(() => setCurrentView('wallet'))}
+            onDepositClick={() => requireAuth(() => setCurrentView('deposit'))}
+            onWithdrawClick={() => requireAuth(() => {
+              if (!user?.hasDeposited) {
+                setShowCompulsoryModal(true);
+              } else {
+                setCurrentView('withdraw');
+              }
+            })}
+          />
+
+          {/* 2x3 Games Grid */}
+          <GamesGrid
+            onSelectGame={(gameId) => {
+              requireAuth(() => setActiveGame(gameId));
+            }}
+          />
+
+          {/* Live Leaderboard & Payouts */}
+          <Leaderboard />
+
+          {/* Footer Admin & Promoter Links */}
+          <div className="max-w-5xl mx-auto px-4 mt-8 mb-4 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs text-slate-500">
+            <button
+              type="button"
+              onClick={() => setCurrentView('admin')}
+              className="hover:text-blue-400 transition rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+            >
+              Admin Control Center
+            </button>
+            <span className="text-slate-700">•</span>
+            <button
+              type="button"
+              onClick={() => setCurrentView('promoter')}
+              className="hover:text-violet-400 transition rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60"
+            >
+              Promoter Hub (20% Commission)
+            </button>
+          </div>
+        </main>
+
+        {/* Mobile-First Bottom Nav */}
         <BottomNav
           activeTab={currentView}
           onChangeTab={(tab) => {
@@ -187,80 +271,17 @@ export default function App() {
         />
       </div>
     );
-  }
+  };
 
-  // ROUTE 8: MAIN HOME DASHBOARD
   return (
-    <div className="min-h-screen bg-[#060b14] text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-white">
-      {/* Top Navbar */}
-      <Navbar
-        onOpenSupport={() => setSupportModalOpen(true)}
-        onOpenProfile={() => {
-          if (!user) setCurrentView('auth');
-          else setCurrentView('account');
-        }}
-        onOpenPromoter={() => setCurrentView('promoter')}
-        onOpenAdmin={() => setCurrentView('admin')}
-        onGoToDeposit={() => requireAuth(() => setCurrentView('deposit'))}
-        onGoToWallet={() => requireAuth(() => setCurrentView('wallet'))}
-      />
+    <>
+      {renderView()}
 
-      {/* Main Content Area */}
-      <main className="flex-1 pb-28">
-        {/* Carousel Banner */}
-        <BannerCarousel onActionClick={handleBannerAction} />
-
-        {/* Live Wallet Card */}
-        <WalletCard
-          onWalletClick={() => requireAuth(() => setCurrentView('wallet'))}
-          onDepositClick={() => requireAuth(() => setCurrentView('deposit'))}
-          onWithdrawClick={() => requireAuth(() => {
-            if (!user?.hasDeposited) {
-              setShowCompulsoryModal(true);
-            } else {
-              setCurrentView('withdraw');
-            }
-          })}
-        />
-
-        {/* 2x3 Games Grid */}
-        <GamesGrid
-          onSelectGame={(gameId) => {
-            requireAuth(() => setActiveGame(gameId));
-          }}
-        />
-
-        {/* Live Leaderboard & Payouts */}
-        <Leaderboard />
-
-        {/* Footer Admin & Promoter Links */}
-        <div className="max-w-5xl mx-auto px-4 mt-8 mb-4 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs text-slate-500">
-          <button
-            onClick={() => setCurrentView('admin')}
-            className="hover:text-blue-400 transition"
-          >
-            Admin Control Center
-          </button>
-          <span className="text-slate-700">•</span>
-          <button
-            onClick={() => setCurrentView('promoter')}
-            className="hover:text-violet-400 transition"
-          >
-            Promoter Hub (20% Commission)
-          </button>
-        </div>
-      </main>
-
-      {/* Mobile-First Bottom Nav */}
-      <BottomNav
-        activeTab={currentView}
-        onChangeTab={(tab) => {
-          if (tab === 'deposit') { requireAuth(() => setCurrentView('deposit')); return; }
-          if (tab === 'wallet') { requireAuth(() => setCurrentView('wallet')); return; }
-          if (tab === 'account') { requireAuth(() => setCurrentView('account')); return; }
-          setCurrentView(tab);
-        }}
-        onOpenSupport={() => setSupportModalOpen(true)}
+      {/* Quick Profile Modal (used from Activity View) */}
+      <ProfileModal
+        isOpen={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+        onGoToAccount={() => setCurrentView('account')}
       />
 
       {/* Compulsory 100rs Deposit Modal */}
@@ -275,6 +296,9 @@ export default function App() {
         isOpen={supportModalOpen}
         onClose={() => setSupportModalOpen(false)}
       />
-    </div>
+
+      {/* Global Toast Notifications */}
+      <ToastViewport />
+    </>
   );
 }

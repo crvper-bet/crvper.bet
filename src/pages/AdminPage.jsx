@@ -12,7 +12,7 @@ import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
 import { soundStorage } from '../services/soundStorage';
 import { optimizeQrImageToDataUrl } from '../services/imageUtils';
-import { AnimatedNumber, StatusBadge, MiniBarChart } from '../components/ui/DesignSystem';
+import { AnimatedNumber, StatusBadge, MiniBarChart, AccessibleModal, showToast } from '../components/ui/DesignSystem';
 
 export default function AdminPage({ onExit }) {
   const { adminLoggedIn, loginAdmin, logoutAdmin } = useAuth();
@@ -78,12 +78,12 @@ export default function AdminPage({ onExit }) {
       if (url) setViewScreenshot(url);
       else {
         setViewScreenshot(null);
-        alert('No payment screenshot attached to this deposit.');
+        showToast('No payment screenshot attached to this deposit.', 'error');
       }
     } catch (err) {
       setProofError(err.message || 'Failed to load payment screenshot.');
       setViewScreenshot(null);
-      alert(err.message || 'Failed to load payment screenshot.');
+      showToast(err.message || 'Failed to load payment screenshot.', 'error');
     } finally {
       setProofLoading(false);
     }
@@ -104,12 +104,12 @@ export default function AdminPage({ onExit }) {
       if (url) setViewScreenshot(url);
       else {
         setViewScreenshot(null);
-        alert('No QR image attached to this withdrawal.');
+        showToast('No QR image attached to this withdrawal.', 'error');
       }
     } catch (err) {
       setProofError(err.message || 'Failed to load withdrawal QR.');
       setViewScreenshot(null);
-      alert(err.message || 'Failed to load withdrawal QR.');
+      showToast(err.message || 'Failed to load withdrawal QR.', 'error');
     } finally {
       setProofLoading(false);
     }
@@ -1075,7 +1075,8 @@ export default function AdminPage({ onExit }) {
         <button
           type="button"
           onClick={() => setMobileSidebarOpen(false)}
-          className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+          aria-label="Close navigation menu"
+          className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
         >
           <X className="w-4 h-4" />
         </button>
@@ -2620,7 +2621,7 @@ export default function AdminPage({ onExit }) {
         {/* LIVE CUSTOMER SUPPORT TAB */}
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {activeTab === 'support' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 h-[600px]">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 min-h-[420px] md:h-[min(600px,74dvh)]">
             {/* Conversation list */}
             <div className="fintech-card border-slate-800/70 rounded-2xl p-3 flex flex-col overflow-hidden">
               <div className="flex items-center justify-between mb-2">
@@ -3212,59 +3213,65 @@ export default function AdminPage({ onExit }) {
       {/* ═══════════════════════════════════════════════════════════════════ */}
       {/* SCREENSHOT / PROOF VIEWER MODAL */}
       {/* ═══════════════════════════════════════════════════════════════════ */}
-      {viewScreenshot && (
-        <div 
-          onClick={() => setViewScreenshot(null)}
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 cursor-pointer"
-        >
-          <div 
-            onClick={(e) => e.stopPropagation()} 
-            className="max-w-md w-full bg-[#0f172a] rounded-2xl p-4 border border-slate-700 shadow-2xl"
+      <AccessibleModal
+        isOpen={Boolean(viewScreenshot)}
+        onClose={() => setViewScreenshot(null)}
+        labelledBy="admin-proof-modal-title"
+        backdropClassName="bg-black/85 backdrop-blur-md"
+        containerClassName="max-w-md w-full fintech-card rounded-2xl p-4 border-slate-700 shadow-2xl animate-modal-in"
+      >
+        <div className="flex justify-between items-center mb-3">
+          <span id="admin-proof-modal-title" className="text-xs font-bold text-white flex items-center gap-1.5">
+            <Eye className="w-4 h-4 text-cyan-400" />
+            <span>Payment Proof / QR Image</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setViewScreenshot(null)}
+            aria-label="Close payment proof preview"
+            className="text-slate-400 hover:text-white p-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
           >
-            <div className="flex justify-between items-center mb-3">
-              <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                <Eye className="w-4 h-4 text-cyan-400" />
-                <span>Payment Proof / QR Image</span>
-              </span>
-              <button
-                onClick={() => setViewScreenshot(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
-              >
-                <XCircle className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="bg-black/90 p-2 rounded-xl flex items-center justify-center min-h-[180px] max-h-[70vh] overflow-hidden">
-              {proofLoading || viewScreenshot === 'loading' ? (
-                <div className="flex flex-col items-center gap-2 text-slate-300 py-10">
-                  <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
-                  <span className="text-xs font-semibold">Loading payment proof...</span>
-                </div>
-              ) : (
-                <img
-                  src={viewScreenshot}
-                  alt="Payment Proof"
-                  className="w-full max-h-[65vh] object-contain rounded-lg"
-                />
-              )}
-            </div>
-          </div>
+            <XCircle className="w-5 h-5" />
+          </button>
         </div>
-      )}
+        <div className="bg-black/90 p-2 rounded-xl flex items-center justify-center min-h-[180px] max-h-[70vh] overflow-hidden">
+          {proofLoading || viewScreenshot === 'loading' ? (
+            <div className="flex flex-col items-center gap-2 text-slate-300 py-10">
+              <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
+              <span className="text-xs font-semibold">Loading payment proof...</span>
+            </div>
+          ) : (
+            <img
+              src={viewScreenshot}
+              alt="Payment Proof"
+              className="w-full max-h-[65vh] object-contain rounded-lg"
+            />
+          )}
+        </div>
+      </AccessibleModal>
 
       {/* ═══════════════════════════════════════════════════════════════════ */}
       {/* REJECTION REASON MODAL */}
       {/* ═══════════════════════════════════════════════════════════════════ */}
-      {rejectionModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-          <div className="fintech-card border-rose-500/35 rounded-2xl p-5 max-w-md w-full animate-modal-in">
+      <AccessibleModal
+        isOpen={Boolean(rejectionModal)}
+        onClose={() => setRejectionModal(null)}
+        labelledBy="admin-rejection-modal-title"
+        backdropClassName="bg-black/80 backdrop-blur-md"
+        containerClassName="fintech-card border-rose-500/35 rounded-2xl p-5 max-w-md w-full animate-modal-in"
+      >
+        {rejectionModal && (
+          <>
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-black text-white flex items-center gap-2">
+              <h3 id="admin-rejection-modal-title" className="text-sm font-black text-white flex items-center gap-2">
                 <XCircle className="w-4 h-4 text-rose-400" />
                 <span>Reject {rejectionModal.type === 'deposit' ? 'Deposit Request' : 'Withdrawal Request'}</span>
               </h3>
               <button
+                type="button"
                 onClick={() => setRejectionModal(null)}
-                className="text-slate-400 hover:text-white"
+                aria-label="Close rejection dialog"
+                className="text-slate-400 hover:text-white rounded-lg p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
               >
                 <XCircle className="w-4 h-4" />
               </button>
@@ -3278,15 +3285,16 @@ export default function AdminPage({ onExit }) {
 
             <div className="space-y-3">
               <div>
-                <label className="text-[11px] font-bold text-slate-300 block mb-1">
+                <label htmlFor="admin-rejection-reason" className="text-[11px] font-bold text-slate-300 block mb-1">
                   Reason for Rejection
                 </label>
                 <input
+                  id="admin-rejection-reason"
                   type="text"
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
                   placeholder="Enter rejection reason..."
-                  className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-500"
+                  className="fintech-input text-xs focus:border-rose-500"
                   required
                 />
               </div>
@@ -3304,7 +3312,7 @@ export default function AdminPage({ onExit }) {
                     key={idx}
                     type="button"
                     onClick={() => setRejectionReason(reason)}
-                    className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px]"
+                    className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]"
                   >
                     {reason}
                   </button>
@@ -3315,42 +3323,50 @@ export default function AdminPage({ onExit }) {
                 <button
                   type="button"
                   onClick={() => setRejectionModal(null)}
-                  className="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold"
+                  className="btn-ghost flex-1 py-2 text-xs font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmRejection}
-                  className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-600/30"
+                  className="btn-danger flex-1 py-2 text-xs font-bold"
                 >
                   Confirm Rejection
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </AccessibleModal>
 
       {/* ═══════════════════════════════════════════════════════════════════ */}
       {/* PLAYER DETAILS & LEDGER MODAL */}
       {/* ═══════════════════════════════════════════════════════════════════ */}
-      {selectedPlayer && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-          <div className="fintech-card border-blue-500/30 rounded-3xl p-5 sm:p-6 max-w-2xl w-full max-h-[90vh] flex flex-col animate-modal-in">
+      <AccessibleModal
+        isOpen={Boolean(selectedPlayer)}
+        onClose={() => setSelectedPlayer(null)}
+        labelledBy="admin-player-modal-title"
+        backdropClassName="bg-black/80 backdrop-blur-md"
+        containerClassName="fintech-card border-blue-500/30 rounded-3xl p-5 sm:p-6 max-w-2xl w-full max-h-[90vh] flex flex-col animate-modal-in"
+      >
+        {selectedPlayer && (
+          <>
             <div className="flex items-start justify-between border-b border-slate-800 pb-4">
               <div>
-                <h3 className="text-base font-black text-white flex items-center gap-2">
+                <h3 id="admin-player-modal-title" className="text-base font-black text-white flex items-center gap-2">
                   <UserCheck className="w-5 h-5 text-emerald-400" />
                   <span>Player Vault &amp; Activity Ledger</span>
                 </h3>
-                <p className="text-xs text-slate-400 font-mono mt-0.5">
+                <p className="text-xs text-slate-400 tabular-nums-mono mt-0.5">
                   Phone: {selectedPlayer.phone} • ID: {selectedPlayer.id}
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedPlayer(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white"
+                aria-label="Close player ledger dialog"
+                className="p-1 rounded-lg text-slate-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
               >
                 <XCircle className="w-5 h-5" />
               </button>
@@ -3516,47 +3532,44 @@ export default function AdminPage({ onExit }) {
               <button
                 type="button"
                 onClick={() => setSelectedPlayer(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
+                className="btn-ghost px-4 py-2 text-xs font-bold"
               >
                 Close
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </AccessibleModal>
       {/* ═══════════════════════════════════════════════════════════════════ */}
       {/* PROMOTER PAYOUT DETAIL & ACTION MODAL */}
       {/* ═══════════════════════════════════════════════════════════════════ */}
-      {selectedPayout && (() => {
-        const freshPromo = promoterById.get(String(selectedPayout.promoterId));
-        const normStatus = normalizePayoutStatus(selectedPayout.status);
-        const badgeClass =
-          normStatus === 'SUCCESSFUL'
-            ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
-            : normStatus === 'PROCESSING'
-            ? 'bg-sky-950 text-sky-300 border border-sky-500/40'
-            : normStatus === 'REJECTED'
-            ? 'bg-rose-950 text-rose-300 border border-rose-500/40'
-            : 'bg-amber-950 text-amber-300 border border-amber-500/40';
-        const history = Array.isArray(selectedPayout.statusHistory) ? selectedPayout.statusHistory : [];
+      <AccessibleModal
+        isOpen={Boolean(selectedPayout)}
+        onClose={() => setSelectedPayout(null)}
+        labelledBy="admin-payout-modal-title"
+        backdropClassName="bg-black/80 backdrop-blur-md"
+        containerClassName="fintech-card border-violet-500/35 rounded-3xl p-5 sm:p-6 max-w-xl w-full max-h-[90vh] flex flex-col animate-modal-in"
+      >
+        {selectedPayout && (() => {
+          const freshPromo = promoterById.get(String(selectedPayout.promoterId));
+          const normStatus = normalizePayoutStatus(selectedPayout.status);
+          const history = Array.isArray(selectedPayout.statusHistory) ? selectedPayout.statusHistory : [];
 
-        return (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-            <div className="fintech-card border-violet-500/35 rounded-3xl p-5 sm:p-6 max-w-xl w-full max-h-[90vh] flex flex-col animate-modal-in">
+          return (
+            <>
               <div className="flex items-start justify-between border-b border-slate-800 pb-3.5">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-base font-black text-white">Payout Request Details</h3>
-                    <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${badgeClass}`}>
-                      {normStatus}
-                    </span>
+                    <h3 id="admin-payout-modal-title" className="text-base font-black text-white">Payout Request Details</h3>
+                    <StatusBadge status={normStatus} />
                   </div>
                   <div className="flex items-center gap-1.5 mt-1">
-                    <span className="font-mono text-xs text-indigo-300 font-bold">{selectedPayout.id}</span>
+                    <span className="tabular-nums-mono text-xs text-indigo-300 font-bold">{selectedPayout.id}</span>
                     <button
                       type="button"
                       onClick={() => copyToClipboard(selectedPayout.id)}
-                      className="text-slate-400 hover:text-white"
+                      aria-label="Copy withdrawal ID"
+                      className="text-slate-400 hover:text-white rounded p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                       title="Copy Withdrawal ID"
                     >
                       {copiedText === selectedPayout.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
@@ -3566,7 +3579,8 @@ export default function AdminPage({ onExit }) {
                 <button
                   type="button"
                   onClick={() => setSelectedPayout(null)}
-                  className="text-slate-400 hover:text-white p-1"
+                  aria-label="Close payout details dialog"
+                  className="text-slate-400 hover:text-white p-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                 >
                   <XCircle className="w-5 h-5" />
                 </button>
@@ -3730,27 +3744,33 @@ export default function AdminPage({ onExit }) {
                 <button
                   type="button"
                   onClick={() => setSelectedPayout(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
+                  className="btn-ghost px-4 py-2 text-xs font-bold"
                 >
                   Close
                 </button>
               </div>
-            </div>
-          </div>
-        );
-      })()}
+            </>
+          );
+        })()}
+      </AccessibleModal>
 
       {/* ═══════════════════════════════════════════════════════════════════ */}
       {/* PROMOTER PAYOUT STATUS CONFIRMATION MODAL (SUCCESSFUL / REJECTED) */}
       {/* ═══════════════════════════════════════════════════════════════════ */}
-      {payoutConfirmAction && (
-        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-          <div className={`fintech-card rounded-2xl p-5 max-w-md w-full space-y-3 animate-modal-in ${
-            payoutConfirmAction.targetStatus === 'SUCCESSFUL'
-              ? 'border-emerald-500/45'
-              : 'border-rose-500/45'
-          }`}>
-            <h3 className="text-sm font-black text-white flex items-center gap-2">
+      <AccessibleModal
+        isOpen={Boolean(payoutConfirmAction)}
+        onClose={() => !payoutActionLoading && setPayoutConfirmAction(null)}
+        labelledBy="admin-payout-confirm-title"
+        backdropClassName="bg-black/80 backdrop-blur-md z-[60]"
+        containerClassName={`fintech-card rounded-2xl p-5 max-w-md w-full space-y-3 animate-modal-in ${
+          payoutConfirmAction?.targetStatus === 'SUCCESSFUL'
+            ? 'border-emerald-500/45'
+            : 'border-rose-500/45'
+        }`}
+      >
+        {payoutConfirmAction && (
+          <>
+            <h3 id="admin-payout-confirm-title" className="text-sm font-black text-white flex items-center gap-2">
               {payoutConfirmAction.targetStatus === 'SUCCESSFUL' ? (
                 <BadgeCheck className="w-5 h-5 text-emerald-400" />
               ) : (
@@ -3770,15 +3790,16 @@ export default function AdminPage({ onExit }) {
             </p>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-300 block mb-1">
+              <label htmlFor="admin-payout-confirm-remarks" className="text-[11px] font-bold text-slate-300 block mb-1">
                 {payoutConfirmAction.targetStatus === 'SUCCESSFUL' ? 'Payment Reference / Remarks (Optional)' : 'Rejection Reason / Remarks'}
               </label>
               <textarea
+                id="admin-payout-confirm-remarks"
                 rows={2}
                 value={payoutConfirmAction.remarks}
                 onChange={(e) => setPayoutConfirmAction(prev => ({ ...prev, remarks: e.target.value }))}
                 placeholder={payoutConfirmAction.targetStatus === 'SUCCESSFUL' ? 'e.g., Paid via UPI UTR 123456789012' : 'e.g., Invalid UPI ID / verification failed'}
-                className="w-full bg-[#0b1220] border border-slate-700/70 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                className="fintech-input text-xs focus:border-purple-500"
               />
             </div>
 
@@ -3787,7 +3808,7 @@ export default function AdminPage({ onExit }) {
                 type="button"
                 disabled={payoutActionLoading}
                 onClick={() => setPayoutConfirmAction(null)}
-                className="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold"
+                className="btn-ghost flex-1 py-2 text-xs font-bold"
               >
                 Cancel
               </button>
@@ -3799,24 +3820,30 @@ export default function AdminPage({ onExit }) {
                   setPayoutConfirmAction(null);
                   await executePromoterPayoutTransition(payout, targetStatus, remarks);
                 }}
-                className={`flex-1 py-2 rounded-xl text-xs font-black shadow-lg ${
+                className={`flex-1 py-2 text-xs font-black ${
                   payoutConfirmAction.targetStatus === 'SUCCESSFUL'
-                    ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                    : 'bg-rose-600 hover:bg-rose-500 text-white'
+                    ? 'btn-success text-slate-950'
+                    : 'btn-danger'
                 }`}
               >
                 {payoutConfirmAction.targetStatus === 'SUCCESSFUL' ? 'Confirm Successful' : 'Confirm Reject & Refund'}
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </AccessibleModal>
 
       {/* Confirmation Action Modal */}
-      {confirmationModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-          <div className="fintech-card border-blue-500/35 rounded-2xl p-5 max-w-md w-full animate-modal-in">
-            <h3 className="text-sm font-black text-white flex items-center gap-2">
+      <AccessibleModal
+        isOpen={Boolean(confirmationModal)}
+        onClose={() => setConfirmationModal(null)}
+        labelledBy="admin-confirm-modal-title"
+        backdropClassName="bg-black/80 backdrop-blur-md"
+        containerClassName="fintech-card border-blue-500/35 rounded-2xl p-5 max-w-md w-full animate-modal-in"
+      >
+        {confirmationModal && (
+          <>
+            <h3 id="admin-confirm-modal-title" className="text-sm font-black text-white flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-emerald-400" />
               <span>{confirmationModal.title}</span>
             </h3>
@@ -3827,7 +3854,7 @@ export default function AdminPage({ onExit }) {
               <button
                 type="button"
                 onClick={() => setConfirmationModal(null)}
-                className="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold"
+                className="btn-ghost flex-1 py-2 text-xs font-bold"
               >
                 Cancel
               </button>
@@ -3838,14 +3865,14 @@ export default function AdminPage({ onExit }) {
                   setConfirmationModal(null);
                   if (fn) await fn();
                 }}
-                className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-500/20"
+                className="btn-success flex-1 py-2 text-xs font-bold"
               >
                 Confirm &amp; Proceed
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </AccessibleModal>
     </div>
   );
 }
