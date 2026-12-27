@@ -3,6 +3,23 @@
 // All writes go to Supabase first, then update local cache.
 
 import { supabase } from './supabase.js';
+import {
+  GENERIC_AUTH_ERROR,
+  assertRateLimitAllowed,
+  recordRateLimitAttempt,
+  clearRateLimit,
+  registerDeviceSession,
+  getDeviceSessions,
+  revokeDeviceSession,
+  revokeOtherDeviceSessions,
+  sanitizeText,
+  sanitizeUtr
+} from './security.js';
+import {
+  singleFlight,
+  invalidateSingleFlightCache,
+  consumeUserQuota
+} from './reliability.js';
 
 const STORAGE_KEYS = {
   USERS: 'crvper_users_v1',
@@ -708,62 +725,62 @@ export const storage = {
   },
 
   async getAdminSettingsAsync() {
-    if (isSupabaseReady()) {
-      const { data, error } = await supabase
-        .from('admin_settings')
-        .select('*')
-        .eq('id', 1)
-        .single();
-      if (!error && data) {
-        const envelope = this._parseQrEnvelope(data.qr_image_url);
-        const settings = {
-          ...DEFAULT_ADMIN_SETTINGS,
-          upiId: data.upi_id,
-          payeeName: resolvePayeeName(data.payee_name),
-          qrImageUrl: envelope.qrImageUrl,
-          minDeposit: Number(data.min_deposit || DEFAULT_ADMIN_SETTINGS.minDeposit),
-          maxDeposit: Number(envelope.promotions?.maxDeposit ?? DEFAULT_ADMIN_SETTINGS.maxDeposit),
-          minWithdraw: Number(data.min_withdraw),
-          signupBonus: Number(data.signup_bonus),
-          promoActive: envelope.promotions?.promoActive !== undefined ? Boolean(envelope.promotions.promoActive) : DEFAULT_ADMIN_SETTINGS.promoActive,
-          minQualifyingDeposit: Number(envelope.promotions?.minQualifyingDeposit ?? DEFAULT_ADMIN_SETTINGS.minQualifyingDeposit),
-          wageringPercentage: Number(envelope.promotions?.wageringPercentage ?? DEFAULT_ADMIN_SETTINGS.wageringPercentage),
-          aviatorWingoLimitMultiplier: Number(envelope.promotions?.aviatorWingoLimitMultiplier ?? DEFAULT_ADMIN_SETTINGS.aviatorWingoLimitMultiplier),
-          eligibleGames: envelope.promotions?.eligibleGames || DEFAULT_ADMIN_SETTINGS.eligibleGames,
-          auditLogs: envelope.auditLogs || [],
-          promoterPayouts: envelope.promoterPayouts || [],
-          soundModes: envelope.soundModes,
-        };
-        const normalizedEnvelopePayouts = (envelope.promoterPayouts || [])
-          .map(normalizePromoterPayout)
-          .filter(Boolean)
-          .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-        // Only sync envelope payouts to cache when the dedicated table is not active
-        const useDedicatedTable = await hasPromoterWithdrawalsTable();
-        if (!useDedicatedTable && Array.isArray(envelope.promoterPayouts)) {
-          safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, normalizedEnvelopePayouts);
-          settings.promoterPayouts = normalizedEnvelopePayouts;
-        } else {
-          settings.promoterPayouts = this.getPromoterPayouts();
-        }
-        safeStorageSet(STORAGE_KEYS.ADMIN_SETTINGS, settings);
-
-        // Dispatch events for changed sounds without storing multi-MB audio in localStorage
-        try {
-          if (envelope.soundData) {
-            Object.keys(envelope.soundData).forEach(key => {
-              window.dispatchEvent(new CustomEvent('crvper_sound_updated', {
-                detail: { key, dataUrl: envelope.soundData[key]?.dataUrl, meta: envelope.soundData[key] }
-              }));
-            });
+    return singleFlight('admin_settings', 10000, async () => {
+      if (isSupabaseReady()) {
+        const { data, error } = await supabase
+          .from('admin_settings')
+          .select('*')
+          .eq('id', 1)
+          .single();
+        if (!error && data) {
+          const envelope = this._parseQrEnvelope(data.qr_image_url);
+          const settings = {
+            ...DEFAULT_ADMIN_SETTINGS,
+            upiId: data.upi_id,
+            payeeName: resolvePayeeName(data.payee_name),
+            qrImageUrl: envelope.qrImageUrl,
+            minDeposit: Number(data.min_deposit || DEFAULT_ADMIN_SETTINGS.minDeposit),
+            maxDeposit: Number(envelope.promotions?.maxDeposit ?? DEFAULT_ADMIN_SETTINGS.maxDeposit),
+            minWithdraw: Number(data.min_withdraw),
+            signupBonus: Number(data.signup_bonus),
+            promoActive: envelope.promotions?.promoActive !== undefined ? Boolean(envelope.promotions.promoActive) : DEFAULT_ADMIN_SETTINGS.promoActive,
+            minQualifyingDeposit: Number(envelope.promotions?.minQualifyingDeposit ?? DEFAULT_ADMIN_SETTINGS.minQualifyingDeposit),
+            wageringPercentage: Number(envelope.promotions?.wageringPercentage ?? DEFAULT_ADMIN_SETTINGS.wageringPercentage),
+            aviatorWingoLimitMultiplier: Number(envelope.promotions?.aviatorWingoLimitMultiplier ?? DEFAULT_ADMIN_SETTINGS.aviatorWingoLimitMultiplier),
+            eligibleGames: envelope.promotions?.eligibleGames || DEFAULT_ADMIN_SETTINGS.eligibleGames,
+            auditLogs: envelope.auditLogs || [],
+            promoterPayouts: envelope.promoterPayouts || [],
+            soundModes: envelope.soundModes,
+          };
+          const normalizedEnvelopePayouts = (envelope.promoterPayouts || [])
+            .map(normalizePromoterPayout)
+            .filter(Boolean)
+            .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+          const useDedicatedTable = await hasPromoterWithdrawalsTable();
+          if (!useDedicatedTable && Array.isArray(envelope.promoterPayouts)) {
+            safeStorageSet(STORAGE_KEYS.PROMOTER_PAYOUTS, normalizedEnvelopePayouts);
+            settings.promoterPayouts = normalizedEnvelopePayouts;
+          } else {
+            settings.promoterPayouts = this.getPromoterPayouts();
           }
-          window.dispatchEvent(new CustomEvent('crvper_settings_updated'));
-        } catch {}
+          safeStorageSet(STORAGE_KEYS.ADMIN_SETTINGS, settings);
 
-        return settings;
+          try {
+            if (envelope.soundData) {
+              Object.keys(envelope.soundData).forEach(key => {
+                window.dispatchEvent(new CustomEvent('crvper_sound_updated', {
+                  detail: { key, dataUrl: envelope.soundData[key]?.dataUrl, meta: envelope.soundData[key] }
+                }));
+              });
+            }
+            window.dispatchEvent(new CustomEvent('crvper_settings_updated'));
+          } catch {}
+
+          return settings;
+        }
       }
-    }
-    return this.getAdminSettings();
+      return this.getAdminSettings();
+    });
   },
 
   getAdminSettings() {
@@ -859,6 +876,7 @@ export const storage = {
       }
     }
 
+    invalidateSingleFlightCache('admin_settings');
     broadcastRealtime('settings_updated', cacheCopy);
     window.dispatchEvent(new Event('crvper_settings_updated'));
     return updated;
@@ -893,18 +911,20 @@ export const storage = {
   },
 
   async getUsersAsync() {
-    if (isSupabaseReady()) {
-      const { data, error } = await supabase
-        .from('users')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (!error && data) {
-        const mapped = data.map(dbUserToApp);
-        safeStorageSet(STORAGE_KEYS.USERS, mapped);
-        return mapped;
+    return singleFlight('users_list', 4000, async () => {
+      if (isSupabaseReady()) {
+        const { data, error } = await supabase
+          .from('users')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (!error && data) {
+          const mapped = data.map(dbUserToApp);
+          safeStorageSet(STORAGE_KEYS.USERS, mapped);
+          return mapped;
+        }
       }
-    }
-    return this.getUsers();
+      return this.getUsers();
+    });
   },
 
   async refreshCurrentUserFromSupabase() {
@@ -994,9 +1014,30 @@ export const storage = {
     return null;
   },
 
-  async updateUserPassword(userId, newPassword) {
+  async updateUserPassword(userId, newPassword, currentPassword = null) {
     if (!userId || !newPassword || String(newPassword).length < 4) {
       throw new Error('New password must be at least 4 characters.');
+    }
+
+    if (currentPassword !== null) {
+      let matches = false;
+      if (isSupabaseReady()) {
+        const { data } = await supabase
+          .from('users')
+          .select('password')
+          .eq('id', userId)
+          .maybeSingle();
+        if (data) matches = String(data.password) === String(currentPassword);
+      }
+      if (!matches) {
+        const cachedUser = this.getUsers().find(u => u.id === userId) || this.getCurrentUser();
+        if (cachedUser?.password) {
+          matches = String(cachedUser.password) === String(currentPassword);
+        }
+      }
+      if (!matches) {
+        throw new Error('Current password does not match.');
+      }
     }
 
     if (isSupabaseReady()) {
@@ -1015,7 +1056,27 @@ export const storage = {
       safeStorageSet(STORAGE_KEYS.CURRENT_USER, { ...curr, password: newPassword });
       window.dispatchEvent(new Event('crvper_user_updated'));
     }
+    invalidateSingleFlightCache('users_list');
+    this.logAdminSettingChange(`Player ${userId.slice(-6)}`, 'USER_PASSWORD_CHANGE', '******', 'Updated').catch(() => {});
     return updated;
+  },
+
+  getDeviceSessions(userId) {
+    return getDeviceSessions(userId);
+  },
+
+  revokeDeviceSession(userId, sessionId) {
+    const ok = revokeDeviceSession(userId, sessionId);
+    if (ok) {
+      broadcastRealtime('session_revoked', { userId, sessionId });
+    }
+    return ok;
+  },
+
+  revokeOtherDeviceSessions(userId, currentSessionId = null) {
+    const count = revokeOtherDeviceSessions(userId);
+    broadcastRealtime('session_revoked', { userId, keepSessionId: currentSessionId });
+    return count;
   },
 
   async registerUser({ phone, password, inviteCode }) {
@@ -1119,6 +1180,8 @@ export const storage = {
     users.push(newUser);
     this.saveUsers(users);
     this.setCurrentUser(newUser);
+    registerDeviceSession(newUser.id, 'player');
+    invalidateSingleFlightCache('users_list');
 
     if (signupBonus > 0) {
       await this.addTransaction({
@@ -1134,7 +1197,10 @@ export const storage = {
   },
 
   async loginUser(phone, password) {
-    // Try Supabase first (with cold-wake retry if Supabase is resuming from hibernation)
+    const cleanPhone = String(phone || '').replace(/\D/g, '').trim() || String(phone || '').trim();
+    const rateKey = `login_user:${cleanPhone || 'unknown'}`;
+    assertRateLimitAllowed(rateKey, { maxAttempts: 6, windowMs: 120_000, lockMs: 120_000 });
+
     if (isSupabaseReady()) {
       try {
         const { data, error } = await withSupabaseRetry(() =>
@@ -1147,8 +1213,8 @@ export const storage = {
         );
 
         if (!error && data) {
+          clearRateLimit(rateKey);
           const user = dbUserToApp(data);
-          // Sync to local cache safely without throwing on quota errors
           try {
             const users = this.getUsers();
             const idx = users.findIndex(u => u.id === user.id);
@@ -1157,6 +1223,7 @@ export const storage = {
           } catch {}
           try {
             this.setCurrentUser(user);
+            registerDeviceSession(user.id, 'player');
           } catch {}
           return user;
         }
@@ -1165,11 +1232,16 @@ export const storage = {
       }
     }
 
-    // Fallback to localStorage
+    // Fallback to localStorage — identical generic error message prevents account enumeration
     const users = this.getUsers();
     const user = users.find(u => u.phone === phone && u.password === password);
-    if (!user) throw new Error('Invalid phone number or password');
+    if (!user) {
+      recordRateLimitAttempt(rateKey, { maxAttempts: 6, windowMs: 120_000, lockMs: 120_000 });
+      throw new Error(GENERIC_AUTH_ERROR);
+    }
+    clearRateLimit(rateKey);
     this.setCurrentUser(user);
+    registerDeviceSession(user.id, 'player');
     return user;
   },
 
@@ -1768,7 +1840,10 @@ export const storage = {
       throw new Error('You must be logged in to submit a deposit.');
     }
 
-    // 2. Load live admin deposit bounds (minDeposit / maxDeposit)
+    // 2. Per-user fair-use quota (max 15 deposit attempts / hour)
+    consumeUserQuota(targetUserId, 'deposit_requests', { maxRequests: 15, windowMs: 3600_000 });
+
+    // 3. Load live admin deposit bounds (minDeposit / maxDeposit)
     const settings = isSupabaseReady()
       ? await this.getAdminSettingsAsync().catch(() => this.getAdminSettings())
       : this.getAdminSettings();
@@ -1784,7 +1859,7 @@ export const storage = {
     }
 
     // 3. Strict UTR / UPI Transaction ID validation
-    const cleanUtr = String(utr || '').trim().toUpperCase();
+    const cleanUtr = sanitizeUtr(utr);
     if (!cleanUtr || cleanUtr === 'N/A' || cleanUtr === 'PENDING' || !/^[A-Z0-9]{8,35}$/.test(cleanUtr)) {
       throw new Error('Please enter a valid UTR / UPI Transaction ID (8 to 35 alphanumeric characters, e.g. 12-digit UTR).');
     }
@@ -2094,6 +2169,10 @@ export const storage = {
       });
     }
 
+    invalidateSingleFlightCache('deposits');
+    invalidateSingleFlightCache('users_list');
+    this.logAdminSettingChange('Admin', 'DEPOSIT_APPROVED', dep.id, `₹${dep.amount} for ${dep.userPhone || dep.userId}`).catch(() => {});
+
     broadcastRealtime('deposit_updated', {
       depositId: dep.id,
       userId: dep.userId,
@@ -2105,6 +2184,7 @@ export const storage = {
   },
 
   async rejectDeposit(depositId, reason = 'Verification Failed') {
+    const cleanReason = sanitizeText(reason || 'Verification Failed', 200);
     const deposits = await this.getDepositsAsync();
     const dep = deposits.find(d => d.id === depositId);
     if (!dep || dep.status !== 'PENDING') return;
@@ -2114,21 +2194,23 @@ export const storage = {
     if (isSupabaseReady()) {
       await supabase.from('deposits').update({
         status: 'REJECTED',
-        rejection_reason: reason,
+        rejection_reason: cleanReason,
         rejected_at: now
       }).eq('id', depositId);
     }
 
     dep.status = 'REJECTED';
-    dep.rejectionReason = reason;
+    dep.rejectionReason = cleanReason;
     dep.rejectedAt = now;
     safeStorageSet(STORAGE_KEYS.DEPOSITS, deposits);
+    invalidateSingleFlightCache('deposits');
+    this.logAdminSettingChange('Admin', 'DEPOSIT_REJECTED', dep.id, cleanReason).catch(() => {});
 
     // Update matching pending transaction to REJECTED
     const updatedReject = await this.updateTransactionStatus(
       (tx) => tx.userId === dep.userId && tx.type === 'DEPOSIT' && (tx.status === 'PENDING' || !tx.status),
       'REJECTED',
-      `Deposit Rejected (${reason})`
+      `Deposit Rejected (${cleanReason})`
     );
 
     if (!updatedReject) {
@@ -2136,7 +2218,7 @@ export const storage = {
         userId: dep.userId,
         type: 'DEPOSIT',
         amount: dep.amount,
-        description: `Deposit Rejected: ${reason}`,
+        description: `Deposit Rejected: ${cleanReason}`,
         status: 'REJECTED'
       });
     }
@@ -2235,6 +2317,8 @@ export const storage = {
   async createWithdrawalRequest({ userId, userPhone, amount, upiId, qrUrl }) {
     const user = this.getCurrentUser()?.id === userId ? this.getCurrentUser() : this.getUsers().find(u => u.id === userId);
     if (!user) throw new Error('You must be logged in.');
+
+    consumeUserQuota(userId, 'withdrawal_requests', { maxRequests: 10, windowMs: 3600_000 });
 
     const eligibility = this.getWithdrawalEligibility(userId);
 
@@ -2408,6 +2492,8 @@ export const storage = {
       });
     }
 
+    this.logAdminSettingChange('Admin', 'WITHDRAWAL_COMPLETED', withdrawalId, `₹${wth.amount}`).catch(() => {});
+
     broadcastRealtime('withdrawal_updated', {
       withdrawalId,
       userId: wth.userId,
@@ -2418,6 +2504,7 @@ export const storage = {
   },
 
   async rejectWithdrawal(withdrawalId, reason = 'Bank details invalid') {
+    const cleanReason = sanitizeText(reason || 'Bank details invalid', 200);
     const withdrawals = await this.getWithdrawalsAsync();
     const wth = withdrawals.find(w => w.id === withdrawalId);
     if (!wth || wth.status !== 'PENDING') return;
@@ -2427,21 +2514,22 @@ export const storage = {
     if (isSupabaseReady()) {
       await supabase.from('withdrawals').update({
         status: 'REJECTED',
-        rejection_reason: reason,
+        rejection_reason: cleanReason,
         rejected_at: now
       }).eq('id', withdrawalId);
     }
 
     wth.status = 'REJECTED';
-    wth.rejectionReason = reason;
+    wth.rejectionReason = cleanReason;
     wth.rejectedAt = now;
     safeStorageSet(STORAGE_KEYS.WITHDRAWALS, withdrawals);
+    this.logAdminSettingChange('Admin', 'WITHDRAWAL_REJECTED', withdrawalId, cleanReason).catch(() => {});
 
     // Update pending withdrawal transaction to REJECTED
     const updatedReject = await this.updateTransactionStatus(
       (tx) => tx.userId === wth.userId && tx.type === 'WITHDRAW' && (tx.status === 'PENDING' || !tx.status),
       'REJECTED',
-      `Withdrawal Rejected (${reason})`
+      `Withdrawal Rejected (${cleanReason})`
     );
 
     if (!updatedReject) {
@@ -2449,7 +2537,7 @@ export const storage = {
         userId: wth.userId,
         type: 'WITHDRAW',
         amount: wth.amount,
-        description: `Withdrawal Rejected (${reason})`,
+        description: `Withdrawal Rejected (${cleanReason})`,
         status: 'REJECTED'
       });
     }
@@ -2461,7 +2549,7 @@ export const storage = {
       userId: wth.userId,
       type: 'REFUND',
       amount: wth.amount,
-      description: `Withdrawal Refunded (${reason})`,
+      description: `Withdrawal Refunded (${cleanReason})`,
       status: 'CONFIRMED'
     });
 
@@ -2592,6 +2680,9 @@ export const storage = {
 
   async loginPromoter(phone, password) {
     const cleanPhone = String(phone || '').replace(/\D/g, '').trim() || phone;
+    const rateKey = `login_promoter:${cleanPhone || 'unknown'}`;
+    assertRateLimitAllowed(rateKey, { maxAttempts: 6, windowMs: 120_000, lockMs: 120_000 });
+
     if (isSupabaseReady()) {
       const { data, error } = await withSupabaseRetry(() =>
         supabase
@@ -2602,6 +2693,7 @@ export const storage = {
           .maybeSingle()
       );
       if (!error && data) {
+        clearRateLimit(rateKey);
         const p = dbPromoterToApp(data);
         const promoters = this.getPromoters();
         const idx = promoters.findIndex(pr => pr.id === p.id);
@@ -2613,7 +2705,11 @@ export const storage = {
     }
     const promoters = this.getPromoters();
     const p = promoters.find(item => (String(item.phone).replace(/\D/g, '').trim() === cleanPhone || item.phone === phone) && item.password === password);
-    if (!p) throw new Error('Invalid promoter credentials');
+    if (!p) {
+      recordRateLimitAttempt(rateKey, { maxAttempts: 6, windowMs: 120_000, lockMs: 120_000 });
+      throw new Error(GENERIC_AUTH_ERROR);
+    }
+    clearRateLimit(rateKey);
     this.setCurrentPromoter(p);
     return p;
   },

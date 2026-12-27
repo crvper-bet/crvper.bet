@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft, Wallet, ArrowDownLeft, ArrowUpRight, Copy, Check,
   Volume2, VolumeX, Headphones, Key, LogOut, Trophy, Award, Gift,
-  Sparkles, ChevronRight, CheckCircle2
+  Sparkles, ChevronRight, CheckCircle2, Smartphone, ShieldAlert
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
 import { storage } from '../services/storage';
+import { getCurrentSessionId } from '../services/security';
+import { formatDateTime } from '../services/formatters';
 import { AccessibleModal, AnimatedNumber, ConfirmDialog, showToast } from '../components/ui/DesignSystem';
 
 export default function AccountPage({
@@ -31,6 +33,15 @@ export default function AccountPage({
   const [passSuccess, setPassSuccess] = useState(false);
   const [updatingPass, setUpdatingPass] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [showSessionsModal, setShowSessionsModal] = useState(false);
+  const [sessions, setSessions] = useState(() => (user?.id ? storage.getDeviceSessions(user.id) : []));
+  const currentSessionId = getCurrentSessionId();
+
+  useEffect(() => {
+    if (user?.id && showSessionsModal) {
+      setSessions(storage.getDeviceSessions(user.id));
+    }
+  }, [user?.id, showSessionsModal]);
 
   if (!user) return null;
 
@@ -60,8 +71,8 @@ export default function AccountPage({
     setPassError('');
     setPassSuccess(false);
 
-    if (oldPassword !== user.password) {
-      setPassError('Current password does not match.');
+    if (!oldPassword) {
+      setPassError('Please enter your current password.');
       return;
     }
     if (!newPassword || newPassword.length < 4) {
@@ -75,7 +86,7 @@ export default function AccountPage({
 
     setUpdatingPass(true);
     try {
-      await storage.updateUserPassword(user.id, newPassword);
+      await storage.updateUserPassword(user.id, newPassword, oldPassword);
       refreshUser();
       setPassSuccess(true);
       sounds.playWin();
@@ -358,6 +369,23 @@ export default function AccountPage({
 
           <button
             type="button"
+            onClick={() => { sounds.playClick(); setSessions(storage.getDeviceSessions(user.id)); setShowSessionsModal(true); }}
+            className="w-full fintech-card hover:border-violet-500/30 rounded-2xl p-3.5 flex items-center justify-between transition group"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-violet-500/12 border border-violet-500/25 flex items-center justify-center text-violet-400">
+                <Smartphone className="w-4 h-4" />
+              </div>
+              <div className="text-left">
+                <span className="text-xs font-bold text-white block">Device Sessions &amp; Sign-Out</span>
+                <span className="text-[11px] text-slate-400">{sessions.length || 1} active session(s)</span>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-violet-400 transition" />
+          </button>
+
+          <button
+            type="button"
             onClick={() => { sounds.playClick(); onOpenSupport(); }}
             className="w-full fintech-card hover:border-blue-500/30 rounded-2xl p-3.5 flex items-center justify-between transition group"
           >
@@ -401,6 +429,89 @@ export default function AccountPage({
           logout();
         }}
       />
+
+      {/* Device Sessions Modal */}
+      <AccessibleModal
+        isOpen={showSessionsModal}
+        onClose={() => setShowSessionsModal(false)}
+        labelledBy="device-sessions-title"
+        backdropClassName="bg-black/80 backdrop-blur-md"
+        containerClassName="w-full max-w-md fintech-card rounded-3xl p-6 space-y-4 animate-modal-in"
+      >
+        <div>
+          <h3 id="device-sessions-title" className="text-lg font-extrabold text-white flex items-center gap-2">
+            <Smartphone className="w-5 h-5 text-violet-400" />
+            <span>Active Device Sessions</span>
+          </h3>
+          <p className="text-xs text-slate-400 mt-1">
+            Review devices logged into your account or revoke remote access immediately.
+          </p>
+        </div>
+
+        <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+          {sessions.length === 0 ? (
+            <div className="fintech-subcard rounded-2xl p-3.5 text-xs text-slate-400">
+              Current browser session active ({currentSessionId || 'active'}).
+            </div>
+          ) : (
+            sessions.map((s) => {
+              const isCurrent = s.sessionId === currentSessionId;
+              return (
+                <div key={s.sessionId} className="fintech-subcard rounded-2xl p-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-white truncate">{s.device}</span>
+                      {isCurrent && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-300">
+                          This Device
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-slate-400 block mt-0.5">
+                      Signed in {formatDateTime(s.createdAt)}
+                    </span>
+                  </div>
+                  {!isCurrent && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        storage.revokeDeviceSession(user.id, s.sessionId);
+                        setSessions(storage.getDeviceSessions(user.id));
+                        showToast('Device session revoked.', 'info');
+                      }}
+                      className="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-[11px] font-bold shrink-0"
+                    >
+                      Revoke
+                    </button>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              const revoked = storage.revokeOtherDeviceSessions(user.id, currentSessionId);
+              setSessions(storage.getDeviceSessions(user.id));
+              showToast(`Signed out ${revoked} other session(s).`, 'success');
+            }}
+            className="btn-danger flex-1 py-2.5 text-xs flex items-center justify-center gap-1.5"
+          >
+            <ShieldAlert className="w-3.5 h-3.5" />
+            <span>Sign Out All Other Devices</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowSessionsModal(false)}
+            className="btn-ghost px-4 py-2.5 text-xs"
+          >
+            Done
+          </button>
+        </div>
+      </AccessibleModal>
 
       {/* Change Password Modal */}
       <AccessibleModal

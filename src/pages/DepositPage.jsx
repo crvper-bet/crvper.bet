@@ -7,6 +7,8 @@ import { storage } from '../services/storage';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
 import { compressImageToDataUrl, formatBytes } from '../services/imageUtils';
+import { encryptSensitiveField, decryptSensitiveField } from '../services/security';
+import { formatCurrency, formatDateTime } from '../services/formatters';
 import { StatusBadge } from '../components/ui/DesignSystem';
 
 const QUICK_AMOUNTS = [100, 200, 500, 1000, 2000, 5000];
@@ -91,9 +93,48 @@ export default function DepositPage({ onBack }) {
   const [depositHistory, setDepositHistory] = useState(() =>
     user?.id ? storage.getDeposits(user.id) : []
   );
+  const [wizardStep, setWizardStep] = useState(1); // 1: Amount & Pay, 2: Proof & UTR, 3: Review & Submit
+  const [restoredDraftBanner, setRestoredDraftBanner] = useState(false);
 
   const fileInputRef = useRef(null);
   const submitLockRef = useRef(false);
+  const draftKey = user?.id ? `crvper_deposit_draft_v1_${user.id}` : null;
+
+  // Restore encrypted multi-step deposit draft on load
+  useEffect(() => {
+    if (!draftKey) return;
+    let alive = true;
+    (async () => {
+      try {
+        const raw = localStorage.getItem(draftKey);
+        if (!raw) return;
+        const plain = await decryptSensitiveField(raw);
+        if (!plain || !alive) return;
+        const parsed = JSON.parse(plain);
+        if (parsed && (parsed.utr || (parsed.amount && String(parsed.amount) !== String(amount)))) {
+          if (parsed.amount) setAmount(String(parsed.amount));
+          if (parsed.utr) setUtr(String(parsed.utr));
+          if (parsed.step && [1, 2, 3].includes(parsed.step)) setWizardStep(parsed.step);
+          setRestoredDraftBanner(true);
+        }
+      } catch {}
+    })();
+    return () => { alive = false; };
+  }, [draftKey]);
+
+  // Persist encrypted draft on change
+  useEffect(() => {
+    if (!draftKey || submittedRecord) return;
+    const t = setTimeout(async () => {
+      try {
+        if (!utr && wizardStep === 1 && Number(amount) === Math.max(100, minDeposit)) return;
+        const payload = JSON.stringify({ amount, utr, step: wizardStep, updatedAt: Date.now() });
+        const enc = await encryptSensitiveField(payload);
+        localStorage.setItem(draftKey, enc);
+      } catch {}
+    }, 350);
+    return () => clearTimeout(t);
+  }, [draftKey, amount, utr, wizardStep, minDeposit, submittedRecord]);
 
   useEffect(() => {
     let isMounted = true;
@@ -378,6 +419,11 @@ export default function DepositPage({ onBack }) {
       setSelectedFileName('');
       setProofSizeLabel('');
       setUtr('');
+      setWizardStep(1);
+      setRestoredDraftBanner(false);
+      if (draftKey) {
+        try { localStorage.removeItem(draftKey); } catch {}
+      }
       if (fileInputRef.current) fileInputRef.current.value = '';
       setDepositHistory(storage.getDeposits(user.id));
       sounds.playWin();
@@ -468,6 +514,47 @@ export default function DepositPage({ onBack }) {
           </div>
         ) : (
           <form onSubmit={handleSubmitDeposit} className="space-y-4">
+            {/* Multi-Step Guided Progress + Draft Restore Indicator */}
+            <div className="fintech-card rounded-2xl p-3 space-y-2.5">
+              <div className="grid grid-cols-3 gap-2 text-[11px] font-bold">
+                {[
+                  { id: 1, label: '1. Amount & Pay' },
+                  { id: 2, label: '2. Proof & UTR' },
+                  { id: 3, label: '3. Submit' }
+                ].map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setWizardStep(s.id)}
+                    className={`py-2 px-2 rounded-xl border text-center transition ${
+                      wizardStep === s.id
+                        ? 'bg-blue-600/20 border-blue-500/50 text-white'
+                        : 'bg-[#0b1220] border-slate-800 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+              {restoredDraftBanner && (
+                <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-blue-500/10 border border-blue-500/25 text-[11px] text-blue-200">
+                  <span>Restored your saved encrypted deposit draft.</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRestoredDraftBanner(false);
+                      setUtr('');
+                      setWizardStep(1);
+                      if (draftKey) try { localStorage.removeItem(draftKey); } catch {}
+                    }}
+                    className="text-blue-300 underline font-semibold shrink-0"
+                  >
+                    Discard
+                  </button>
+                </div>
+              )}
+            </div>
+
             {/* 1. Deposit Amount Section */}
             <div className="fintech-card rounded-3xl p-4 sm:p-5 space-y-3.5">
               <div className="flex items-center justify-between">
@@ -790,10 +877,10 @@ export default function DepositPage({ onBack }) {
                 <div key={d.id} className="fintech-subcard flex items-center justify-between p-3 rounded-xl text-xs gap-2">
                   <div className="min-w-0">
                     <span className="tabular-nums-mono font-bold text-white block">
-                      ₹{Number(d.amount || 0).toLocaleString('en-IN')}
+                      {formatCurrency(d.amount)}
                     </span>
-                    <span className="text-[10px] text-slate-400 tabular-nums-mono block truncate">
-                      UTR: {d.utr} • {d.createdAt ? new Date(d.createdAt).toLocaleString() : ''}
+                    <span className="text-[11px] text-slate-400 tabular-nums-mono block truncate">
+                      UTR: {d.utr} • {formatDateTime(d.createdAt)}
                     </span>
                     {d.rejectionReason && (
                       <span className="text-[10px] text-rose-400 block mt-0.5">

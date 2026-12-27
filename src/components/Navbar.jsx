@@ -1,11 +1,12 @@
 import React from 'react';
-import { User, Headphones, Plus, Zap } from 'lucide-react';
+import { User, Headphones, Plus, Zap, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
 import { AnimatedNumber } from './ui/DesignSystem';
 
 export default function Navbar({
   onGoHome,
+  onOpenCommandPalette,
   onOpenSupport,
   onOpenProfile,
   onOpenPromoter,
@@ -77,6 +78,25 @@ export default function Navbar({
                 <span className="hidden xs:inline">Deposit</span>
               </button>
             </div>
+          )}
+
+          {/* Command Palette (Ctrl/Cmd + K) */}
+          {onOpenCommandPalette && (
+            <button
+              type="button"
+              onClick={() => {
+                sounds.playClick();
+                onOpenCommandPalette();
+              }}
+              aria-label="Open Command Palette (Ctrl+K)"
+              title="Quick Search & Shortcuts (Ctrl+K)"
+              className="p-2 sm:px-2.5 sm:py-1.5 rounded-xl bg-[#0d1424] hover:bg-[#131d33] border border-slate-800/90 hover:border-blue-500/40 text-slate-300 hover:text-white transition flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+            >
+              <Search className="w-4 h-4" />
+              <span className="hidden md:inline text-[11px] tabular-nums-mono font-semibold text-slate-400">
+                ⌘K
+              </span>
+            </button>
           )}
 
           {/* Support */}

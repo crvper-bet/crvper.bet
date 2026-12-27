@@ -1,13 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { History, ArrowDownLeft, ArrowUpRight, Gift, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { History, ArrowDownLeft, ArrowUpRight, Gift, RefreshCw, Search } from 'lucide-react';
 import { storage } from '../services/storage';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
+import { formatCurrency, formatDateTime } from '../services/formatters';
 import { StatusBadge, EmptyState, Skeleton } from './ui/DesignSystem';
 
 export default function ActivityView() {
   const { user } = useAuth();
   const [filterTab, setFilterTab] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   // Instant cache-first hydration so Activity opens in 0ms on mobile
   const [transactions, setTransactions] = useState(() =>
     user?.id ? storage.getTransactions(user.id) : []
@@ -76,6 +79,36 @@ export default function ActivityView() {
     loadData(true);
   };
 
+  const q = searchQuery.trim().toLowerCase();
+  const matchesStatus = (s) => {
+    if (statusFilter === 'ALL') return true;
+    const up = String(s || '').toUpperCase();
+    if (statusFilter === 'CONFIRMED') return ['APPROVED', 'CONFIRMED', 'COMPLETED', 'SUCCESSFUL'].includes(up);
+    return up === statusFilter;
+  };
+
+  const filteredDeposits = useMemo(() => deposits.filter((d) => {
+    if (!matchesStatus(d.status)) return false;
+    if (!q) return true;
+    return String(d.utr || '').toLowerCase().includes(q) || String(d.amount || '').includes(q);
+  }), [deposits, statusFilter, q]);
+
+  const filteredWithdrawals = useMemo(() => withdrawals.filter((w) => {
+    if (!matchesStatus(w.status)) return false;
+    if (!q) return true;
+    return String(w.upiId || '').toLowerCase().includes(q) || String(w.amount || '').includes(q);
+  }), [withdrawals, statusFilter, q]);
+
+  const filteredTransactions = useMemo(() => transactions.filter((t) => {
+    if (!matchesStatus(t.status)) return false;
+    if (!q) return true;
+    return (
+      String(t.description || '').toLowerCase().includes(q) ||
+      String(t.type || '').toLowerCase().includes(q) ||
+      String(t.amount || '').includes(q)
+    );
+  }), [transactions, statusFilter, q]);
+
   return (
     <div className="w-full max-w-lg mx-auto p-4 pb-28 select-none animate-fade-up">
       {/* Header */}
@@ -125,6 +158,37 @@ export default function ActivityView() {
         ))}
       </div>
 
+      {/* Search & Status Filters */}
+      <div className="mb-4 space-y-2.5">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search activity by UTR, description, UPI ID, or amount"
+            placeholder="Search UTR, UPI ID, amount, or type..."
+            className="fintech-input pl-9 py-2 text-xs"
+          />
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {['ALL', 'PENDING', 'CONFIRMED', 'REJECTED'].map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStatusFilter(st)}
+              className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0 transition border ${
+                statusFilter === st
+                  ? 'bg-blue-600/20 text-blue-300 border-blue-500/40'
+                  : 'bg-[#0d1424] text-slate-400 border-slate-800 hover:text-white'
+              }`}
+            >
+              {st}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Loading Skeleton */}
       {loading && transactions.length === 0 && (
         <div className="space-y-2.5">
@@ -146,10 +210,10 @@ export default function ActivityView() {
       {/* Deposits Tab */}
       {!loading && filterTab === 'deposits' && (
         <div className="space-y-2.5">
-          {deposits.length === 0 ? (
-            <EmptyState icon={ArrowDownLeft} title="No deposits yet" description="Your deposit requests and confirmations will appear here." />
+          {filteredDeposits.length === 0 ? (
+            <EmptyState icon={ArrowDownLeft} title="No matching deposits" description="Your deposit requests and confirmations will appear here." />
           ) : (
-            deposits.map((dep) => (
+            filteredDeposits.map((dep) => (
               <div
                 key={dep.id}
                 className="fintech-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-slate-700/80 transition"
@@ -160,13 +224,13 @@ export default function ActivityView() {
                   </div>
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-white tabular-nums-mono block">
-                      ₹{Number(dep.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      {formatCurrency(dep.amount)}
                     </span>
                     <span className="text-[11px] text-slate-400 block tabular-nums-mono truncate">
                       UTR: {dep.utr || 'N/A'}
                     </span>
-                    <span className="text-[10px] text-slate-500">
-                      {new Date(dep.createdAt).toLocaleString('en-IN')}
+                    <span className="text-[11px] text-slate-500">
+                      {formatDateTime(dep.createdAt)}
                     </span>
                   </div>
                 </div>
@@ -180,10 +244,10 @@ export default function ActivityView() {
       {/* Withdrawals Tab */}
       {!loading && filterTab === 'withdrawals' && (
         <div className="space-y-2.5">
-          {withdrawals.length === 0 ? (
-            <EmptyState icon={ArrowUpRight} title="No withdrawals yet" description="Submit a withdrawal to track its live status here." />
+          {filteredWithdrawals.length === 0 ? (
+            <EmptyState icon={ArrowUpRight} title="No matching withdrawals" description="Submit a withdrawal to track its live status here." />
           ) : (
-            withdrawals.map((wth) => (
+            filteredWithdrawals.map((wth) => (
               <div
                 key={wth.id}
                 className="fintech-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-slate-700/80 transition"
@@ -194,13 +258,13 @@ export default function ActivityView() {
                   </div>
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-white tabular-nums-mono block">
-                      ₹{Number(wth.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      {formatCurrency(wth.amount)}
                     </span>
                     <span className="text-[11px] text-slate-400 tabular-nums-mono block truncate">
                       To: {wth.upiId}
                     </span>
-                    <span className="text-[10px] text-slate-500">
-                      {new Date(wth.createdAt).toLocaleString('en-IN')}
+                    <span className="text-[11px] text-slate-500">
+                      {formatDateTime(wth.createdAt)}
                     </span>
                   </div>
                 </div>
@@ -214,11 +278,11 @@ export default function ActivityView() {
       {/* All History Tab */}
       {!loading && filterTab === 'all' && (
         <div className="space-y-2">
-          {transactions.length === 0 ? (
-            <EmptyState icon={History} title="No transactions yet" description="Start playing or make a deposit to see your ledger." />
+          {filteredTransactions.length === 0 ? (
+            <EmptyState icon={History} title="No matching transactions" description="Start playing or make a deposit to see your ledger." />
           ) : (
-            transactions.map((tx) => {
-              const isPositive = tx.type === 'BONUS' || tx.type === 'DEPOSIT' || tx.type === 'REFUND' || tx.type === 'WIN';
+            filteredTransactions.map((tx) => {
+              const isPositive = tx.type === 'BONUS' || tx.type === 'DEPOSIT' || tx.type === 'REFUND' || tx.type === 'WIN' || tx.type === 'GAME_WIN';
               return (
                 <div
                   key={tx.id}
@@ -244,18 +308,18 @@ export default function ActivityView() {
                     </div>
                     <div className="min-w-0">
                       <span className="text-xs font-semibold text-white block truncate">{tx.description}</span>
-                      <span className="text-[10px] text-slate-400">
-                        {new Date(tx.timestamp).toLocaleString('en-IN')}
+                      <span className="text-[11px] text-slate-400">
+                        {formatDateTime(tx.timestamp)}
                       </span>
                     </div>
                   </div>
 
                   <div className="text-right shrink-0">
                     <span className={`text-xs tabular-nums-mono font-bold block ${isPositive ? 'text-emerald-400' : 'text-slate-200'}`}>
-                      {isPositive ? '+' : '-'}₹{Number(tx.amount).toFixed(2)}
+                      {isPositive ? '+' : '-'}{formatCurrency(tx.amount)}
                     </span>
                     <div className="mt-0.5">
-                      <StatusBadge status={tx.status} showIcon={false} className="text-[9px] px-1.5 py-0" />
+                      <StatusBadge status={tx.status} showIcon={false} className="text-[10px] px-1.5 py-0" />
                     </div>
                   </div>
                 </div>

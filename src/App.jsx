@@ -32,6 +32,9 @@ import QuantumDiceGame from './games/QuantumDiceGame';
 import PlinkoGame from './games/PlinkoGame';
 import { realtimeSync } from './services/realtimeSync';
 import { ToastViewport } from './components/ui/DesignSystem';
+import SectionErrorBoundary from './components/ui/SectionErrorBoundary';
+import CommandPalette from './components/CommandPalette';
+import OnboardingTour from './components/OnboardingTour';
 
 export default function App() {
   const { user, showCompulsoryModal, setShowCompulsoryModal } = useAuth();
@@ -41,13 +44,79 @@ export default function App() {
     realtimeSync.init();
   }, []);
 
-  // Navigation state
-  const [currentView, setCurrentView] = useState('home'); // 'home' | 'auth' | 'deposit' | 'withdraw' | 'admin' | 'promoter' | 'activity' | 'account'
-  const [activeGame, setActiveGame] = useState(null); // 'mines' | 'wingo' | 'aviator' | 'tower' | 'dice' | 'plinko'
+  // Navigation state initialized from deep-link query params (?view=...&game=...)
+  const [currentView, setCurrentView] = useState(() => {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const v = p.get('view');
+      if (['home', 'auth', 'deposit', 'withdraw', 'wallet', 'admin', 'promoter', 'activity', 'account'].includes(v)) {
+        return v;
+      }
+    } catch {}
+    return 'home';
+  });
+  const [activeGame, setActiveGame] = useState(() => {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const g = p.get('game');
+      if (['mines', 'wingo', 'aviator', 'tower', 'dice', 'plinko'].includes(g)) {
+        return g;
+      }
+    } catch {}
+    return null;
+  });
 
   // Modals
   const [supportModalOpen, setSupportModalOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+
+  // Sync deep-link URL query parameters so exact views/games are shareable
+  React.useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      if (activeGame) {
+        url.searchParams.set('game', activeGame);
+        url.searchParams.delete('view');
+      } else {
+        url.searchParams.delete('game');
+        if (currentView && currentView !== 'home') {
+          url.searchParams.set('view', currentView);
+        } else {
+          url.searchParams.delete('view');
+        }
+      }
+      window.history.replaceState({}, '', url.toString());
+    } catch {}
+  }, [currentView, activeGame]);
+
+  // Global Command Palette shortcut (Ctrl+K / Cmd+K)
+  React.useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Show first-time onboarding tour once for signed-in players
+  React.useEffect(() => {
+    if (!user) return;
+    try {
+      const seen = localStorage.getItem('crvper_onboarding_seen_v1');
+      if (!seen) {
+        const timer = setTimeout(() => {
+          setTourOpen(true);
+          localStorage.setItem('crvper_onboarding_seen_v1', '1');
+        }, 700);
+        return () => clearTimeout(timer);
+      }
+    } catch {}
+  }, [user?.id]);
 
   // If user is not logged in and wants to play/transact, prompt AuthPage
   const requireAuth = (callback) => {
@@ -169,16 +238,19 @@ export default function App() {
     if (currentView === 'activity') {
       return (
         <div className="min-h-screen bg-[#060b14]">
-          <Navbar
-            onGoHome={() => { setActiveGame(null); setCurrentView('home'); }}
-            onOpenSupport={() => setSupportModalOpen(true)}
-            onOpenProfile={() => setProfileModalOpen(true)}
-            onOpenPromoter={() => setCurrentView('promoter')}
-            onOpenAdmin={() => setCurrentView('admin')}
-            onGoToDeposit={() => setCurrentView('deposit')}
-            onGoToWallet={() => setCurrentView('wallet')}
-          />
+        <Navbar
+          onGoHome={() => { setActiveGame(null); setCurrentView('home'); }}
+          onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+          onOpenSupport={() => setSupportModalOpen(true)}
+          onOpenProfile={() => setProfileModalOpen(true)}
+          onOpenPromoter={() => setCurrentView('promoter')}
+          onOpenAdmin={() => setCurrentView('admin')}
+          onGoToDeposit={() => setCurrentView('deposit')}
+          onGoToWallet={() => setCurrentView('wallet')}
+        />
+        <SectionErrorBoundary name="Activity Ledger">
           <ActivityView />
+        </SectionErrorBoundary>
           <BottomNav
             activeTab={currentView}
             onChangeTab={(tab) => {
@@ -199,6 +271,7 @@ export default function App() {
         {/* Top Navbar */}
         <Navbar
           onGoHome={() => { setActiveGame(null); setCurrentView('home'); }}
+          onOpenCommandPalette={() => setCommandPaletteOpen(true)}
           onOpenSupport={() => setSupportModalOpen(true)}
           onOpenProfile={() => {
             if (!user) setCurrentView('auth');
@@ -210,33 +283,37 @@ export default function App() {
           onGoToWallet={() => requireAuth(() => setCurrentView('wallet'))}
         />
 
-        {/* Main Content Area */}
+        {/* Main Content Area (Bulkhead-isolated sections) */}
         <main className="flex-1 pb-28">
-          {/* Carousel Banner */}
-          <BannerCarousel onActionClick={handleBannerAction} />
+          <SectionErrorBoundary name="Promotions Banner">
+            <BannerCarousel onActionClick={handleBannerAction} />
+          </SectionErrorBoundary>
 
-          {/* Live Wallet Card */}
-          <WalletCard
-            onWalletClick={() => requireAuth(() => setCurrentView('wallet'))}
-            onDepositClick={() => requireAuth(() => setCurrentView('deposit'))}
-            onWithdrawClick={() => requireAuth(() => {
-              if (!user?.hasDeposited) {
-                setShowCompulsoryModal(true);
-              } else {
-                setCurrentView('withdraw');
-              }
-            })}
-          />
+          <SectionErrorBoundary name="Wallet Vault">
+            <WalletCard
+              onWalletClick={() => requireAuth(() => setCurrentView('wallet'))}
+              onDepositClick={() => requireAuth(() => setCurrentView('deposit'))}
+              onWithdrawClick={() => requireAuth(() => {
+                if (!user?.hasDeposited) {
+                  setShowCompulsoryModal(true);
+                } else {
+                  setCurrentView('withdraw');
+                }
+              })}
+            />
+          </SectionErrorBoundary>
 
-          {/* 2x3 Games Grid */}
-          <GamesGrid
-            onSelectGame={(gameId) => {
-              requireAuth(() => setActiveGame(gameId));
-            }}
-          />
+          <SectionErrorBoundary name="Games Lobby">
+            <GamesGrid
+              onSelectGame={(gameId) => {
+                requireAuth(() => setActiveGame(gameId));
+              }}
+            />
+          </SectionErrorBoundary>
 
-          {/* Live Leaderboard & Payouts */}
-          <Leaderboard />
+          <SectionErrorBoundary name="Live Leaderboard">
+            <Leaderboard />
+          </SectionErrorBoundary>
 
           {/* Footer Admin & Promoter Links */}
           <div className="max-w-5xl mx-auto px-4 mt-8 mb-4 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs text-slate-500">
@@ -275,7 +352,28 @@ export default function App() {
 
   return (
     <>
-      {renderView()}
+      <SectionErrorBoundary name="Active View">
+        {renderView()}
+      </SectionErrorBoundary>
+
+      <CommandPalette
+        isOpen={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        user={user}
+        onNavigateView={(view) => {
+          setActiveGame(null);
+          if (['admin', 'promoter', 'home'].includes(view)) {
+            setCurrentView(view);
+          } else {
+            requireAuth(() => setCurrentView(view));
+          }
+        }}
+        onSelectGame={(gameId) => requireAuth(() => setActiveGame(gameId))}
+        onOpenSupport={() => setSupportModalOpen(true)}
+        onStartTour={() => setTourOpen(true)}
+      />
+
+      <OnboardingTour isOpen={tourOpen} onClose={() => setTourOpen(false)} />
 
       {/* Quick Profile Modal (used from Activity View) */}
       <ProfileModal

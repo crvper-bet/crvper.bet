@@ -148,6 +148,10 @@ class RealtimeSyncService {
         emit('crvper_promoter_updated', event.payload);
       });
 
+      this.channel.on('broadcast', { event: 'session_revoked' }, (event) => {
+        emit('crvper_session_revoked', event.payload || {});
+      });
+
       // ── Postgres Changes (Safety Net for direct DB updates) ──
       this.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'admin_settings' }, async () => {
         try {

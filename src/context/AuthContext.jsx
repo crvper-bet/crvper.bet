@@ -1,5 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { storage } from '../services/storage';
+import {
+  GENERIC_AUTH_ERROR,
+  assertRateLimitAllowed,
+  clearRateLimit,
+  getCurrentSessionId,
+  recordRateLimitAttempt
+} from '../services/security';
 
 const AuthContext = createContext();
 
@@ -18,7 +25,7 @@ export const AuthProvider = ({ children }) => {
   const [showCompulsoryModal, setShowCompulsoryModal] = useState(false);
   const [walletFlash, setWalletFlash] = useState(null); // { amount, type: 'up' | 'down' }
 
-  // Listen to cross-component wallet updates
+  // Listen to cross-component wallet updates & remote session revocation
   useEffect(() => {
     const handleWalletDelta = (e) => {
       const fresh = storage.getCurrentUser();
@@ -47,16 +54,47 @@ export const AuthProvider = ({ children }) => {
       setPromoter(storage.getCurrentPromoter());
     };
 
+    const handleSessionRevoked = (e) => {
+      const detail = e?.detail || {};
+      const curr = storage.getCurrentUser();
+      if (!curr || !detail.userId || String(curr.id) !== String(detail.userId)) return;
+      const mySessionId = getCurrentSessionId();
+      if (
+        (detail.sessionId && detail.sessionId === mySessionId) ||
+        (detail.keepSessionId && detail.keepSessionId !== mySessionId)
+      ) {
+        storage.setCurrentUser(null);
+        setUser(null);
+      }
+    };
+
     window.addEventListener('crvper_wallet_delta', handleWalletDelta);
     window.addEventListener('crvper_user_updated', handleUserUpdate);
     window.addEventListener('crvper_promoter_updated', handlePromoterUpdate);
+    window.addEventListener('crvper_session_revoked', handleSessionRevoked);
 
     return () => {
       window.removeEventListener('crvper_wallet_delta', handleWalletDelta);
       window.removeEventListener('crvper_user_updated', handleUserUpdate);
       window.removeEventListener('crvper_promoter_updated', handlePromoterUpdate);
+      window.removeEventListener('crvper_session_revoked', handleSessionRevoked);
     };
   }, []);
+
+  // Verify HttpOnly server admin session if local flag is present
+  useEffect(() => {
+    if (!adminLoggedIn || typeof fetch === 'undefined') return;
+    fetch('/api/admin-auth', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && data.authenticated === false && !import.meta.env?.DEV) {
+          localStorage.removeItem(ADMIN_AUTH_KEY);
+          localStorage.removeItem(LEGACY_ADMIN_AUTH_KEY);
+          setAdminLoggedIn(false);
+        }
+      })
+      .catch(() => {});
+  }, [adminLoggedIn]);
 
   const login = async (phone, password) => {
     const logged = await storage.loginUser(phone, password);
@@ -71,26 +109,53 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    const cur = storage.getCurrentUser();
+    const sid = getCurrentSessionId();
+    if (cur?.id && sid) {
+      try { storage.revokeDeviceSession(cur.id, sid); } catch {}
+    }
     storage.setCurrentUser(null);
     setUser(null);
   };
 
-  const loginAdmin = (username, password) => {
-    const expectedUser = import.meta.env?.VITE_ADMIN_USERNAME || 'crvvper';
-    const expectedPass = import.meta.env?.VITE_ADMIN_PASSWORD || 'crvvper@123';
-    if (username === expectedUser && password === expectedPass) {
+  // Server-backed admin authentication (never embeds VITE_ADMIN_* secrets in production bundle)
+  const loginAdmin = async (username, password) => {
+    const rateKey = 'admin_portal_login';
+    assertRateLimitAllowed(rateKey, { maxAttempts: 6, windowMs: 300_000, lockMs: 300_000 });
+
+    const res = await fetch('/api/admin-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ username, password })
+    });
+
+    if (res.ok) {
+      clearRateLimit(rateKey);
       localStorage.setItem(ADMIN_AUTH_KEY, 'true');
       localStorage.removeItem(LEGACY_ADMIN_AUTH_KEY);
       setAdminLoggedIn(true);
       return true;
     }
-    throw new Error('Invalid Admin Credentials!');
+
+    const payload = await res.json().catch(() => ({}));
+    if (res.status === 429) {
+      throw new Error(payload.error || 'Too many login attempts. Please wait and try again.');
+    }
+    if (res.status === 503 && payload.code === 'ADMIN_ENV_MISSING') {
+      throw new Error(payload.error);
+    }
+    recordRateLimitAttempt(rateKey, { maxAttempts: 6, windowMs: 300_000, lockMs: 300_000 });
+    throw new Error(GENERIC_AUTH_ERROR);
   };
 
   const logoutAdmin = () => {
     localStorage.removeItem(ADMIN_AUTH_KEY);
     localStorage.removeItem(LEGACY_ADMIN_AUTH_KEY);
     setAdminLoggedIn(false);
+    if (typeof fetch !== 'undefined') {
+      fetch('/api/admin-auth', { method: 'DELETE', credentials: 'include' }).catch(() => {});
+    }
   };
 
   const loginPromoter = async (phone, password) => {

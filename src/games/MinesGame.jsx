@@ -43,6 +43,7 @@ export default function MinesGame({ onBack }) {
   const [lastWin, setLastWin] = useState(null);
   const [provablyFairHash, setProvablyFairHash] = useState('');
   const [showFairModal, setShowFairModal] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [autoCashoutTarget, setAutoCashoutTarget] = useState('');
   const [roundFairMode, setRoundFairMode] = useState(false);
 
@@ -384,21 +385,33 @@ export default function MinesGame({ onBack }) {
               </select>
             </div>
 
-            {/* Auto-Cashout Multiplier (Optional) */}
+            {/* Progressive Disclosure: Advanced Options */}
             <div>
-              <label htmlFor="mines-autocashout-input" className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                Auto-Cashout Target (e.g. 2.0x, optional)
-              </label>
-              <input
-                id="mines-autocashout-input"
-                type="number"
-                step="0.1"
-                placeholder="Disabled"
-                value={autoCashoutTarget}
-                onChange={(e) => setAutoCashoutTarget(e.target.value)}
-                disabled={isPlaying}
-                className="fintech-input text-xs tabular-nums-mono"
-              />
+              <button
+                type="button"
+                onClick={() => setShowAdvanced((v) => !v)}
+                className="text-[11px] font-semibold text-blue-300 hover:text-blue-200 transition flex items-center gap-1"
+              >
+                <span>{showAdvanced ? '▾ Hide Advanced Options' : '▸ Show Advanced Options (Auto-Cashout)'}</span>
+              </button>
+
+              {showAdvanced && (
+                <div className="mt-2 animate-fade-in">
+                  <label htmlFor="mines-autocashout-input" className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                    Auto-Cashout Target (e.g. 2.0x, optional)
+                  </label>
+                  <input
+                    id="mines-autocashout-input"
+                    type="number"
+                    step="0.1"
+                    placeholder="Disabled"
+                    value={autoCashoutTarget}
+                    onChange={(e) => setAutoCashoutTarget(e.target.value)}
+                    disabled={isPlaying}
+                    className="fintech-input text-xs tabular-nums-mono"
+                  />
+                </div>
+              )}
             </div>
 
             {/* Dynamic Action Button */}

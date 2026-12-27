@@ -110,11 +110,13 @@ describe('Promoter Commission Withdrawal & Admin Payout Management E2E', () => {
     });
     createdIds.userIds.push(player.id);
 
+    const SAMPLE_PROOF = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
     const dep = await storage.createDepositRequest({
       userId: player.id,
       userPhone: player.phone,
       amount: 1000,
       utr: 'E2ETEST0001',
+      screenshotUrl: SAMPLE_PROOF,
       promoterCode: promo.code
     });
     createdIds.depositIds.push(dep.id);

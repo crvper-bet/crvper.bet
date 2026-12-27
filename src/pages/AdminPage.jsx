@@ -13,11 +13,30 @@ import { sounds } from '../services/audio';
 import { soundStorage } from '../services/soundStorage';
 import { optimizeQrImageToDataUrl } from '../services/imageUtils';
 import { AnimatedNumber, StatusBadge, MiniBarChart, AccessibleModal, showToast } from '../components/ui/DesignSystem';
+import { formatCurrency, formatDateTime } from '../services/formatters';
 
 export default function AdminPage({ onExit }) {
   const { adminLoggedIn, loginAdmin, logoutAdmin } = useAuth();
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (['overview', 'deposits', 'withdrawals', 'users', 'promoters', 'promoter_payouts', 'support', 'promotions', 'qr', 'audio'].includes(tab)) {
+        return tab;
+      }
+    } catch {}
+    return 'overview';
+  });
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  // Sync admin active tab to URL for shareable deep links
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      if (activeTab && activeTab !== 'overview') url.searchParams.set('tab', activeTab);
+      else url.searchParams.delete('tab');
+      window.history.replaceState({}, '', url.toString());
+    } catch {}
+  }, [activeTab]);
 
   // Admin login form states
   const [username, setUsername] = useState('');
@@ -125,6 +144,8 @@ export default function AdminPage({ onExit }) {
   const [depositFilter, setDepositFilter] = useState('ALL'); // ALL, PENDING, APPROVED, REJECTED
   const [depositSearch, setDepositSearch] = useState('');
   const [depositPage, setDepositPage] = useState(1);
+  const [selectedDepositIds, setSelectedDepositIds] = useState([]);
+  const [bulkProgress, setBulkProgress] = useState(null); // { done, total, label }
   const itemsPerPage = 12;
 
   // Withdrawals Tab
@@ -334,11 +355,11 @@ export default function AdminPage({ onExit }) {
     e.preventDefault();
     setLoginError('');
     try {
-      loginAdmin(username.trim(), password.trim());
+      await loginAdmin(username.trim(), password.trim());
       sounds.playWin();
       await loadData();
     } catch (err) {
-      setLoginError(err.message || 'Invalid admin credentials');
+      setLoginError(err.message || 'Invalid credentials. Please verify your details and try again.');
     }
   };
 
@@ -1624,13 +1645,89 @@ export default function AdminPage({ onExit }) {
               </div>
             </div>
 
-            {/* Summary Stat Pill */}
-            <div className="bg-[#131b2e] px-3.5 py-2 rounded-xl text-xs flex items-center justify-between text-slate-300">
-              <span>Showing {filteredDeposits.length} deposit entries</span>
-              <span className="font-mono font-bold text-emerald-400">
-                Filtered Volume: ₹{filteredDeposits.reduce((s, d) => s + (Number(d.amount) || 0), 0).toLocaleString('en-IN')}
+            {/* Summary Stat Pill & Bulk Selection Controls */}
+            <div className="bg-[#131b2e] px-3.5 py-2.5 rounded-xl text-xs flex flex-wrap items-center justify-between gap-2 text-slate-300">
+              <div className="flex items-center gap-3">
+                <span>Showing {filteredDeposits.length} deposit entries</span>
+                {pendingDeposits.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const pendingIds = filteredDeposits.filter(d => d.status === 'PENDING').map(d => d.id);
+                      const allPicked = pendingIds.length > 0 && pendingIds.every(id => selectedDepositIds.includes(id));
+                      setSelectedDepositIds(allPicked ? [] : pendingIds);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-[#0b1220] border border-slate-700 hover:border-blue-400 text-[11px] font-bold text-blue-300 transition"
+                  >
+                    {selectedDepositIds.length > 0 ? `Clear Selection (${selectedDepositIds.length})` : 'Select All Pending'}
+                  </button>
+                )}
+              </div>
+              <span className="tabular-nums-mono font-bold text-emerald-400">
+                Filtered Volume: {formatCurrency(filteredDeposits.reduce((s, d) => s + (Number(d.amount) || 0), 0), { decimals: 0 })}
               </span>
             </div>
+
+            {selectedDepositIds.length > 0 && (
+              <div className="fintech-card border-blue-500/35 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 animate-fade-in">
+                <span className="text-xs font-bold text-white">
+                  {selectedDepositIds.length} pending deposit(s) selected
+                  {bulkProgress && ` • ${bulkProgress.label}: ${bulkProgress.done}/${bulkProgress.total}`}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={Boolean(bulkProgress)}
+                    onClick={() => {
+                      const targets = [...selectedDepositIds];
+                      setConfirmationModal({
+                        title: `Bulk Approve ${targets.length} Deposits`,
+                        message: `Approve ${targets.length} selected pending deposits and credit player wallets + 20% promoter commissions?`,
+                        onConfirm: async () => {
+                          setBulkProgress({ done: 0, total: targets.length, label: 'Approving' });
+                          for (let i = 0; i < targets.length; i++) {
+                            try { await storage.approveDeposit(targets[i]); } catch {}
+                            setBulkProgress({ done: i + 1, total: targets.length, label: 'Approving' });
+                          }
+                          setBulkProgress(null);
+                          setSelectedDepositIds([]);
+                          showToast(`Bulk approved ${targets.length} deposit(s).`, 'success');
+                          await loadData();
+                        }
+                      });
+                    }}
+                    className="btn-success px-3 py-1.5 text-xs font-bold"
+                  >
+                    Bulk Approve
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(bulkProgress)}
+                    onClick={() => {
+                      const targets = [...selectedDepositIds];
+                      setConfirmationModal({
+                        title: `Bulk Reject ${targets.length} Deposits`,
+                        message: `Reject ${targets.length} selected pending deposits as unverified UTR?`,
+                        onConfirm: async () => {
+                          setBulkProgress({ done: 0, total: targets.length, label: 'Rejecting' });
+                          for (let i = 0; i < targets.length; i++) {
+                            try { await storage.rejectDeposit(targets[i], 'Bulk admin verification rejection'); } catch {}
+                            setBulkProgress({ done: i + 1, total: targets.length, label: 'Rejecting' });
+                          }
+                          setBulkProgress(null);
+                          setSelectedDepositIds([]);
+                          showToast(`Bulk rejected ${targets.length} deposit(s).`, 'info');
+                          await loadData();
+                        }
+                      });
+                    }}
+                    className="btn-danger px-3 py-1.5 text-xs font-bold"
+                  >
+                    Bulk Reject
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Table */}
             {filteredDeposits.length === 0 ? (
@@ -1640,6 +1737,7 @@ export default function AdminPage({ onExit }) {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#131b2e] text-slate-400 border-b border-slate-800 uppercase font-mono">
                     <tr>
+                      <th className="p-3 w-8">Pick</th>
                       <th className="p-3">Player / Date</th>
                       <th className="p-3">Amount</th>
                       <th className="p-3">12-Digit UTR</th>
@@ -1655,9 +1753,24 @@ export default function AdminPage({ onExit }) {
                       .map((dep) => (
                         <tr key={dep.id} className="hover:bg-[#131b2e]/50">
                           <td className="p-3">
-                            <span className="font-mono font-bold text-white block">{dep.userPhone}</span>
-                            <span className="text-[10px] text-slate-500">
-                              {dep.createdAt ? new Date(dep.createdAt).toLocaleString() : 'N/A'}
+                            {dep.status === 'PENDING' && (
+                              <input
+                                type="checkbox"
+                                aria-label={`Select deposit ${dep.id}`}
+                                checked={selectedDepositIds.includes(dep.id)}
+                                onChange={(e) => {
+                                  setSelectedDepositIds((prev) =>
+                                    e.target.checked ? [...prev, dep.id] : prev.filter((x) => x !== dep.id)
+                                  );
+                                }}
+                                className="rounded border-slate-600 bg-[#0b1220] text-blue-500"
+                              />
+                            )}
+                          </td>
+                          <td className="p-3">
+                            <span className="tabular-nums-mono font-bold text-white block">{dep.userPhone}</span>
+                            <span className="text-[11px] text-slate-500">
+                              {formatDateTime(dep.createdAt)}
                             </span>
                           </td>
                           <td className="p-3 font-mono font-black text-emerald-400 text-sm">
