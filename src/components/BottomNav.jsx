@@ -11,7 +11,6 @@ import { useAuth } from '../context/AuthContext';
 export default function BottomNav({ activeTab, onChangeTab }) {
   const auth = useAuth();
   const isPromoterRole =
-    Boolean(auth?.promoter) ||
     String(auth?.user?.role || '').trim().toLowerCase() === 'promoter';
   const isPromoterPath =
     typeof window !== 'undefined' &&

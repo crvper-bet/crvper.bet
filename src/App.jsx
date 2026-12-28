@@ -58,7 +58,7 @@ function readInitialView() {
 }
 
 export default function App() {
-  const { user, promoter, showCompulsoryModal, setShowCompulsoryModal } = useAuth();
+  const { user, showCompulsoryModal, setShowCompulsoryModal } = useAuth();
 
   // Initialize global real-time cross-device sync
   useEffect(() => {
@@ -199,13 +199,12 @@ export default function App() {
   };
 
   // Determine shell mode: hide default customer BottomNav on Admin, full-screen games, auth gate,
-  // and cleanly whenever logged in as a promoter role/session or visiting any /promoter/* route.
+  // promoter routes (/promoter/* or ?view=promoter), or when the active user account has role="promoter".
+  // Do NOT hide User Dashboard BottomNav merely because a separate Promoter Hub session is also cached in localStorage.
   const isAdmin = currentView === 'admin';
   const isAviator = activeGame === 'aviator';
   const isFullScreenGame = Boolean(activeGame);
-  const isPromoterRole =
-    Boolean(promoter) ||
-    String(user?.role || '').trim().toLowerCase() === 'promoter';
+  const isPromoterRole = String(user?.role || '').trim().toLowerCase() === 'promoter';
   const isPromoterRoute = currentView === 'promoter' || isPromoterPathname(pathname);
   const isPromoterMode = isPromoterRoute || isPromoterRole;
   const isAuthGate = !isAdmin && !isPromoterRoute && (!user || currentView === 'auth');
