@@ -216,10 +216,10 @@ export default function ActivityView() {
             filteredDeposits.map((dep) => (
               <div
                 key={dep.id}
-                className="fintech-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-slate-700/80 transition"
+                className="fintech-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-rose-300 transition"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
                     <ArrowDownLeft className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
@@ -250,10 +250,10 @@ export default function ActivityView() {
             filteredWithdrawals.map((wth) => (
               <div
                 key={wth.id}
-                className="fintech-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-slate-700/80 transition"
+                className="fintech-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-rose-300 transition"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-rose-500/12 border border-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
                     <ArrowUpRight className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
@@ -286,16 +286,16 @@ export default function ActivityView() {
               return (
                 <div
                   key={tx.id}
-                  className="fintech-card rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:border-slate-700/80 transition"
+                  className="fintech-card rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:border-rose-300 transition"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
                         tx.type === 'BONUS'
-                          ? 'bg-violet-500/12 border-violet-500/20 text-violet-400'
+                          ? 'bg-violet-50 border-violet-200 text-violet-600'
                           : isPositive
-                          ? 'bg-emerald-500/12 border-emerald-500/20 text-emerald-400'
-                          : 'bg-rose-500/12 border-rose-500/20 text-rose-400'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-600'
+                          : 'bg-rose-50 border-rose-200 text-rose-600'
                       }`}
                     >
                       {tx.type === 'BONUS' ? (

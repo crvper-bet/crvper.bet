@@ -36,13 +36,13 @@ export default function CommandPalette({
       { id: 'support', group: 'Support', label: '24/7 Live Support Desk', hint: 'Chat with admin', icon: Headphones, action: () => onOpenSupport() },
       { id: 'game-aviator', group: 'Games', label: 'Play Aviator', hint: 'Crash multiplier', icon: Sparkles, action: () => onSelectGame('aviator') },
       { id: 'game-mines', group: 'Games', label: 'Play Mines (4x4)', hint: 'Gems & bombs', icon: Sparkles, action: () => onSelectGame('mines') },
-      { id: 'game-wingo', group: 'Games', label: 'Play Win Go (60s)', hint: 'Color & number', icon: Sparkles, action: () => onSelectGame('wingo') },
-      { id: 'game-plinko', group: 'Games', label: 'Play Circuit Plinko', hint: 'Up to 100x', icon: Sparkles, action: () => onSelectGame('plinko') },
+      { id: 'game-wingo', group: 'Games', label: 'Play Win Go', hint: 'Color & number', icon: Sparkles, action: () => onSelectGame('wingo') },
+      { id: 'game-plinko', group: 'Games', label: 'Play Plinko', hint: 'Up to 100x', icon: Sparkles, action: () => onSelectGame('plinko') },
       { id: 'game-tower', group: 'Games', label: 'Play Neon Tower', hint: '9-tier ladder', icon: Sparkles, action: () => onSelectGame('tower') },
       { id: 'game-dice', group: 'Games', label: 'Play Quantum Dice', hint: '100-point odds', icon: Sparkles, action: () => onSelectGame('dice') },
       { id: 'promoter', group: 'Portals', label: 'Promoter Hub (20% Commission)', hint: 'Affiliate portal', icon: Users, action: () => onNavigateView('promoter') },
       { id: 'admin', group: 'Portals', label: 'Admin Control Center', hint: 'Staff portal', icon: ShieldCheck, action: () => onNavigateView('admin') },
-      { id: 'tour', group: 'Actions', label: 'Replay First-Time Platform Tour', hint: 'Walkthrough', icon: Compass, action: () => onStartTour() }
+      { id: 'tour', group: 'Actions', label: 'Replay Platform Tour', hint: 'Walkthrough', icon: Compass, action: () => onStartTour() }
     ];
 
     if (user?.id) {
@@ -97,11 +97,11 @@ export default function CommandPalette({
       isOpen={isOpen}
       onClose={onClose}
       labelledBy="command-palette-title"
-      backdropClassName="bg-black/80 backdrop-blur-md"
-      containerClassName="coral-page w-full max-w-lg fintech-card border-rose-200 rounded-3xl overflow-hidden shadow-2xl animate-modal-in"
+      backdropClassName="bg-slate-950/55 backdrop-blur-sm"
+      containerClassName="w-full max-w-lg bg-white border border-[#F5D6D6] text-slate-900 rounded-3xl overflow-hidden shadow-[0_24px_60px_-20px_rgba(15,23,42,0.3)] animate-modal-in"
     >
-      <div className="p-3.5 border-b border-slate-800/80 flex items-center gap-2.5">
-        <Search className="w-4 h-4 text-blue-400 shrink-0" />
+      <div className="px-4 py-3.5 border-b border-[#F6E2E2] flex items-center gap-2.5 bg-[#FFF9F9]">
+        <Search className="w-4 h-4 text-[#EF4444] shrink-0" />
         <input
           id="command-palette-title"
           type="text"
@@ -109,18 +109,18 @@ export default function CommandPalette({
           onChange={(e) => { setQuery(e.target.value); setActiveIndex(0); }}
           onKeyDown={handleKeyDown}
           aria-label="Search commands, games, or pages"
-          placeholder="Type a game, page, or action (e.g., Deposit, Mines, Support)..."
-          className="w-full bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none"
+          placeholder="Search games, banking, or actions..."
+          className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 font-medium focus:outline-none"
           autoFocus
         />
-        <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[11px] tabular-nums-mono text-slate-400">
+        <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-white border border-[#F5D6D6] text-[10px] font-bold tabular-nums-mono text-slate-500">
           ESC
         </span>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close command palette"
-          className="p-1 rounded-lg text-slate-400 hover:text-white transition"
+          className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-900 hover:bg-rose-50 transition shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
@@ -128,7 +128,7 @@ export default function CommandPalette({
 
       <div className="max-h-80 overflow-y-auto p-2 space-y-1">
         {filtered.length === 0 ? (
-          <div className="py-8 text-center text-xs text-slate-400">
+          <div className="py-10 text-center text-xs font-medium text-slate-500">
             No matching commands for &ldquo;{query}&rdquo;.
           </div>
         ) : (
@@ -143,20 +143,24 @@ export default function CommandPalette({
                 onClick={() => handleRun(item)}
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition ${
                   selected
-                    ? 'bg-blue-600/20 border border-blue-500/40 text-white'
-                    : 'border border-transparent text-slate-300 hover:bg-slate-800/50'
+                    ? 'bg-rose-50 border border-rose-200 text-slate-900'
+                    : 'border border-transparent text-slate-700 hover:bg-[#FFF8F8]'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#0b1220] border border-slate-800 flex items-center justify-center text-blue-400 shrink-0">
+                  <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
+                    selected
+                      ? 'bg-white border-rose-200 text-[#EF4444]'
+                      : 'bg-[#FFF7F7] border-[#F5D6D6] text-slate-500'
+                  }`}>
                     <Icon className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-xs font-bold block truncate">{item.label}</span>
-                    <span className="text-[11px] text-slate-400">{item.group}</span>
+                    <span className="text-xs font-bold text-slate-900 block truncate">{item.label}</span>
+                    <span className="text-[11px] text-slate-500">{item.group}</span>
                   </div>
                 </div>
-                <span className="text-[11px] tabular-nums-mono text-slate-400 shrink-0 ml-2">
+                <span className="text-[11px] tabular-nums-mono text-slate-500 font-semibold shrink-0 ml-2">
                   {item.hint}
                 </span>
               </button>

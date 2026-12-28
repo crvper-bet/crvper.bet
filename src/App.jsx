@@ -106,17 +106,24 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Show first-time onboarding tour once for signed-in players
+  // Show onboarding tour ONLY right after a brand-new registration (never re-pop for existing users)
   useEffect(() => {
     if (!user) return;
     try {
-      const seen = localStorage.getItem('crvper_onboarding_seen_v1');
-      if (!seen) {
+      const justRegistered = sessionStorage.getItem('crvper_just_registered') === '1';
+      const seenKey = `crvper_onboarding_seen_${user.id}`;
+      const seen = localStorage.getItem(seenKey) === '1' || localStorage.getItem('crvper_onboarding_seen_v1') === '1';
+      if (justRegistered && !seen) {
+        sessionStorage.removeItem('crvper_just_registered');
         const timer = setTimeout(() => {
           setTourOpen(true);
+          localStorage.setItem(seenKey, '1');
           localStorage.setItem('crvper_onboarding_seen_v1', '1');
-        }, 700);
+        }, 650);
         return () => clearTimeout(timer);
+      }
+      if (justRegistered) {
+        sessionStorage.removeItem('crvper_just_registered');
       }
     } catch {}
   }, [user?.id]);

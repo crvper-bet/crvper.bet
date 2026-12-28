@@ -1,8 +1,9 @@
 import React from 'react';
-import { User, Headphones, Plus, Zap, Search } from 'lucide-react';
+import { User, Headphones, Plus, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
 import { AnimatedNumber } from './ui/DesignSystem';
+import BrandLogo from './BrandLogo';
 
 export default function Navbar({
   onGoHome,
@@ -21,25 +22,15 @@ export default function Navbar({
         {/* Brand Identity */}
         <button
           type="button"
-          aria-label="Go to CRVPER Home"
-          className="flex items-center space-x-2 cursor-pointer select-none shrink-0 group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+          aria-label="Go to Crvper.bet Home"
+          className="flex items-center cursor-pointer select-none shrink-0 group rounded-xl py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
           onClick={() => {
             sounds.playClick();
             if (onGoHome) onGoHome();
             else window.location.hash = '';
           }}
         >
-          <div className="w-8 h-8 rounded-xl bg-white text-[#EF4444] shadow-sm flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-            <Zap className="w-4 h-4 fill-[#EF4444]" />
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="text-base sm:text-lg font-extrabold tracking-tight text-white">
-              CRVPER
-            </span>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-rose-50 bg-white/20 border border-white/30 px-1.5 py-0.5 rounded-md hidden xs:inline-block">
-              BET
-            </span>
-          </div>
+          <BrandLogo variant="onCoral" size="sm" className="group-hover:[&>span:first-child]:scale-105" />
         </button>
 
         {/* Quick Actions */}

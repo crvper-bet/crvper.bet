@@ -443,25 +443,26 @@ export function ConfirmDialog({
       isOpen={isOpen}
       onClose={onCancel}
       labelledBy="confirm-dialog-title"
-      containerClassName="w-full max-w-sm fintech-card rounded-3xl p-6 space-y-4 animate-modal-in"
+      backdropClassName="bg-slate-950/55 backdrop-blur-sm"
+      containerClassName="w-full max-w-sm bg-white border border-[#F5D6D6] text-slate-900 rounded-3xl p-6 space-y-4 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.3)] animate-modal-in"
     >
       <div>
-        <h3 id="confirm-dialog-title" className="text-base font-extrabold text-white tracking-tight">
+        <h3 id="confirm-dialog-title" className="text-base font-extrabold text-slate-900 tracking-tight">
           {title}
         </h3>
         {description && (
-          <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">{description}</p>
+          <p className="text-xs sm:text-[13px] text-slate-600 mt-1.5 leading-relaxed">{description}</p>
         )}
       </div>
       <div className="flex items-center gap-2.5 pt-1">
-        <button type="button" onClick={onCancel} className="btn-ghost flex-1 py-2.5 text-xs">
+        <button type="button" onClick={onCancel} className="btn-ghost flex-1 min-h-[42px] py-2.5 text-xs font-bold">
           {cancelLabel}
         </button>
         <button
           type="button"
           onClick={onConfirm}
           className={cn(
-            'flex-1 py-2.5 text-xs',
+            'flex-1 min-h-[42px] py-2.5 text-xs font-bold',
             variant === 'danger' ? 'btn-danger' : 'btn-primary'
           )}
         >

@@ -222,12 +222,25 @@ body::before {
 .coral-page [class~="text-slate-400"] {
   color: #6B7280;
 }
+.coral-page [class~="text-slate-500"] {
+  color: #64748B;
+}
+.coral-page input::placeholder,
+.coral-page textarea::placeholder {
+  color: #9CA3AF !important;
+  opacity: 1;
+}
 .coral-page [class~="bg-[#060b14]"],
 .coral-page [class~="bg-[#060b14]/85"],
 .coral-page [class~="bg-[#080e1a]"],
+.coral-page [class~="bg-[#080e1a]/60"],
 .coral-page [class~="bg-[#090e17]"],
 .coral-page [class~="bg-[#0b1220]"],
-.coral-page [class~="bg-[#0d1424]"] {
+.coral-page [class~="bg-[#0b1220]/60"],
+.coral-page [class~="bg-[#0b1220]/90"],
+.coral-page [class~="bg-[#0d1424]"],
+.coral-page [class~="bg-[#0d1424]/85"],
+.coral-page [class~="bg-[#0f172a]"] {
   background-color: #FFFFFF;
 }
 .coral-page [class~="bg-[#131d33]"],
@@ -235,6 +248,7 @@ body::before {
 .coral-page [class~="bg-[#121b2f]"],
 .coral-page [class~="bg-[#1a2844]"],
 .coral-page [class~="bg-slate-800"],
+.coral-page [class~="bg-slate-800/60"],
 .coral-page [class~="bg-slate-900"] {
   background-color: #FFF1F2;
   color: #1F2937;
@@ -244,11 +258,17 @@ body::before {
 .coral-page [class~="border-slate-800/80"],
 .coral-page [class~="border-slate-800/90"],
 .coral-page [class~="border-slate-700"],
+.coral-page [class~="border-slate-700/60"],
 .coral-page [class~="border-slate-700/70"],
 .coral-page [class~="border-slate-700/80"],
 .coral-page [class~="border-slate-900"],
 .coral-page [class~="border-slate-900/80"] {
-  border-color: #F7DADA;
+  border-color: #F5D6D6;
+}
+.coral-page [class~="border-blue-500/20"],
+.coral-page [class~="border-blue-500/25"],
+.coral-page [class~="border-blue-500/30"] {
+  border-color: #FECDD3;
 }
 .coral-page [class~="text-cyan-300"],
 .coral-page [class~="text-cyan-400"],
@@ -260,7 +280,7 @@ body::before {
 .coral-page [class~="text-emerald-200"],
 .coral-page [class~="text-emerald-300"],
 .coral-page [class~="text-emerald-400"] {
-  color: #059669;
+  color: #047857;
 }
 .coral-page [class~="text-amber-200"],
 .coral-page [class~="text-amber-300"],
@@ -270,7 +290,7 @@ body::before {
 .coral-page [class~="text-rose-200"],
 .coral-page [class~="text-rose-300"],
 .coral-page [class~="text-rose-400"] {
-  color: #E11D48;
+  color: #BE123C;
 }
 .coral-page [class~="text-violet-200"],
 .coral-page [class~="text-violet-300"] {

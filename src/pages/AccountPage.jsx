@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft, Wallet, ArrowDownLeft, ArrowUpRight, Copy, Check,
   Volume2, VolumeX, Headphones, Key, LogOut, Trophy, Award, Gift,
-  Sparkles, ChevronRight, CheckCircle2, Smartphone, ShieldAlert
+  Sparkles, ChevronRight, CheckCircle2, Smartphone, ShieldAlert,
+  ShieldCheck, Calendar, Hash
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
@@ -47,15 +48,17 @@ export default function AccountPage({
 
   const handleCopyId = () => {
     sounds.playClick();
-    navigator.clipboard.writeText(user.id);
+    navigator.clipboard?.writeText(user.id);
     setCopiedId(true);
+    showToast('User ID copied to clipboard.', 'success', 2000);
     setTimeout(() => setCopiedId(false), 2000);
   };
 
   const handleCopyRef = () => {
     sounds.playClick();
-    navigator.clipboard.writeText(user.id.slice(-6).toUpperCase());
+    navigator.clipboard?.writeText(user.id.slice(-6).toUpperCase());
     setCopiedRef(true);
+    showToast('Referral code copied.', 'success', 2000);
     setTimeout(() => setCopiedRef(false), 2000);
   };
 
@@ -107,130 +110,187 @@ export default function AccountPage({
 
   const totalDep = Number(user.totalDeposited || 0);
   let vipTier = 'Bronze VIP';
-  let tierColor = 'from-amber-500/20 to-orange-500/10 border-amber-500/30 text-amber-300';
-  let nextTier = 'Silver (₹500)';
+  let tierBadge = 'bg-amber-50 border-amber-200 text-amber-800';
+  let tierBar = 'from-amber-400 to-orange-500';
+  let nextTier = 'Silver at ₹500';
+  let remainingToNext = Math.max(0, 500 - totalDep);
   let progressPct = Math.min(100, Math.floor((totalDep / 500) * 100));
 
   if (totalDep >= 10000) {
     vipTier = 'Diamond VIP';
-    tierColor = 'from-blue-500/25 to-violet-500/25 border-blue-400/40 text-blue-200';
-    nextTier = 'Max Tier';
+    tierBadge = 'bg-rose-50 border-rose-200 text-rose-700';
+    tierBar = 'from-[#FF5A5F] to-[#E11D48]';
+    nextTier = 'Maximum Tier Reached';
+    remainingToNext = 0;
     progressPct = 100;
   } else if (totalDep >= 2500) {
     vipTier = 'Platinum VIP';
-    tierColor = 'from-violet-500/20 to-purple-500/20 border-violet-400/35 text-violet-200';
-    nextTier = 'Diamond (₹10,000)';
+    tierBadge = 'bg-violet-50 border-violet-200 text-violet-700';
+    tierBar = 'from-violet-500 to-purple-600';
+    nextTier = 'Diamond at ₹10,000';
+    remainingToNext = Math.max(0, 10000 - totalDep);
     progressPct = Math.min(100, Math.floor((totalDep / 10000) * 100));
   } else if (totalDep >= 500) {
     vipTier = 'Silver VIP';
-    tierColor = 'from-slate-400/20 to-slate-500/10 border-slate-400/30 text-slate-200';
-    nextTier = 'Platinum (₹2,500)';
+    tierBadge = 'bg-slate-100 border-slate-300 text-slate-800';
+    tierBar = 'from-slate-500 to-slate-700';
+    nextTier = 'Platinum at ₹2,500';
+    remainingToNext = Math.max(0, 2500 - totalDep);
     progressPct = Math.min(100, Math.floor((totalDep / 2500) * 100));
   }
 
   const maskedPhone = user.phone ? `${user.phone.slice(0, 2)}••••••${user.phone.slice(-2)}` : 'N/A';
-  const memberDate = user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : '2026';
+  const shortDisplayId = user.id.length > 14 ? `${user.id.slice(0, 8)}…${user.id.slice(-4)}` : user.id;
+  const memberDate = user.createdAt
+    ? new Date(user.createdAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+    : '2026';
+
+  const currentDeviceRecord = sessions.find((s) => s.sessionId === currentSessionId);
 
   return (
-    <div className="coral-page min-h-[100dvh] bg-[#FFF5F5] pb-6">
-      {/* Header */}
-      <div className="sticky top-0 z-30 bg-[#060b14]/85 backdrop-blur-xl border-b border-slate-800/70 px-4 py-3.5">
-        <div className="max-w-lg mx-auto flex items-center justify-between">
+    <div className="min-h-[100dvh] bg-[#FFF5F5] text-slate-900 pb-6">
+      {/* Crisp Coral Sticky Header */}
+      <header className="sticky top-0 z-30 coral-header text-white shadow-[0_6px_20px_-10px_rgba(239,68,68,0.45)] px-3.5 sm:px-4 py-3">
+        <div className="max-w-lg mx-auto flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => { sounds.playClick(); onBack(); }}
-            className="p-2 rounded-xl bg-[#0d1424] border border-slate-800 hover:border-slate-700 text-slate-300 transition"
+            aria-label="Go back"
+            className="w-10 h-10 rounded-xl bg-white/18 hover:bg-white/28 border border-white/25 text-white flex items-center justify-center transition active:scale-95"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="text-center">
-            <h1 className="text-sm font-bold text-white tracking-tight">My Account</h1>
-            <p className="text-[10px] text-blue-400 font-semibold uppercase tracking-wider">Player Profile</p>
+            <h1 className="text-sm sm:text-[15px] font-extrabold text-white tracking-tight leading-tight">
+              My Account
+            </h1>
+            <p className="text-[11px] text-rose-100 font-medium leading-tight">
+              Profile, VIP &amp; Security
+            </p>
           </div>
           <button
             type="button"
             onClick={handleToggleSound}
-            className={`p-2 rounded-xl border transition ${
-              isMuted
-                ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-                : 'bg-blue-500/10 border-blue-500/30 text-blue-300'
-            }`}
+            aria-label={isMuted ? 'Unmute sound effects' : 'Mute sound effects'}
+            className="w-10 h-10 rounded-xl bg-white/18 hover:bg-white/28 border border-white/25 text-white flex items-center justify-center transition active:scale-95"
             title={isMuted ? 'Unmute Sound' : 'Mute Sound'}
           >
             {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
         </div>
-      </div>
+      </header>
 
-      <div className="max-w-lg mx-auto p-4 space-y-4 animate-fade-up">
-        {/* Identity Hero Card */}
-        <div className="relative overflow-hidden fintech-card rounded-3xl p-5">
-          <div className="absolute -top-16 -right-16 w-48 h-48 bg-blue-500/12 blur-3xl pointer-events-none rounded-full" />
-          <div className="absolute -bottom-16 -left-16 w-40 h-40 bg-violet-500/10 blur-3xl pointer-events-none rounded-full" />
+      <div className="max-w-lg mx-auto px-3.5 sm:px-4 pt-4 space-y-3.5 animate-fade-up">
+        {/* Identity & User ID Hero Card */}
+        <div className="bg-white border border-[#F5D6D6] rounded-3xl p-4 sm:p-5 shadow-[0_8px_28px_-14px_rgba(239,68,68,0.18)] relative overflow-hidden">
+          <div className="absolute -top-14 -right-14 w-36 h-36 bg-rose-100/80 rounded-full blur-2xl pointer-events-none" />
 
           <div className="relative z-10 flex items-start justify-between gap-3">
             <div className="flex items-center gap-3.5 min-w-0">
               <div className="relative shrink-0">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 p-[1.5px] shadow-glow-blue">
-                  <div className="w-full h-full bg-[#080e1a] rounded-[14.5px] flex items-center justify-center text-lg font-extrabold text-white tabular-nums-mono">
-                    {user.phone ? user.phone.slice(-2) : 'CR'}
-                  </div>
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FF5A5F] to-[#E11D48] text-white flex items-center justify-center text-lg font-extrabold tabular-nums shadow-[0_8px_18px_-6px_rgba(239,68,68,0.5)]">
+                  {user.phone ? user.phone.slice(-2) : 'CR'}
                 </div>
-                <span className="absolute -bottom-0.5 -right-0.5 bg-emerald-400 w-3.5 h-3.5 rounded-full border-2 border-[#080e1a]" />
+                <span
+                  title="Verified active account"
+                  className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-500 ring-2 ring-white flex items-center justify-center"
+                >
+                  <Check className="w-2.5 h-2.5 text-white stroke-[3]" />
+                </span>
               </div>
 
               <div className="min-w-0">
-                <span className="text-base sm:text-lg font-extrabold text-white tabular-nums-mono block truncate">
+                <span className="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums tracking-tight block truncate">
                   +91 {maskedPhone}
                 </span>
-                <div className="flex items-center flex-wrap gap-2 mt-1">
-                  <button
-                    type="button"
-                    onClick={handleCopyId}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#0b1220] border border-slate-700/70 text-[10px] tabular-nums-mono text-slate-300 hover:text-white transition"
-                  >
-                    <span>ID: {user.id.slice(0, 10)}...</span>
-                    {copiedId ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-slate-400" />}
-                  </button>
-                  <span className="text-[10px] text-slate-500">Since {memberDate}</span>
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium mt-0.5">
+                  <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
+                  <span>Member since {memberDate}</span>
                 </div>
               </div>
             </div>
 
-            <div className={`px-2.5 py-1 rounded-full bg-gradient-to-r ${tierColor} border text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 shrink-0`}>
-              <Trophy className="w-3 h-3" />
+            <div className={`px-2.5 py-1 rounded-full border text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 shrink-0 ${tierBadge}`}>
+              <Trophy className="w-3 h-3 shrink-0" />
               <span>{vipTier}</span>
             </div>
           </div>
 
-          {/* VIP Progress */}
-          <div className="mt-4 pt-4 border-t border-slate-800/80">
-            <div className="flex justify-between text-[11px] mb-1.5 font-semibold">
-              <span className="text-slate-400">VIP Progress</span>
-              <span className="text-blue-300 tabular-nums-mono">{progressPct}% • {nextTier}</span>
+          {/* Dedicated User ID Bar */}
+          <div className="relative z-10 mt-4 rounded-2xl bg-[#FFF7F7] border border-[#F3D8D8] px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-white border border-rose-200 text-[#EF4444] flex items-center justify-center shrink-0">
+                <Hash className="w-3.5 h-3.5" />
+              </div>
+              <div className="min-w-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block leading-none">
+                  Player User ID
+                </span>
+                <span
+                  title={user.id}
+                  className="text-xs sm:text-[13px] font-bold text-slate-900 tabular-nums-mono block truncate mt-0.5"
+                >
+                  {shortDisplayId}
+                </span>
+              </div>
             </div>
-            <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+            <button
+              type="button"
+              onClick={handleCopyId}
+              className={`min-h-[34px] px-3 rounded-xl text-[11px] font-bold border inline-flex items-center gap-1.5 shrink-0 transition active:scale-95 ${
+                copiedId
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                  : 'bg-white border-rose-200 text-slate-800 hover:bg-rose-50 hover:text-[#EF4444]'
+              }`}
+            >
+              {copiedId ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedId ? 'Copied' : 'Copy ID'}</span>
+            </button>
+          </div>
+
+          {/* VIP Progress Section */}
+          <div className="relative z-10 mt-4 pt-4 border-t border-[#F6E2E2]">
+            <div className="flex items-center justify-between text-xs mb-1.5 gap-2">
+              <span className="font-bold text-slate-800 flex items-center gap-1.5">
+                <Award className="w-3.5 h-3.5 text-[#EF4444]" />
+                <span>VIP Progress</span>
+              </span>
+              <span className="font-bold text-slate-600 tabular-nums">
+                {progressPct}% <span className="font-medium text-slate-400">•</span> {nextTier}
+              </span>
+            </div>
+            <div className="w-full h-2.5 rounded-full bg-rose-100 overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-blue-500 to-violet-500 transition-all duration-700 rounded-full"
-                style={{ width: `${progressPct}%` }}
+                className={`h-full bg-gradient-to-r ${tierBar} transition-all duration-700 rounded-full`}
+                style={{ width: `${Math.max(progressPct, totalDep > 0 ? 4 : 0)}%` }}
               />
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1.5">
+              <span>Deposited: <strong className="text-slate-800 tabular-nums">₹{totalDep.toLocaleString('en-IN')}</strong></span>
+              {remainingToNext > 0 ? (
+                <span>₹{remainingToNext.toLocaleString('en-IN')} to next tier</span>
+              ) : (
+                <span className="text-emerald-700 font-semibold">Top perks unlocked</span>
+              )}
             </div>
           </div>
 
-          {/* Balance & Quick Actions */}
-          <div className="mt-4 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+          {/* Total Balance & Actions */}
+          <div className="relative z-10 mt-4 pt-4 border-t border-[#F6E2E2] flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="text-[10px] uppercase font-semibold text-slate-400 tracking-wider block">Total Balance</span>
-              <div className="text-2xl font-extrabold text-white mt-0.5">
+              <span className="text-[11px] uppercase font-bold text-slate-500 tracking-wider block">
+                Total Balance
+              </span>
+              <div className="text-2xl sm:text-[26px] font-extrabold text-slate-900 mt-0.5 leading-tight tabular-nums">
                 <AnimatedNumber value={Number(user.walletBalance || 0)} prefix="₹" decimals={2} />
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => { sounds.playDeposit(); onGoToDeposit(); }}
-                className="btn-primary px-3.5 py-2 text-xs flex items-center gap-1"
+                className="btn-primary flex-1 sm:flex-none min-h-[42px] px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5"
               >
                 <ArrowDownLeft className="w-3.5 h-3.5" />
                 <span>Deposit</span>
@@ -238,7 +298,7 @@ export default function AccountPage({
               <button
                 type="button"
                 onClick={() => { sounds.playWithdraw(); onGoToWithdraw(); }}
-                className="btn-ghost px-3.5 py-2 text-xs flex items-center gap-1"
+                className="btn-success flex-1 sm:flex-none min-h-[42px] px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5"
               >
                 <ArrowUpRight className="w-3.5 h-3.5" />
                 <span>Withdraw</span>
@@ -249,157 +309,216 @@ export default function AccountPage({
 
         {/* Lifetime Stats */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="fintech-card rounded-2xl p-4">
-            <span className="text-[10px] uppercase font-semibold text-slate-400 block tracking-wider">Total Deposited</span>
-            <span className="text-lg font-bold text-emerald-400 mt-1 block">
+          <div className="bg-white border border-[#F5D6D6] rounded-2xl p-3.5 sm:p-4 shadow-sm">
+            <span className="text-[10px] uppercase font-bold text-slate-500 block tracking-wider">
+              Total Deposited
+            </span>
+            <span className="text-lg font-extrabold text-emerald-700 mt-1 block tabular-nums">
               <AnimatedNumber value={Number(user.totalDeposited || 0)} prefix="₹" decimals={2} />
             </span>
-            <span className="text-[10px] text-slate-500 mt-0.5 block">Verified payments</span>
+            <span className="text-[11px] text-slate-500 mt-0.5 block">Verified payments</span>
           </div>
-          <div className="fintech-card rounded-2xl p-4">
-            <span className="text-[10px] uppercase font-semibold text-slate-400 block tracking-wider">Total Withdrawn</span>
-            <span className="text-lg font-bold text-slate-100 mt-1 block">
+          <div className="bg-white border border-[#F5D6D6] rounded-2xl p-3.5 sm:p-4 shadow-sm">
+            <span className="text-[10px] uppercase font-bold text-slate-500 block tracking-wider">
+              Total Withdrawn
+            </span>
+            <span className="text-lg font-extrabold text-slate-900 mt-1 block tabular-nums">
               <AnimatedNumber value={Number(user.totalWithdrawn || 0)} prefix="₹" decimals={2} />
             </span>
-            <span className="text-[10px] text-slate-500 mt-0.5 block">Direct UPI payouts</span>
+            <span className="text-[11px] text-slate-500 mt-0.5 block">Direct UPI payouts</span>
           </div>
         </div>
 
         {/* Referral Card */}
-        <div className="fintech-card border-violet-500/25 rounded-2xl p-4 relative overflow-hidden">
-          <div className="absolute -right-12 -top-12 w-32 h-32 bg-violet-500/12 rounded-full blur-2xl pointer-events-none" />
-          <div className="relative z-10">
-            <span className="text-xs font-bold text-violet-200 flex items-center gap-2">
-              <Gift className="w-4 h-4 text-violet-400" />
-              <span>Refer &amp; Earn 20% Commission</span>
-            </span>
-            <p className="text-[11px] text-slate-400 mt-1">
-              Share your personal code or open the Promoter Hub to track live referrals &amp; payouts.
-            </p>
-            <div className="mt-3 flex items-center gap-2">
-              <div className="flex-1 bg-[#0b1220] border border-violet-500/25 rounded-xl px-3 py-2 tabular-nums-mono font-bold text-xs text-white">
-                {user.id.slice(-6).toUpperCase()}
-              </div>
-              <button
-                type="button"
-                onClick={handleCopyRef}
-                className="btn-violet px-3.5 py-2 text-xs flex items-center gap-1.5"
-              >
-                {copiedRef ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedRef ? 'Copied' : 'Copy'}</span>
-              </button>
+        <div className="bg-gradient-to-br from-violet-50 via-white to-rose-50/50 border border-violet-200 rounded-2xl p-4 shadow-sm">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className="text-xs font-extrabold text-violet-900 flex items-center gap-1.5">
+                <Gift className="w-4 h-4 text-violet-600" />
+                <span>Refer &amp; Earn 20% Commission</span>
+              </span>
+              <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                Share your invite code or open the Promoter Hub to track live referrals &amp; payouts.
+              </p>
             </div>
+          </div>
+          <div className="mt-3 flex items-center gap-2">
+            <div className="flex-1 bg-white border border-violet-200 rounded-xl px-3.5 py-2.5 tabular-nums-mono font-extrabold text-sm text-slate-900 tracking-wider">
+              {user.id.slice(-6).toUpperCase()}
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyRef}
+              className="btn-violet min-h-[42px] px-4 py-2 text-xs font-bold flex items-center gap-1.5 shrink-0"
+            >
+              {copiedRef ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedRef ? 'Copied' : 'Copy'}</span>
+            </button>
           </div>
         </div>
 
-        {/* Navigation Links */}
+        {/* Account & Activity Links */}
         <div className="space-y-2">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 px-1 block">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1 block">
             Account &amp; Activity
           </span>
-          {[
-            { icon: Wallet, title: 'Wallet Dashboard', desc: 'Balances, quick top-up & ledger', color: 'bg-blue-500/12 border-blue-500/25 text-blue-400', onClick: onGoToWallet },
-            { icon: Award, title: 'Activity & Orders', desc: 'Deposits, withdrawals & game records', color: 'bg-emerald-500/12 border-emerald-500/25 text-emerald-400', onClick: onGoToActivity },
-            { icon: Sparkles, title: 'Promoter & Partner Hub', desc: '20% commission & withdrawal tracker', color: 'bg-violet-500/12 border-violet-500/25 text-violet-400', onClick: onGoToPromoter }
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.title}
-                type="button"
-                onClick={() => { sounds.playClick(); item.onClick(); }}
-                className="w-full fintech-card hover:border-blue-500/30 rounded-2xl p-3.5 flex items-center justify-between transition group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-xl border flex items-center justify-center ${item.color}`}>
-                    <Icon className="w-4 h-4" />
+          <div className="bg-white border border-[#F5D6D6] rounded-2xl divide-y divide-[#F8E5E5] overflow-hidden shadow-sm">
+            {[
+              {
+                icon: Wallet,
+                title: 'Wallet Dashboard',
+                desc: 'Balances, quick top-up & ledger',
+                color: 'bg-rose-50 border-rose-200 text-[#EF4444]',
+                onClick: onGoToWallet
+              },
+              {
+                icon: Award,
+                title: 'Activity & Orders',
+                desc: 'Deposits, withdrawals & game records',
+                color: 'bg-emerald-50 border-emerald-200 text-emerald-600',
+                onClick: onGoToActivity
+              },
+              {
+                icon: Sparkles,
+                title: 'Promoter & Partner Hub',
+                desc: '20% commission & withdrawal tracker',
+                color: 'bg-violet-50 border-violet-200 text-violet-600',
+                onClick: onGoToPromoter
+              }
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.title}
+                  type="button"
+                  onClick={() => { sounds.playClick(); item.onClick(); }}
+                  className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FFF9F9] transition group text-left"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${item.color}`}>
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-xs sm:text-[13px] font-bold text-slate-900 block truncate">
+                        {item.title}
+                      </span>
+                      <span className="text-[11px] text-slate-500 block truncate">
+                        {item.desc}
+                      </span>
+                    </div>
                   </div>
-                  <div className="text-left">
-                    <span className="text-xs font-bold text-white block">{item.title}</span>
-                    <span className="text-[11px] text-slate-400">{item.desc}</span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-blue-400 group-hover:translate-x-0.5 transition" />
-              </button>
-            );
-          })}
+                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#EF4444] group-hover:translate-x-0.5 transition shrink-0" />
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Settings */}
-        <div className="space-y-2 pt-1">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 px-1 block">
-            Preferences &amp; Support
+        {/* Security, Device & Preferences */}
+        <div className="space-y-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1 block">
+            Security &amp; Preferences
           </span>
 
-          <div className="fintech-card rounded-2xl p-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/12 border border-amber-500/25 flex items-center justify-center text-amber-400">
-                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          {/* Active Device Info Card */}
+          <div className="bg-white border border-[#F5D6D6] rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-sm">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+                <ShieldCheck className="w-4 h-4" />
               </div>
-              <div>
-                <span className="text-xs font-bold text-white block">Sound Effects</span>
-                <span className="text-[11px] text-slate-400">Interactive audio feedback</span>
+              <div className="min-w-0">
+                <span className="text-xs font-bold text-slate-900 block truncate">
+                  {currentDeviceRecord?.device || 'Current Browser Session'}
+                </span>
+                <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1 mt-0.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span>Protected • {sessions.length || 1} active session(s)</span>
+                </span>
               </div>
             </div>
             <button
               type="button"
-              onClick={handleToggleSound}
-              className={`w-11 h-6 rounded-full transition-colors relative p-0.5 ${!isMuted ? 'bg-blue-500' : 'bg-slate-700'}`}
+              onClick={() => { sounds.playClick(); setSessions(storage.getDeviceSessions(user.id)); setShowSessionsModal(true); }}
+              className="px-3 py-1.5 rounded-xl bg-[#FFF4F4] border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-100 transition shrink-0"
             >
-              <div className={`w-5 h-5 rounded-full bg-white shadow transition-transform ${!isMuted ? 'translate-x-5' : 'translate-x-0'}`} />
+              Manage
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => { sounds.playClick(); setShowPasswordModal(true); }}
-            className="w-full fintech-card hover:border-blue-500/30 rounded-2xl p-3.5 flex items-center justify-between transition group"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-500/12 border border-blue-500/25 flex items-center justify-center text-blue-400">
-                <Key className="w-4 h-4" />
+          <div className="bg-white border border-[#F5D6D6] rounded-2xl divide-y divide-[#F8E5E5] overflow-hidden shadow-sm">
+            <div className="px-4 py-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
+                  {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                </div>
+                <div>
+                  <span className="text-xs sm:text-[13px] font-bold text-slate-900 block">Sound Effects</span>
+                  <span className="text-[11px] text-slate-500">Interactive audio feedback</span>
+                </div>
               </div>
-              <div className="text-left">
-                <span className="text-xs font-bold text-white block">Security &amp; Password</span>
-                <span className="text-[11px] text-slate-400">Update login credentials</span>
-              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={!isMuted}
+                aria-label="Toggle sound effects"
+                onClick={handleToggleSound}
+                className={`w-12 h-7 rounded-full transition-colors relative p-0.5 ${!isMuted ? 'bg-[#EF4444]' : 'bg-slate-300'}`}
+              >
+                <span className={`block w-6 h-6 rounded-full bg-white shadow-sm transition-transform ${!isMuted ? 'translate-x-5' : 'translate-x-0'}`} />
+              </button>
             </div>
-            <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-blue-400 transition" />
-          </button>
 
-          <button
-            type="button"
-            onClick={() => { sounds.playClick(); setSessions(storage.getDeviceSessions(user.id)); setShowSessionsModal(true); }}
-            className="w-full fintech-card hover:border-violet-500/30 rounded-2xl p-3.5 flex items-center justify-between transition group"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-violet-500/12 border border-violet-500/25 flex items-center justify-center text-violet-400">
-                <Smartphone className="w-4 h-4" />
+            <button
+              type="button"
+              onClick={() => { sounds.playClick(); setShowPasswordModal(true); }}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FFF9F9] transition group text-left"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-[#EF4444]">
+                  <Key className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-xs sm:text-[13px] font-bold text-slate-900 block">Security &amp; Password</span>
+                  <span className="text-[11px] text-slate-500">Update login credentials</span>
+                </div>
               </div>
-              <div className="text-left">
-                <span className="text-xs font-bold text-white block">Device Sessions &amp; Sign-Out</span>
-                <span className="text-[11px] text-slate-400">{sessions.length || 1} active session(s)</span>
-              </div>
-            </div>
-            <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-violet-400 transition" />
-          </button>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#EF4444] transition" />
+            </button>
 
-          <button
-            type="button"
-            onClick={() => { sounds.playClick(); onOpenSupport(); }}
-            className="w-full fintech-card hover:border-blue-500/30 rounded-2xl p-3.5 flex items-center justify-between transition group"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-500/25 flex items-center justify-center text-emerald-400">
-                <Headphones className="w-4 h-4" />
+            <button
+              type="button"
+              onClick={() => { sounds.playClick(); setSessions(storage.getDeviceSessions(user.id)); setShowSessionsModal(true); }}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FFF9F9] transition group text-left"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-violet-50 border border-violet-200 flex items-center justify-center text-violet-600">
+                  <Smartphone className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-xs sm:text-[13px] font-bold text-slate-900 block">Device Sessions</span>
+                  <span className="text-[11px] text-slate-500">Review &amp; revoke remote logins</span>
+                </div>
               </div>
-              <div className="text-left">
-                <span className="text-xs font-bold text-white block">24/7 Customer Support</span>
-                <span className="text-[11px] text-emerald-400 font-medium">● Online</span>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-violet-600 transition" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { sounds.playClick(); onOpenSupport(); }}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FFF9F9] transition group text-left"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+                  <Headphones className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-xs sm:text-[13px] font-bold text-slate-900 block">24/7 Customer Support</span>
+                  <span className="text-[11px] text-emerald-700 font-semibold">● Online &amp; ready</span>
+                </div>
               </div>
-            </div>
-            <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 transition" />
-          </button>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition" />
+            </button>
+          </div>
 
           <button
             type="button"
@@ -407,7 +526,7 @@ export default function AccountPage({
               sounds.playClick();
               setShowLogoutConfirm(true);
             }}
-            className="w-full mt-3 bg-rose-500/10 hover:bg-rose-500/18 border border-rose-500/25 rounded-2xl p-3.5 flex items-center justify-center gap-2 text-rose-300 font-semibold text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60"
+            className="w-full min-h-[46px] mt-3 bg-white hover:bg-rose-50 border border-rose-200 rounded-2xl p-3.5 flex items-center justify-center gap-2 text-rose-700 font-bold text-xs shadow-sm transition active:scale-[0.99]"
           >
             <LogOut className="w-4 h-4" />
             <span>Sign Out</span>
@@ -417,7 +536,7 @@ export default function AccountPage({
 
       <ConfirmDialog
         isOpen={showLogoutConfirm}
-        title="Sign Out of CRVPER?"
+        title="Sign Out of Crvper.bet?"
         description="You can sign back in anytime with your mobile number and password."
         confirmLabel="Sign Out"
         cancelLabel="Stay Logged In"
@@ -435,39 +554,39 @@ export default function AccountPage({
         isOpen={showSessionsModal}
         onClose={() => setShowSessionsModal(false)}
         labelledBy="device-sessions-title"
-        backdropClassName="bg-black/80 backdrop-blur-md"
-        containerClassName="w-full max-w-md fintech-card rounded-3xl p-6 space-y-4 animate-modal-in"
+        backdropClassName="bg-slate-950/55 backdrop-blur-sm"
+        containerClassName="w-full max-w-md bg-white border border-[#F5D6D6] text-slate-900 rounded-3xl p-6 space-y-4 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.3)] animate-modal-in"
       >
         <div>
-          <h3 id="device-sessions-title" className="text-lg font-extrabold text-white flex items-center gap-2">
-            <Smartphone className="w-5 h-5 text-violet-400" />
+          <h3 id="device-sessions-title" className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <Smartphone className="w-5 h-5 text-violet-600" />
             <span>Active Device Sessions</span>
           </h3>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-slate-600 mt-1">
             Review devices logged into your account or revoke remote access immediately.
           </p>
         </div>
 
         <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
           {sessions.length === 0 ? (
-            <div className="fintech-subcard rounded-2xl p-3.5 text-xs text-slate-400">
+            <div className="bg-[#FFF7F7] border border-[#F5D6D6] rounded-2xl p-3.5 text-xs text-slate-600">
               Current browser session active ({currentSessionId || 'active'}).
             </div>
           ) : (
             sessions.map((s) => {
               const isCurrent = s.sessionId === currentSessionId;
               return (
-                <div key={s.sessionId} className="fintech-subcard rounded-2xl p-3 flex items-center justify-between gap-3">
+                <div key={s.sessionId} className="bg-[#FFF8F8] border border-[#F5D6D6] rounded-2xl p-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-white truncate">{s.device}</span>
+                      <span className="text-xs font-bold text-slate-900 truncate">{s.device}</span>
                       {isCurrent && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-300">
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-700 shrink-0">
                           This Device
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-slate-400 block mt-0.5">
+                    <span className="text-[11px] text-slate-500 block mt-0.5">
                       Signed in {formatDateTime(s.createdAt)}
                     </span>
                   </div>
@@ -479,7 +598,7 @@ export default function AccountPage({
                         setSessions(storage.getDeviceSessions(user.id));
                         showToast('Device session revoked.', 'info');
                       }}
-                      className="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-[11px] font-bold shrink-0"
+                      className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-bold shrink-0"
                     >
                       Revoke
                     </button>
@@ -498,15 +617,15 @@ export default function AccountPage({
               setSessions(storage.getDeviceSessions(user.id));
               showToast(`Signed out ${revoked} other session(s).`, 'success');
             }}
-            className="btn-danger flex-1 py-2.5 text-xs flex items-center justify-center gap-1.5"
+            className="btn-danger min-h-[42px] flex-1 py-2.5 text-xs font-bold flex items-center justify-center gap-1.5"
           >
             <ShieldAlert className="w-3.5 h-3.5" />
-            <span>Sign Out All Other Devices</span>
+            <span>Sign Out Others</span>
           </button>
           <button
             type="button"
             onClick={() => setShowSessionsModal(false)}
-            className="btn-ghost px-4 py-2.5 text-xs"
+            className="btn-ghost min-h-[42px] px-4 py-2.5 text-xs font-bold"
           >
             Done
           </button>
@@ -518,19 +637,21 @@ export default function AccountPage({
         isOpen={showPasswordModal}
         onClose={() => !updatingPass && setShowPasswordModal(false)}
         labelledBy="change-password-title"
-        backdropClassName="bg-black/80 backdrop-blur-md"
-        containerClassName="w-full max-w-sm fintech-card rounded-3xl p-6 relative animate-modal-in"
+        backdropClassName="bg-slate-950/55 backdrop-blur-sm"
+        containerClassName="w-full max-w-sm bg-white border border-[#F5D6D6] text-slate-900 rounded-3xl p-6 relative shadow-[0_24px_60px_-20px_rgba(15,23,42,0.3)] animate-modal-in"
       >
-        <h3 id="change-password-title" className="text-lg font-extrabold text-white mb-1">Change Password</h3>
-        <p className="text-xs text-slate-400 mb-4">Set a new password for your account.</p>
+        <h3 id="change-password-title" className="text-lg font-extrabold text-slate-900 mb-1">
+          Change Password
+        </h3>
+        <p className="text-xs text-slate-600 mb-4">Set a new password for your account.</p>
 
         {passError && (
-          <div className="mb-3 p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-300 text-xs font-medium text-center">
+          <div className="mb-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold text-center">
             {passError}
           </div>
         )}
         {passSuccess && (
-          <div className="mb-3 p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-center justify-center gap-1.5">
+          <div className="mb-3 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center justify-center gap-1.5">
             <CheckCircle2 className="w-4 h-4" />
             <span>Password updated!</span>
           </div>
@@ -538,20 +659,28 @@ export default function AccountPage({
 
         <form onSubmit={handleChangePassword} className="space-y-3">
           <div>
-            <label htmlFor="acc-old-pass" className="text-[11px] font-semibold text-slate-400 block mb-1">Current Password</label>
-            <input id="acc-old-pass" type="password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} className="fintech-input" required />
+            <label htmlFor="acc-old-pass" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
+              Current Password
+            </label>
+            <input id="acc-old-pass" type="password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} placeholder="Enter current password" className="fintech-input bg-white" required />
           </div>
           <div>
-            <label htmlFor="acc-new-pass" className="text-[11px] font-semibold text-slate-400 block mb-1">New Password</label>
-            <input id="acc-new-pass" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="fintech-input" required />
+            <label htmlFor="acc-new-pass" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
+              New Password
+            </label>
+            <input id="acc-new-pass" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Min 4 characters" className="fintech-input bg-white" required />
           </div>
           <div>
-            <label htmlFor="acc-confirm-pass" className="text-[11px] font-semibold text-slate-400 block mb-1">Confirm New Password</label>
-            <input id="acc-confirm-pass" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="fintech-input" required />
+            <label htmlFor="acc-confirm-pass" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
+              Confirm New Password
+            </label>
+            <input id="acc-confirm-pass" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter new password" className="fintech-input bg-white" required />
           </div>
           <div className="flex gap-2 pt-2">
-            <button type="button" disabled={updatingPass} onClick={() => setShowPasswordModal(false)} className="btn-ghost flex-1 py-2.5 text-xs">Cancel</button>
-            <button type="submit" disabled={updatingPass} className="btn-primary flex-1 py-2.5 text-xs">
+            <button type="button" disabled={updatingPass} onClick={() => setShowPasswordModal(false)} className="btn-ghost min-h-[42px] flex-1 py-2.5 text-xs font-bold">
+              Cancel
+            </button>
+            <button type="submit" disabled={updatingPass} className="btn-primary min-h-[42px] flex-1 py-2.5 text-xs font-bold">
               {updatingPass ? 'Saving...' : 'Update Password'}
             </button>
           </div>

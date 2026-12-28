@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 450" width="720" height="450">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A0D18"/>
+      <stop offset="52%" stop-color="#14182B"/>
+      <stop offset="100%" stop-color="#2D0C1B"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="72%" cy="32%" r="48%">
+      <stop offset="0%" stop-color="#FF5A5F" stop-opacity="0.52"/>
+      <stop offset="40%" stop-color="#E11D48" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#0A0D18" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="planeGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF6B70" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#FF6B70" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="curveFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EF4444" stop-opacity="0.46"/>
+      <stop offset="65%" stop-color="#DC2626" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#991B1B" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="curveStroke" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FB7185"/>
+      <stop offset="55%" stop-color="#FF5A5F"/>
+      <stop offset="100%" stop-color="#FFE4E6"/>
+    </linearGradient>
+    <linearGradient id="fuselage" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF6B70"/>
+      <stop offset="48%" stop-color="#E11D48"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </linearGradient>
+    <linearGradient id="wingGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDA4AF"/>
+      <stop offset="45%" stop-color="#EF4444"/>
+      <stop offset="100%" stop-color="#7F1D1D"/>
+    </linearGradient>
+    <linearGradient id="cloudBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#252B46" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#0E1220" stop-opacity="0.98"/>
+    </linearGradient>
+    <linearGradient id="cloudFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3B1D33" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#0C0F1C" stop-opacity="1"/>
+    </linearGradient>
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Night Sky Backdrop -->
+  <rect width="720" height="450" fill="url(#sky)"/>
+  <rect width="720" height="450" fill="url(#sunGlow)"/>
+
+  <!-- Atmospheric Radial Rays -->
+  <g transform="translate(90 400)" opacity="0.09">
+    <polygon points="0,0 140,-560 250,-540" fill="#FFFFFF"/>
+    <polygon points="0,0 380,-490 490,-430" fill="#FF6B70"/>
+    <polygon points="0,0 600,-340 680,-250" fill="#FFFFFF"/>
+    <polygon points="0,0 740,-140 760,-30" fill="#FF6B70"/>
+    <polygon points="0,0 -40,-580 60,-580" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Subtle Altitude Grid & Stars -->
+  <g opacity="0.12" stroke="#94A3B8" stroke-width="1" stroke-dasharray="4 8">
+    <line x1="0" y1="120" x2="720" y2="120"/>
+    <line x1="0" y1="220" x2="720" y2="220"/>
+    <line x1="0" y1="320" x2="720" y2="320"/>
+    <line x1="180" y1="0" x2="180" y2="450"/>
+    <line x1="360" y1="0" x2="360" y2="450"/>
+    <line x1="540" y1="0" x2="540" y2="450"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="110" cy="70" r="1.4" opacity="0.55"/>
+    <circle cx="235" cy="48" r="1.8" opacity="0.7"/>
+    <circle cx="318" cy="112" r="1.2" opacity="0.45"/>
+    <circle cx="425" cy="60" r="2.0" opacity="0.75"/>
+    <circle cx="628" cy="78" r="1.5" opacity="0.6"/>
+    <circle cx="672" cy="170" r="1.2" opacity="0.45"/>
+    <circle cx="164" cy="178" r="1.3" opacity="0.5"/>
+    <circle cx="520" cy="245" r="1.1" opacity="0.4"/>
+  </g>
+
+  <!-- Flight Speed Streaks -->
+  <g stroke="#FDA4AF" stroke-linecap="round" opacity="0.28">
+    <line x1="250" y1="168" x2="335" y2="132" stroke-width="1.5"/>
+    <line x1="310" y1="230" x2="405" y2="190" stroke-width="1.8"/>
+    <line x1="150" y1="275" x2="220" y2="245" stroke-width="1.2"/>
+    <line x1="555" y1="232" x2="645" y2="194" stroke-width="1.4"/>
+  </g>
+
+  <!-- Layered Clouds (Back) -->
+  <path d="M-20 355 Q45 315 110 338 Q165 295 235 325 Q300 288 370 322 Q450 280 545 316 Q620 278 700 314 Q740 310 760 345 L760 470 L-20 470 Z" fill="url(#cloudBack)"/>
+
+  <!-- Glowing Flight Trajectory Area -->
+  <path d="M-10 420 Q160 400 295 315 T525 148 L525 450 L-10 450 Z" fill="url(#curveFill)"/>
+
+  <!-- Glowing Trajectory Curve -->
+  <path d="M-10 420 Q160 400 295 315 T525 148" fill="none" stroke="url(#curveStroke)" stroke-width="7" stroke-linecap="round" filter="url(#glow)"/>
+  <path d="M-10 420 Q160 400 295 315 T525 148" fill="none" stroke="#FFF1F2" stroke-width="2.2" stroke-linecap="round" opacity="0.9"/>
+
+  <!-- Foreground Stylized Cloud Rim -->
+  <path d="M-20 405 Q65 362 145 388 Q210 350 290 385 Q380 356 465 392 Q565 348 660 384 Q715 370 760 398 L760 470 L-20 470 Z" fill="url(#cloudFront)"/>
+
+  <!-- Glow Halo Behind Aircraft -->
+  <ellipse cx="520" cy="148" rx="95" ry="62" fill="url(#planeGlow)" transform="rotate(-24 520 148)"/>
+
+  <!-- Heroic Banking Red Aircraft -->
+  <g transform="translate(515 152) rotate(-24) scale(1.18)">
+    <!-- Exhaust Contrail -->
+    <ellipse cx="-82" cy="8" rx="46" ry="8" fill="#FF5A5F" opacity="0.45" filter="url(#glow)"/>
+    <ellipse cx="-66" cy="8" rx="28" ry="4" fill="#FFE4E6" opacity="0.85"/>
+
+    <!-- Tail Vertical Fin -->
+    <path d="M-56 -2 L-72 -30 L-50 -28 L-34 -3 Z" fill="url(#wingGrad)"/>
+    <path d="M-58 -2 L-68 -24 L-58 -23 L-47 -2 Z" fill="#FFF1F2" opacity="0.28"/>
+
+    <!-- Rear Horizontal Stabilizer -->
+    <path d="M-64 8 L-78 16 L-44 12 Z" fill="#9F1239"/>
+
+    <!-- Fuselage -->
+    <path d="M-64 2 Q-25 -14 34 -10 Q66 -8 82 2 Q68 15 30 17 Q-28 20 -64 10 Z" fill="url(#fuselage)"/>
+    <!-- Metallic Highlight -->
+    <path d="M-52 0 Q-10 -11 40 -7 Q64 -5 76 1 Q50 -2 12 -3 Q-24 -3 -52 0 Z" fill="#FECDD3" opacity="0.55"/>
+
+    <!-- Canopy Cockpit -->
+    <path d="M12 -10 Q28 -22 48 -9 Q30 -4 12 -10 Z" fill="#0F172A"/>
+    <path d="M18 -11 Q28 -18 40 -10 Q29 -8 18 -11 Z" fill="#38BDF8" opacity="0.72"/>
+
+    <!-- Main Lower Wing -->
+    <path d="M-12 7 L-30 34 L18 30 L34 8 Z" fill="url(#wingGrad)"/>
+    <path d="M-4 10 L-18 28 L12 25 L24 10 Z" fill="#FFF1F2" opacity="0.2"/>
+
+    <!-- Nose Cone -->
+    <path d="M74 -4 Q88 2 74 9 Z" fill="#FFF1F2"/>
+
+    <!-- Spinning Propeller Disc -->
+    <ellipse cx="86" cy="2.5" rx="4.5" ry="27" fill="#FFFFFF" opacity="0.72" filter="url(#glow)"/>
+    <line x1="86" y1="-26" x2="86" y2="31" stroke="#FFF1F2" stroke-width="2.6" stroke-linecap="round" opacity="0.95"/>
+    <circle cx="85" cy="2.5" r="4" fill="#9F1239"/>
+  </g>
+</svg>

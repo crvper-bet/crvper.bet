@@ -1,6 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Flame, Play, Users, ChevronRight, Sparkles, Bomb, Dices, Layers, CircleDot } from 'lucide-react';
+import { Play, Users, ChevronRight } from 'lucide-react';
 import { sounds } from '../services/audio';
+
+import wingoArt from '../assets/games/wingo.jpg';
+import aviatorArt from '../assets/games/aviator.svg';
+import minesArt from '../assets/games/mines.svg';
+import plinkoArt from '../assets/games/plinko.jpg';
+import towerArt from '../assets/games/tower.jpg';
+import diceArt from '../assets/games/dice.svg';
 
 const CATEGORIES = [
   { id: 'all', label: 'All Games' },
@@ -10,12 +17,21 @@ const CATEGORIES = [
   { id: 'mini', label: 'Mini Games' }
 ];
 
+const BADGE_STYLES = {
+  Hot: 'bg-rose-600/90 text-white border-rose-300/40',
+  Live: 'bg-emerald-600/90 text-white border-emerald-300/40',
+  Popular: 'bg-slate-900/75 text-white border-white/25',
+  New: 'bg-violet-600/90 text-white border-violet-300/40',
+  Classic: 'bg-amber-600/90 text-white border-amber-300/40',
+  Fast: 'bg-sky-600/90 text-white border-sky-300/40'
+};
+
 export default function GamesGrid({ onSelectGame }) {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [liveTick, setLiveTick] = useState(0);
 
   useEffect(() => {
-    const t = setInterval(() => setLiveTick((v) => v + 1), 1500);
+    const t = setInterval(() => setLiveTick((v) => v + 1), 2200);
     return () => clearInterval(t);
   }, []);
 
@@ -27,9 +43,11 @@ export default function GamesGrid({ onSelectGame }) {
       badge: 'Hot',
       rtp: '98.0% RTP',
       category: ['popular', 'lottery'],
-      gradient: 'from-[#FF5A5F] to-[#E11D48]',
-      icon: CircleDot,
-      subtitle: liveTick % 2 === 0 ? 'Round live now' : 'Color & Number 10X'
+      artwork: wingoArt,
+      artAlt: 'Glossy red, green, and violet lottery spheres on a velvet marble table',
+      fallbackBg: 'from-[#2A0E16] to-[#121620]',
+      subtitle: liveTick % 2 === 0 ? 'Round live now' : 'Color & Number',
+      eager: true
     },
     {
       id: 'aviator',
@@ -38,31 +56,37 @@ export default function GamesGrid({ onSelectGame }) {
       badge: 'Live',
       rtp: '97.0% RTP',
       category: ['popular', 'crash'],
-      gradient: 'from-[#0B0D12] to-[#3B0D18]',
-      icon: Sparkles,
-      subtitle: 'Dual Bet • Dark Mode'
+      artwork: aviatorArt,
+      artAlt: 'Crimson aircraft ascending through a glowing twilight sky',
+      fallbackBg: 'from-[#0A0D18] to-[#2D0C1B]',
+      subtitle: 'Dual Bet • Live',
+      eager: true
     },
     {
       id: 'mines',
       name: 'Mines',
-      tag: '4x4 Diamond Grid',
+      tag: '4×4 Diamond Grid',
       badge: 'Popular',
       rtp: '98.0% RTP',
       category: ['popular', 'mini'],
-      gradient: 'from-[#059669] to-[#10B981]',
-      icon: Bomb,
-      subtitle: 'Instant cashout'
+      artwork: minesArt,
+      artAlt: 'Isometric vault tiles revealing glowing emerald diamonds and a mine orb',
+      fallbackBg: 'from-[#0F3D37] to-[#050C12]',
+      subtitle: 'Instant cashout',
+      eager: false
     },
     {
       id: 'plinko',
       name: 'Plinko',
-      tag: 'Up to 100x Drop',
+      tag: 'Up to 100× Drop',
       badge: 'New',
       rtp: '97.0% RTP',
-      category: ['mini'],
-      gradient: 'from-[#7C3AED] to-[#A855F7]',
-      icon: Flame,
-      subtitle: 'Low • Med • High'
+      category: ['popular', 'mini'],
+      artwork: plinkoArt,
+      artAlt: 'Illuminated Plinko pegboard with cascading gold and coral balls',
+      fallbackBg: 'from-[#32124D] to-[#160A28]',
+      subtitle: 'Low • Med • High',
+      eager: false
     },
     {
       id: 'tower',
@@ -71,9 +95,11 @@ export default function GamesGrid({ onSelectGame }) {
       badge: 'Classic',
       rtp: '97.5% RTP',
       category: ['mini'],
-      gradient: 'from-[#EA580C] to-[#F59E0B]',
-      icon: Layers,
-      subtitle: 'Up to 500x'
+      artwork: towerArt,
+      artAlt: 'Ascending glass and brass risk ladder rising through warm golden clouds',
+      fallbackBg: 'from-[#7C2D12] to-[#1E140B]',
+      subtitle: 'Up to 500×',
+      eager: false
     },
     {
       id: 'dice',
@@ -82,9 +108,11 @@ export default function GamesGrid({ onSelectGame }) {
       badge: 'Fast',
       rtp: '98.5% RTP',
       category: ['mini'],
-      gradient: 'from-[#0284C7] to-[#0EA5E9]',
-      icon: Dices,
-      subtitle: 'Roll Over / Under'
+      artwork: diceArt,
+      artAlt: 'Two glossy crystalline sapphire dice tumbling above a reflective table',
+      fallbackBg: 'from-[#0C4A6E] to-[#082032]',
+      subtitle: 'Roll Over / Under',
+      eager: false
     }
   ];
 
@@ -93,7 +121,7 @@ export default function GamesGrid({ onSelectGame }) {
     : games.filter((g) => g.category.includes(selectedCategory));
 
   return (
-    <div className="w-full max-w-lg sm:max-w-5xl mx-auto px-3 sm:px-4 mt-4 select-none">
+    <section className="w-full max-w-lg sm:max-w-5xl mx-auto px-3 sm:px-4 mt-4 select-none">
       {/* Header */}
       <div className="flex items-center justify-between mb-2.5">
         <div className="flex items-center gap-2">
@@ -103,7 +131,7 @@ export default function GamesGrid({ onSelectGame }) {
           </h3>
         </div>
 
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#F7DADA] text-[11px] text-slate-600 shadow-sm">
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#F5D6D6] text-[11px] text-slate-600 shadow-sm">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
           <Users className="w-3 h-3 text-slate-400" />
           <span className="tabular-nums font-bold text-slate-800">16,080</span>
@@ -120,10 +148,10 @@ export default function GamesGrid({ onSelectGame }) {
               sounds.playClick();
               setSelectedCategory(cat.id);
             }}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition border ${
+            className={`min-h-[34px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border active:scale-95 ${
               selectedCategory === cat.id
                 ? 'bg-gradient-to-r from-[#FF5A5F] to-[#EF4444] text-white border-transparent shadow-coral'
-                : 'bg-white border-[#F7DADA] text-slate-600 hover:text-[#EF4444]'
+                : 'bg-white border-[#F5D6D6] text-slate-700 hover:text-[#EF4444] hover:border-rose-300'
             }`}
           >
             {cat.label}
@@ -131,58 +159,77 @@ export default function GamesGrid({ onSelectGame }) {
         ))}
       </div>
 
-      {/* 2-column compact game grid on mobile, 3-column on desktop */}
+      {/* 2-column mobile / 3-column desktop responsive game grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
-        {filteredGames.map((game) => {
-          const Icon = game.icon;
-          return (
-            <button
-              key={game.id}
-              type="button"
-              onClick={() => {
-                sounds.playClick();
-                onSelectGame(game.id);
-              }}
-              className="fintech-card-hover group rounded-2xl overflow-hidden text-left flex flex-col w-full active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
-            >
-              {/* Artwork Header */}
-              <div className={`relative w-full aspect-[16/10] bg-gradient-to-br ${game.gradient} p-3 flex flex-col justify-between overflow-hidden`}>
-                <div className="absolute -right-5 -bottom-5 w-20 h-20 rounded-full bg-white/15 blur-xl pointer-events-none" />
-                <div className="flex items-center justify-between gap-1 relative z-10">
-                  <span className="px-2 py-0.5 rounded-full bg-white/22 backdrop-blur-sm text-[10px] font-bold uppercase tracking-wider text-white">
-                    {game.badge}
-                  </span>
-                  <span className="text-[10px] font-bold tabular-nums text-white/90">
-                    {game.rtp}
-                  </span>
-                </div>
-                <div className="flex items-end justify-between relative z-10">
-                  <Icon className="w-8 h-8 text-white drop-shadow-md group-hover:scale-110 transition-transform" />
-                  <span className="w-7 h-7 rounded-full bg-white/90 text-slate-900 flex items-center justify-center shadow-sm group-hover:scale-105 transition">
-                    <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                  </span>
-                </div>
+        {filteredGames.map((game) => (
+          <button
+            key={game.id}
+            type="button"
+            onClick={() => {
+              sounds.playClick();
+              onSelectGame(game.id);
+            }}
+            className="fintech-card-hover group rounded-2xl overflow-hidden text-left flex flex-col w-full bg-white active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+          >
+            {/* High-Resolution Original Illustrated Thumbnail (16:10) */}
+            <div className={`relative w-full aspect-[16/10] bg-gradient-to-br ${game.fallbackBg} overflow-hidden`}>
+              <img
+                src={game.artwork}
+                alt={game.artAlt}
+                width={720}
+                height={450}
+                loading={game.eager ? 'eager' : 'lazy'}
+                decoding="async"
+                className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+              />
+
+              {/* Subtle top/bottom vignette for guaranteed pill & play contrast */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-b from-slate-950/50 via-transparent to-slate-950/55 pointer-events-none"
+              />
+
+              {/* Top Overlay: Badge & RTP */}
+              <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1 z-10">
+                <span
+                  className={`px-2 py-0.5 rounded-full border backdrop-blur-sm text-[10px] font-extrabold uppercase tracking-wider leading-tight shadow-sm ${
+                    BADGE_STYLES[game.badge] || 'bg-slate-900/75 text-white border-white/20'
+                  }`}
+                >
+                  {game.badge}
+                </span>
+                <span className="px-1.5 py-0.5 rounded-full bg-slate-950/60 backdrop-blur-sm border border-white/15 text-[10px] font-bold tabular-nums text-white leading-tight">
+                  {game.rtp}
+                </span>
               </div>
 
-              {/* Label Footer */}
-              <div className="p-2.5 sm:p-3 bg-white flex-1 flex flex-col justify-between">
-                <div>
-                  <h4 className="text-sm font-extrabold text-slate-900 truncate group-hover:text-[#EF4444] transition-colors">
-                    {game.name}
-                  </h4>
-                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                    {game.tag}
-                  </p>
-                </div>
-                <div className="flex items-center justify-between mt-1.5 text-[11px] font-semibold text-[#EF4444]">
-                  <span className="truncate">{game.subtitle}</span>
-                  <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-                </div>
+              {/* Bottom-right Play Button */}
+              <span
+                aria-hidden="true"
+                className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-white/95 text-[#EF4444] flex items-center justify-center shadow-[0_4px_12px_rgba(0,0,0,0.28)] transition-transform duration-200 group-hover:scale-110 z-10"
+              >
+                <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+              </span>
+            </div>
+
+            {/* Clean Label Footer */}
+            <div className="p-2.5 sm:p-3 bg-white flex-1 flex flex-col justify-between">
+              <div>
+                <h4 className="text-[13px] sm:text-sm font-extrabold text-slate-900 truncate group-hover:text-[#EF4444] transition-colors">
+                  {game.name}
+                </h4>
+                <p className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
+                  {game.tag}
+                </p>
               </div>
-            </button>
-          );
-        })}
+              <div className="flex items-center justify-between mt-1.5 text-[11px] font-bold text-[#EF4444]">
+                <span className="truncate">{game.subtitle}</span>
+                <ChevronRight className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
+              </div>
+            </div>
+          </button>
+        ))}
       </div>
-    </div>
+    </section>
   );
 }

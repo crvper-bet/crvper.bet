@@ -14,6 +14,7 @@ import { soundStorage } from '../services/soundStorage';
 import { optimizeQrImageToDataUrl } from '../services/imageUtils';
 import { AnimatedNumber, StatusBadge, MiniBarChart, AccessibleModal, showToast } from '../components/ui/DesignSystem';
 import { formatCurrency, formatDateTime } from '../services/formatters';
+import BrandLogo from '../components/BrandLogo';
 
 export default function AdminPage({ onExit }) {
   const { adminLoggedIn, loginAdmin, logoutAdmin } = useAuth();
@@ -973,11 +974,11 @@ export default function AdminPage({ onExit }) {
 
         <div className="w-full max-w-sm fintech-card rounded-3xl p-6 sm:p-8 relative z-10 animate-fade-up">
           <div className="text-center mb-6">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500/20 to-violet-500/20 border border-blue-500/30 flex items-center justify-center text-blue-300 mx-auto mb-3 shadow-glow-blue">
-              <ShieldCheck className="w-6 h-6" />
+            <div className="flex justify-center mb-3">
+              <BrandLogo variant="dark" size="md" />
             </div>
-            <h2 className="text-xl font-extrabold text-white tracking-tight">
-              CRVPER Admin Console
+            <h2 className="text-lg font-extrabold text-white tracking-tight">
+              Admin Console
             </h2>
             <p className="text-xs text-slate-400 mt-1">
               Authorized personnel control terminal
@@ -1080,13 +1081,9 @@ export default function AdminPage({ onExit }) {
       {/* Brand */}
       <div className="px-4 py-4 border-b border-slate-800/80 flex items-center justify-between">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 p-[1px] shadow-glow-blue shrink-0">
-            <div className="w-full h-full bg-[#080e1a] rounded-[11px] flex items-center justify-center">
-              <Zap className="w-4 h-4 text-blue-400 fill-blue-400/20" />
-            </div>
-          </div>
+          <BrandLogo variant="dark" size="sm" showWordmark={false} />
           <div className="min-w-0">
-            <span className="text-sm font-extrabold text-white tracking-tight block truncate">CRVPER Admin</span>
+            <span className="text-sm font-extrabold text-white tracking-tight block truncate">Crvper Admin</span>
             <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
               Live PostgreSQL

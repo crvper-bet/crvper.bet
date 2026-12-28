@@ -8,6 +8,7 @@ import { storage, normalizePayoutStatus } from '../services/storage';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
 import { AnimatedNumber, StatusBadge, EmptyState } from '../components/ui/DesignSystem';
+import BrandLogo from '../components/BrandLogo';
 
 const STATUS_META = {
   PENDING: {
@@ -456,19 +457,19 @@ export default function PromoterPage({ onExit }) {
 
         <div className="w-full max-w-sm fintech-card rounded-3xl p-6 sm:p-7 relative z-10 animate-fade-up">
           <div className="text-center mb-5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500/20 to-blue-500/20 border border-violet-500/30 flex items-center justify-center text-violet-300 mx-auto mb-3 shadow-glow-violet">
-              <Sparkles className="w-6 h-6" />
+            <div className="flex justify-center mb-3">
+              <BrandLogo variant="light" size="md" />
             </div>
-            <h2 className="text-xl font-extrabold text-white tracking-tight">
+            <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
               {isRegister ? 'Become a Partner' : 'Promoter Portal'}
             </h2>
-            <p className="text-xs text-violet-300/90 font-medium mt-1">
+            <p className="text-xs text-violet-700 font-semibold mt-1">
               Earn 20% recurring commission on every deposit
             </p>
           </div>
 
           {/* Segmented Switcher */}
-          <div className="grid grid-cols-2 gap-1 bg-[#080e1a] p-1 rounded-2xl mb-4 border border-slate-800/90">
+          <div className="grid grid-cols-2 gap-1 bg-rose-50 p-1 rounded-2xl mb-4 border border-[#F5D6D6]">
             <button
               type="button"
               onClick={() => { setIsRegister(false); setError(''); }}

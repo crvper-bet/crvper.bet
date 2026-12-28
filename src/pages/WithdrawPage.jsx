@@ -157,13 +157,13 @@ export default function WithdrawPage({ onBack, onTriggerCompulsoryModal, onGoToD
             type="button"
             onClick={() => { sounds.playClick(); onBack(); }}
             aria-label="Go back"
-            className="p-2.5 rounded-xl bg-[#0d1424] hover:bg-[#131d33] border border-slate-800 text-slate-300 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+            className="w-10 h-10 rounded-xl bg-white hover:bg-rose-50 border border-[#F5D6D6] text-slate-700 hover:text-[#EF4444] flex items-center justify-center shadow-sm transition shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-lg font-extrabold text-white tracking-tight">Withdraw Funds</h1>
-            <p className="text-xs text-slate-400">Direct instant UPI payout</p>
+            <h1 className="text-lg font-extrabold text-slate-900 tracking-tight">Withdraw Funds</h1>
+            <p className="text-xs text-slate-500">Direct instant UPI payout</p>
           </div>
         </div>
 

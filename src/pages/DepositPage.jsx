@@ -450,24 +450,24 @@ export default function DepositPage({ onBack }) {
       <div className="max-w-lg mx-auto space-y-4 animate-fade-up">
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => { sounds.playClick(); onBack(); }}
-              className="p-2.5 rounded-xl bg-[#0d1424] hover:bg-[#131d33] border border-slate-800 text-slate-300 transition"
+              className="w-10 h-10 rounded-xl bg-white hover:bg-rose-50 border border-[#F5D6D6] text-slate-700 hover:text-[#EF4444] flex items-center justify-center shadow-sm transition shrink-0 active:scale-95"
               aria-label="Go back"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <div>
-              <h1 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">Deposit Funds</h1>
-              <p className="text-xs text-slate-400">Official UPI QR &amp; Instant Intent Payment</p>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight truncate">Deposit Funds</h1>
+              <p className="text-xs text-slate-500 truncate">Official UPI QR &amp; Instant Intent Payment</p>
             </div>
           </div>
 
-          <div className="text-right bg-[#0d1424] border border-slate-800 rounded-xl px-3 py-1.5">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">Wallet</span>
-            <span className="text-xs sm:text-sm font-black tabular-nums-mono text-emerald-400">
+          <div className="text-right bg-white border border-[#F5D6D6] rounded-xl px-3 py-1.5 shadow-sm shrink-0">
+            <span className="text-[10px] uppercase font-bold text-slate-500 block">Wallet</span>
+            <span className="text-xs sm:text-sm font-black tabular-nums-mono text-emerald-700">
               ₹{user ? Number(user.walletBalance || 0).toFixed(2) : '0.00'}
             </span>
           </div>

@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 450" width="720" height="450">
+  <defs>
+    <radialGradient id="cavernBg" cx="50%" cy="46%" r="65%">
+      <stop offset="0%" stop-color="#0F3D37"/>
+      <stop offset="52%" stop-color="#0A1F23"/>
+      <stop offset="100%" stop-color="#050C12"/>
+    </radialGradient>
+    <radialGradient id="gemAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.55"/>
+      <stop offset="60%" stop-color="#10B981" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mineAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#EF4444" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#EF4444" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tileTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1F3440"/>
+      <stop offset="100%" stop-color="#0F1D26"/>
+    </linearGradient>
+    <linearGradient id="tileRevealed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F4C3E"/>
+      <stop offset="100%" stop-color="#092924"/>
+    </linearGradient>
+    <linearGradient id="tileMine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4A1421"/>
+      <stop offset="100%" stop-color="#1F0A10"/>
+    </linearGradient>
+    <linearGradient id="gemFacetL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A7F3D0"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="gemFacetR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+    <radialGradient id="mineBody" cx="35%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#64748B"/>
+      <stop offset="48%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </radialGradient>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="720" height="450" fill="url(#cavernBg)"/>
+  <ellipse cx="360" cy="240" rx="280" ry="150" fill="url(#gemAura)" opacity="0.7"/>
+
+  <!-- Subtle Vault Beams -->
+  <g opacity="0.09" fill="#6EE7B7">
+    <polygon points="150,0 260,0 440,450 280,450"/>
+    <polygon points="460,0 560,0 640,450 510,450"/>
+  </g>
+
+  <!-- Isometric Board Base Plate -->
+  <polygon points="360,92 608,225 360,362 112,225" fill="#07131A" stroke="#1E4B45" stroke-width="3"/>
+  <polygon points="112,225 360,362 360,382 112,245" fill="#050D12"/>
+  <polygon points="608,225 360,362 360,382 608,245" fill="#0A1921"/>
+
+  <!-- Row 0 (Back 3 tiles) -->
+  <g>
+    <polygon points="360,108 424,142 360,176 296,142" fill="url(#tileTop)" stroke="#2A4C58" stroke-width="1.5"/>
+    <polygon points="434,148 498,182 434,216 370,182" fill="url(#tileMine)" stroke="#EF4444" stroke-width="1.5" stroke-opacity="0.65"/>
+    <polygon points="286,148 350,182 286,216 222,182" fill="url(#tileRevealed)" stroke="#34D399" stroke-width="1.6" stroke-opacity="0.8"/>
+  </g>
+
+  <!-- Row 1 -->
+  <g>
+    <polygon points="212,188 276,222 212,256 148,222" fill="url(#tileTop)" stroke="#2A4C58" stroke-width="1.5"/>
+    <polygon points="360,188 424,222 360,256 296,222" fill="url(#tileRevealed)" stroke="#6EE7B7" stroke-width="2"/>
+    <polygon points="508,188 572,222 508,256 444,222" fill="url(#tileTop)" stroke="#2A4C58" stroke-width="1.5"/>
+  </g>
+
+  <!-- Row 2 (Front 3 tiles) -->
+  <g>
+    <polygon points="286,228 350,262 286,296 222,262" fill="url(#tileTop)" stroke="#2A4C58" stroke-width="1.5"/>
+    <polygon points="434,228 498,262 434,296 370,262" fill="url(#tileRevealed)" stroke="#34D399" stroke-width="1.6"/>
+    <polygon points="360,268 424,302 360,336 296,302" fill="url(#tileTop)" stroke="#2A4C58" stroke-width="1.5"/>
+  </g>
+
+  <!-- Unrevealed Tile Raised Diamonds (subtle luxury texture) -->
+  <g fill="#334E5E" opacity="0.55">
+    <polygon points="360,131 376,142 360,153 344,142"/>
+    <polygon points="212,211 228,222 212,233 196,222"/>
+    <polygon points="508,211 524,222 508,233 492,222"/>
+    <polygon points="286,251 302,262 286,273 270,262"/>
+    <polygon points="360,291 376,302 360,313 344,302"/>
+  </g>
+
+  <!-- Mine Orb (upper right revealed tile) -->
+  <g transform="translate(434 168)">
+    <circle cx="0" cy="0" r="38" fill="url(#mineAura)"/>
+    <!-- Spikes -->
+    <g stroke="#475569" stroke-width="5" stroke-linecap="round">
+      <line x1="0" y1="-26" x2="0" y2="26"/>
+      <line x1="-26" y1="0" x2="26" y2="0"/>
+      <line x1="-18" y1="-18" x2="18" y2="18"/>
+      <line x1="18" y1="-18" x2="-18" y2="18"/>
+    </g>
+    <circle cx="0" cy="0" r="21" fill="url(#mineBody)" stroke="#475569" stroke-width="1.5"/>
+    <circle cx="0" cy="-1" r="6" fill="#EF4444" filter="url(#softGlow)"/>
+    <circle cx="-2" cy="-3" r="2" fill="#FECACA"/>
+  </g>
+
+  <!-- Secondary Emerald Gem (left revealed tile) -->
+  <g transform="translate(286 164) scale(0.78)">
+    <circle cx="0" cy="4" r="34" fill="url(#gemAura)"/>
+    <polygon points="0,-32 22,-10 0,24 -22,-10" fill="url(#gemFacetL)" filter="url(#softGlow)"/>
+    <polygon points="0,-32 22,-10 0,24" fill="url(#gemFacetR)" opacity="0.65"/>
+    <polygon points="0,-24 12,-10 0,-2 -12,-10" fill="#ECFDF5" opacity="0.72"/>
+  </g>
+
+  <!-- Secondary Emerald Gem (lower-right revealed tile) -->
+  <g transform="translate(434 246) scale(0.82)">
+    <circle cx="0" cy="4" r="34" fill="url(#gemAura)"/>
+    <polygon points="0,-32 22,-10 0,24 -22,-10" fill="url(#gemFacetL)" filter="url(#softGlow)"/>
+    <polygon points="0,-32 22,-10 0,24" fill="url(#gemFacetR)" opacity="0.65"/>
+    <polygon points="0,-24 12,-10 0,-2 -12,-10" fill="#ECFDF5" opacity="0.72"/>
+  </g>
+
+  <!-- Hero Center Giant Floating Diamond -->
+  <g transform="translate(360 194) scale(1.38)">
+    <ellipse cx="0" cy="36" rx="28" ry="8" fill="#000000" opacity="0.4"/>
+    <circle cx="0" cy="-4" r="46" fill="url(#gemAura)"/>
+    <polygon points="0,-40 30,-10 0,32 -30,-10" fill="url(#gemFacetL)" filter="url(#softGlow)"/>
+    <polygon points="0,-40 30,-10 0,32" fill="url(#gemFacetR)" opacity="0.7"/>
+    <polygon points="-30,-10 -12,-28 0,-10 0,32" fill="#6EE7B7" opacity="0.48"/>
+    <polygon points="0,-40 16,-22 0,-8 -16,-22" fill="#ECFDF5" opacity="0.88"/>
+    <polygon points="0,-8 12,-10 0,22" fill="#34D399" opacity="0.45"/>
+  </g>
+
+  <!-- Golden & Emerald Sparkles -->
+  <g fill="#FDE68A" opacity="0.85">
+    <path d="M236 122 L239 130 L247 133 L239 136 L236 144 L233 136 L225 133 L233 130 Z"/>
+    <path d="M486 108 L488 114 L494 116 L488 118 L486 124 L484 118 L478 116 L484 114 Z"/>
+    <path d="M312 110 L314 115 L319 117 L314 119 L312 124 L310 119 L305 117 L310 115 Z" fill="#A7F3D0"/>
+    <circle cx="176" cy="148" r="2.2" fill="#6EE7B7"/>
+    <circle cx="548" cy="176" r="2.4" fill="#FDE68A"/>
+    <circle cx="520" cy="295" r="2" fill="#6EE7B7"/>
+    <circle cx="204" cy="298" r="2" fill="#6EE7B7"/>
+  </g>
+</svg>
