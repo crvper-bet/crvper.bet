@@ -420,6 +420,25 @@ body::before {
   animation: coinBurst 0.75s ease-out forwards;
 }
 
+/* Hero 3D Carousel subtle float & progress bar */
+@keyframes heroFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -6px, 0) scale(1.018); }
+}
+.animate-hero-float {
+  animation: heroFloat 5.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes bannerProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.animate-banner-progress {
+  transform-origin: left center;
+  animation: bannerProgress 5.6s linear forwards;
+}
+
 /* Respect user reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="uRim" cx="72%" cy="48%" r="54%">
+      <stop offset="0%" stop-color="#D1FAE5" stop-opacity="0.72"/>
+      <stop offset="45%" stop-color="#34D399" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#065F46" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cardFront" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="32%" stop-color="#ECFDF5"/>
+      <stop offset="100%" stop-color="#6EE7B7"/>
+    </linearGradient>
+    <linearGradient id="cardEdge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+    <linearGradient id="shieldFace" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="55%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#065F46"/>
+    </linearGradient>
+    <radialGradient id="goldCoin" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FEF9C3"/>
+      <stop offset="48%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#92400E"/>
+    </radialGradient>
+    <linearGradient id="qrChip" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#065F46"/>
+      <stop offset="100%" stop-color="#022C22"/>
+    </linearGradient>
+    <filter id="uShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="12" flood-color="#022C22" flood-opacity="0.38"/>
+    </filter>
+    <filter id="uGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <ellipse cx="465" cy="180" rx="220" ry="155" fill="url(#uRim)"/>
+
+  <!-- Soft Orbital Energy Rings -->
+  <g fill="none" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1.8">
+    <ellipse cx="458" cy="195" rx="158" ry="62" transform="rotate(-14 458 195)"/>
+    <ellipse cx="458" cy="195" rx="192" ry="76" transform="rotate(-14 458 195)" stroke-dasharray="10 12" stroke-opacity="0.18"/>
+  </g>
+
+  <!-- Tilted 3D Glossy Banking Vault Card -->
+  <g transform="translate(362 96) rotate(-10)" filter="url(#uShadow)">
+    <!-- 3D Extruded Bottom Edge -->
+    <rect x="0" y="14" width="204" height="128" rx="24" fill="url(#cardEdge)"/>
+    <!-- Front Glass Card Face -->
+    <rect x="0" y="0" width="204" height="128" rx="24" fill="url(#cardFront)" stroke="#FFFFFF" stroke-width="2.5"/>
+    <!-- Subtle Gloss Diagonal -->
+    <path d="M24 0 L118 0 L68 128 L0 128 L0 44 Z" fill="#FFFFFF" opacity="0.45"/>
+
+    <!-- Minimal Stylized QR Chip -->
+    <rect x="22" y="24" width="52" height="52" rx="12" fill="url(#qrChip)"/>
+    <rect x="30" y="32" width="14" height="14" rx="3" fill="none" stroke="#6EE7B7" stroke-width="2.5"/>
+    <rect x="34" y="36" width="6" height="6" rx="1" fill="#A7F3D0"/>
+    <rect x="52" y="32" width="14" height="14" rx="3" fill="none" stroke="#6EE7B7" stroke-width="2.5"/>
+    <rect x="56" y="36" width="6" height="6" rx="1" fill="#A7F3D0"/>
+    <rect x="30" y="54" width="14" height="14" rx="3" fill="none" stroke="#6EE7B7" stroke-width="2.5"/>
+    <rect x="34" y="58" width="6" height="6" rx="1" fill="#A7F3D0"/>
+    <rect x="52" y="54" width="6" height="6" rx="1.5" fill="#6EE7B7"/>
+    <rect x="61" y="61" width="6" height="6" rx="1.5" fill="#FFFFFF"/>
+
+    <!-- Abstract Premium Balance Bars -->
+    <rect x="88" y="32" width="78" height="10" rx="5" fill="#065F46" fill-opacity="0.88"/>
+    <rect x="88" y="50" width="54" height="7" rx="3.5" fill="#059669" fill-opacity="0.5"/>
+    <rect x="22" y="96" width="106" height="8" rx="4" fill="#065F46" fill-opacity="0.22"/>
+    <circle cx="174" cy="100" r="10" fill="#10B981" fill-opacity="0.9"/>
+    <circle cx="162" cy="100" r="10" fill="#F59E0B" fill-opacity="0.9"/>
+  </g>
+
+  <!-- Floating 3D Emerald Security Shield -->
+  <g transform="translate(522 182) rotate(8)" filter="url(#uShadow)">
+    <path d="M0 -34 L34 -20 L34 6 Q34 32 0 46 Q-34 32 -34 6 L-34 -20 Z" fill="#022C22" transform="translate(0 7)"/>
+    <path d="M0 -34 L34 -20 L34 6 Q34 32 0 46 Q-34 32 -34 6 L-34 -20 Z" fill="url(#shieldFace)" stroke="#D1FAE5" stroke-width="2.5"/>
+    <path d="M0 -24 L24 -14 L24 4 Q24 22 0 33" fill="#A7F3D0" opacity="0.22"/>
+    <path d="M-12 4 L-3 13 L15 -7" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#uGlow)"/>
+  </g>
+
+  <!-- Floating 3D Gold Rupee Coins -->
+  <g filter="url(#uShadow)">
+    <g transform="translate(340 248) rotate(-14)">
+      <ellipse cx="0" cy="7" rx="26" ry="26" fill="#92400E"/>
+      <circle cx="0" cy="0" r="26" fill="url(#goldCoin)" stroke="#FEF9C3" stroke-width="2"/>
+      <circle cx="0" cy="0" r="18" fill="none" stroke="#FEF3C7" stroke-opacity="0.65" stroke-width="1.6"/>
+      <path d="M-7 -9 L8 -9 M-7 -3 L8 -3 M-6 -9 Q4 -9 4 -1 Q4 5 -5 5 L5 13" fill="none" stroke="#FFFBEB" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g transform="translate(558 84) rotate(18) scale(0.72)">
+      <ellipse cx="0" cy="7" rx="24" ry="24" fill="#92400E"/>
+      <circle cx="0" cy="0" r="24" fill="url(#goldCoin)" stroke="#FEF9C3" stroke-width="2"/>
+      <circle cx="0" cy="0" r="16" fill="none" stroke="#FEF3C7" stroke-opacity="0.65" stroke-width="1.6"/>
+    </g>
+  </g>
+
+  <!-- Sparkles -->
+  <g fill="#FFFFFF" opacity="0.92">
+    <path d="M322 108 L325 117 L334 120 L325 123 L322 132 L319 123 L310 120 L319 117 Z"/>
+    <path d="M582 260 L584 266 L590 268 L584 270 L582 276 L580 270 L574 268 L580 266 Z" fill="#FEF3C7"/>
+    <circle cx="426" cy="272" r="2.6"/>
+    <circle cx="510" cy="56" r="2.2" fill="#A7F3D0"/>
+  </g>
+</svg>

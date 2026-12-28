@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="pRim" cx="72%" cy="46%" r="55%">
+      <stop offset="0%" stop-color="#EDE9FE" stop-opacity="0.72"/>
+      <stop offset="46%" stop-color="#A78BFA" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#4C1D95" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DDD6FE"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+    <linearGradient id="bar2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F5D0FE"/>
+      <stop offset="100%" stop-color="#7E22CE"/>
+    </linearGradient>
+    <linearGradient id="bar3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="55%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="cupGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FEF9C3"/>
+      <stop offset="45%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <radialGradient id="nodeGlass" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#C4B5FD"/>
+      <stop offset="100%" stop-color="#5B21B6"/>
+    </radialGradient>
+    <filter id="pShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="11" flood-color="#2E1065" flood-opacity="0.45"/>
+    </filter>
+    <filter id="pGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <ellipse cx="466" cy="175" rx="220" ry="155" fill="url(#pRim)"/>
+
+  <!-- 3D Ascending Commission Bars -->
+  <g filter="url(#pShadow)">
+    <rect x="330" y="218" width="48" height="96" rx="14" fill="url(#bar1)" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.5"/>
+    <rect x="394" y="170" width="48" height="144" rx="14" fill="url(#bar2)" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="1.5"/>
+    <rect x="458" y="114" width="52" height="200" rx="14" fill="url(#bar3)" stroke="#FEF3C7" stroke-width="1.8"/>
+    <!-- Gloss highlights -->
+    <rect x="338" y="226" width="12" height="60" rx="6" fill="#FFFFFF" opacity="0.3"/>
+    <rect x="402" y="178" width="12" height="100" rx="6" fill="#FFFFFF" opacity="0.32"/>
+    <rect x="466" y="122" width="13" height="140" rx="6.5" fill="#FFFFFF" opacity="0.42"/>
+  </g>
+
+  <!-- Ascending Trend Ribbon -->
+  <path d="M312 204 L388 158 L448 118 L538 66" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" filter="url(#pGlow)"/>
+  <polygon points="552,58 524,62 536,84" fill="#FEF3C7" filter="url(#pGlow)"/>
+
+  <!-- 3D Glass Trophy Floating beside Peak -->
+  <g transform="translate(556 176) rotate(8)" filter="url(#pShadow)">
+    <path d="M-28 -32 Q-46 -32 -44 -10 Q-42 10 -22 10" fill="none" stroke="#FBBF24" stroke-width="6" stroke-linecap="round"/>
+    <path d="M28 -32 Q46 -32 44 -10 Q42 10 22 10" fill="none" stroke="#FBBF24" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-30 -40 L30 -40 L22 10 Q18 28 0 32 Q-18 28 -22 10 Z" fill="url(#cupGrad)" stroke="#FEF9C3" stroke-width="2"/>
+    <rect x="-8" y="30" width="16" height="18" rx="4" fill="#D97706"/>
+    <rect x="-24" y="46" width="48" height="14" rx="7" fill="url(#cupGrad)" stroke="#FEF9C3" stroke-width="1.5"/>
+    <path d="M-16 -32 L-8 -32 L-12 6 L-18 6 Z" fill="#FFFFFF" opacity="0.45"/>
+  </g>
+
+  <!-- Connected 3D Referral Nodes -->
+  <g stroke="#EDE9FE" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="5 5">
+    <line x1="330" y1="128" x2="404" y2="104"/>
+    <line x1="330" y1="128" x2="365" y2="178"/>
+  </g>
+  <g filter="url(#pShadow)">
+    <circle cx="330" cy="128" r="24" fill="url(#nodeGlass)" stroke="#FFFFFF" stroke-width="2"/>
+    <circle cx="330" cy="122" r="7" fill="#FFFFFF"/>
+    <path d="M318 139 Q330 129 342 139" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+
+    <circle cx="404" cy="104" r="17" fill="url(#nodeGlass)" stroke="#FFFFFF" stroke-width="1.5"/>
+    <circle cx="404" cy="99" r="5" fill="#FFFFFF"/>
+    <path d="M395 112 Q404 105 413 112" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Sparkles -->
+  <g fill="#FEF3C7" opacity="0.92">
+    <path d="M472 52 L475 61 L484 64 L475 67 L472 76 L469 67 L460 64 L469 61 Z"/>
+    <path d="M294 260 L296 266 L302 268 L296 270 L294 276 L292 270 L286 268 L292 266 Z" fill="#FFFFFF"/>
+    <circle cx="590" cy="96" r="2.8" fill="#FFFFFF"/>
+  </g>
+</svg>

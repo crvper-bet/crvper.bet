@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <radialGradient id="avRim" cx="72%" cy="38%" r="55%">
+      <stop offset="0%" stop-color="#FFE4E6" stop-opacity="0.65"/>
+      <stop offset="38%" stop-color="#FF6B70" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#991B1B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="avTrailFill" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFE4E6" stop-opacity="0.04"/>
+      <stop offset="55%" stop-color="#FB7185" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="avTrail" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FDA4AF" stop-opacity="0.1"/>
+      <stop offset="48%" stop-color="#FFE4E6" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <linearGradient id="avBody" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="28%" stop-color="#FFE4E6"/>
+      <stop offset="68%" stop-color="#E11D48"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </linearGradient>
+    <linearGradient id="avWing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="35%" stop-color="#FDA4AF"/>
+      <stop offset="100%" stop-color="#9F1239"/>
+    </linearGradient>
+    <linearGradient id="avCloud" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#FECDD3" stop-opacity="0.08"/>
+    </linearGradient>
+    <radialGradient id="coinGold" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </radialGradient>
+    <filter id="avShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#4C0519" flood-opacity="0.42"/>
+    </filter>
+    <filter id="avGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Soft Volumetric Rim Light -->
+  <ellipse cx="465" cy="145" rx="220" ry="155" fill="url(#avRim)"/>
+
+  <!-- Atmospheric 3D Trajectory Ribbon -->
+  <path d="M120 340 Q275 300 385 195 T560 92 L560 360 L120 360 Z" fill="url(#avTrailFill)"/>
+  <path d="M120 340 Q275 300 385 195 T560 92" fill="none" stroke="url(#avTrail)" stroke-width="6.5" stroke-linecap="round" filter="url(#avGlow)"/>
+
+  <!-- Soft Floating Volumetric Cloud Puffs -->
+  <g fill="url(#avCloud)">
+    <ellipse cx="320" cy="318" rx="95" ry="34"/>
+    <ellipse cx="415" cy="306" rx="82" ry="38"/>
+    <ellipse cx="525" cy="318" rx="110" ry="42"/>
+    <ellipse cx="600" cy="272" rx="68" ry="26" opacity="0.7"/>
+  </g>
+
+  <!-- Floating 3D Multiplier Badge Ring -->
+  <g transform="translate(338 118) rotate(-8)" filter="url(#avShadow)">
+    <rect x="0" y="0" width="94" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.5"/>
+    <circle cx="22" cy="20" r="10" fill="url(#coinGold)"/>
+    <circle cx="22" cy="20" r="6" fill="none" stroke="#FEF3C7" stroke-width="1.4" opacity="0.8"/>
+    <rect x="40" y="13" width="38" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.9"/>
+    <rect x="40" y="23" width="26" height="4.5" rx="2.25" fill="#FFE4E6" fill-opacity="0.75"/>
+  </g>
+
+  <!-- Floating Glossy 3D Coin Discs -->
+  <g filter="url(#avShadow)">
+    <g transform="translate(565 210) rotate(16)">
+      <ellipse cx="0" cy="5" rx="18" ry="18" fill="#92400E"/>
+      <circle cx="0" cy="0" r="18" fill="url(#coinGold)" stroke="#FEF3C7" stroke-width="1.5"/>
+      <circle cx="0" cy="0" r="11" fill="none" stroke="#FEF3C7" stroke-opacity="0.65" stroke-width="1.5"/>
+    </g>
+    <g transform="translate(275 245) rotate(-20) scale(0.76)">
+      <ellipse cx="0" cy="5" rx="18" ry="18" fill="#92400E"/>
+      <circle cx="0" cy="0" r="18" fill="url(#coinGold)" stroke="#FEF3C7" stroke-width="1.5"/>
+    </g>
+  </g>
+
+  <!-- Stylized 3D Glossy Aircraft -->
+  <g transform="translate(468 158) rotate(-22) scale(1.25)" filter="url(#avShadow)">
+    <!-- Engine Exhaust Glow -->
+    <ellipse cx="-82" cy="4" rx="38" ry="7" fill="#FFFFFF" opacity="0.72" filter="url(#avGlow)"/>
+    <ellipse cx="-66" cy="4" rx="24" ry="4" fill="#FEF3C7" opacity="0.95"/>
+
+    <!-- Rear Tail Fin -->
+    <path d="M-54 -4 L-74 -34 L-48 -32 L-30 -4 Z" fill="url(#avWing)"/>
+    <path d="M-52 -6 L-67 -28 L-54 -26 L-39 -6 Z" fill="#FFFFFF" opacity="0.4"/>
+
+    <!-- Horizontal Stabilizer -->
+    <path d="M-66 8 L-84 18 L-40 12 Z" fill="#881337"/>
+
+    <!-- 3D Rounded Fuselage -->
+    <path d="M-66 0 Q-26 -18 36 -13 Q72 -10 88 2 Q72 18 28 20 Q-30 22 -66 10 Z" fill="url(#avBody)"/>
+    <!-- Crisp Top Specular Highlight -->
+    <path d="M-52 -3 Q-10 -15 44 -10 Q66 -8 78 -1 Q46 -4 8 -5 Q-28 -5 -52 -3 Z" fill="#FFFFFF" opacity="0.88"/>
+
+    <!-- Glossy Tinted Canopy Cockpit -->
+    <path d="M10 -12 Q28 -27 52 -10 Q32 -3 10 -12 Z" fill="#0F172A"/>
+    <path d="M16 -13 Q29 -22 44 -11 Q30 -8 16 -13 Z" fill="#7DD3FC" opacity="0.9"/>
+
+    <!-- Racing Stripe -->
+    <path d="M-50 7 Q0 5 64 4 L60 9 Q0 10 -50 10 Z" fill="#FFE4E6" opacity="0.85"/>
+
+    <!-- Main Lower Swept Wing -->
+    <path d="M-12 8 L-34 38 L22 33 L38 9 Z" fill="url(#avWing)"/>
+    <path d="M-2 11 L-18 30 L14 27 L27 11 Z" fill="#FFFFFF" opacity="0.32"/>
+
+    <!-- Glossy Nose Cone -->
+    <path d="M78 -5 Q94 2 78 10 Z" fill="#FFFFFF"/>
+
+    <!-- High-Speed Spinning Propeller Disc -->
+    <ellipse cx="92" cy="2.5" rx="4.5" ry="30" fill="#FFFFFF" opacity="0.8" filter="url(#avGlow)"/>
+    <line x1="92" y1="-29" x2="92" y2="34" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="91" cy="2.5" r="4" fill="#E11D48"/>
+  </g>
+
+  <!-- Crisp Specular Sparkles -->
+  <g fill="#FFFFFF" opacity="0.9">
+    <path d="M398 54 L401 63 L410 66 L401 69 L398 78 L395 69 L386 66 L395 63 Z"/>
+    <path d="M582 96 L584 102 L590 104 L584 106 L582 112 L580 106 L574 104 L580 102 Z" fill="#FEF3C7"/>
+    <circle cx="298" cy="182" r="2.5"/>
+    <circle cx="520" cy="252" r="2" fill="#FEF3C7"/>
+  </g>
+</svg>
