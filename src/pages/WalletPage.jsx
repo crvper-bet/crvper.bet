@@ -75,7 +75,7 @@ export default function WalletPage({ onBack, onGoToDeposit, onGoToWithdraw }) {
   const pendingWithdrawals = withdrawals.filter(w => w.status === 'PENDING');
 
   return (
-    <div className="min-h-screen bg-[#060b14] text-slate-100 pb-28 selection:bg-blue-500/30 selection:text-white">
+    <div className="coral-page min-h-[100dvh] bg-[#FFF5F5] pb-6">
       {/* Header */}
       <div className="sticky top-0 z-30 bg-[#060b14]/85 backdrop-blur-xl border-b border-slate-800/70 px-4 py-3.5">
         <div className="max-w-lg mx-auto flex items-center justify-between">

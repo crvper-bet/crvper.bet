@@ -9,7 +9,7 @@ export default function CompulsoryDepositModal({ isOpen, onClose, onGoToDeposit 
       onClose={onClose}
       labelledBy="compulsory-deposit-title"
       backdropClassName="bg-black/80 backdrop-blur-md"
-      containerClassName="w-full max-w-sm fintech-card border-amber-500/30 rounded-3xl p-6 relative text-center animate-modal-in"
+      containerClassName="coral-page w-full max-w-sm fintech-card border-amber-400/50 rounded-3xl p-6 relative text-center animate-modal-in"
     >
       <button
         type="button"

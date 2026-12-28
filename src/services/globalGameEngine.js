@@ -304,19 +304,21 @@ export function getAviatorHistory(count = 10, nowMs = getSyncedNow()) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 2. GLOBAL SYNCHRONIZED WIN GO ENGINE (60-SECOND FIXED UTC CLOCK)
+// 2. GLOBAL SYNCHRONIZED WIN GO ENGINE (30s / 1m / 3m / 5m FIXED UTC CLOCKS)
 // ─────────────────────────────────────────────────────────────────────────────
-export function getWinGoOutcomeForRound(roundNumber) {
-  const seed = cryptographicSeedMixer(roundNumber, GLOBAL_SALT_WINGO);
+export function getWinGoOutcomeForRound(roundNumber, durationSec = 60) {
+  const modeSalt = durationSec === 60 ? GLOBAL_SALT_WINGO : (GLOBAL_SALT_WINGO ^ (durationSec * 2654435761)) >>> 0;
+  const seed = cryptographicSeedMixer(roundNumber, modeSalt);
   const rng = mulberry32(seed);
   const num = Math.floor(rng() * 10);
   const color = num % 2 === 0 ? 'RED' : 'GREEN';
   const isViolet = num === 0 || num === 5;
   const size = num >= 5 ? 'BIG' : 'SMALL';
+  const prefix = durationSec === 60 ? 'CRV' : durationSec === 30 ? 'W30' : durationSec === 180 ? 'W3M' : 'W5M';
 
   return {
     round: `#${roundNumber}`,
-    roundId: `CRV-${roundNumber}`,
+    roundId: `${prefix}-${roundNumber}`,
     num,
     color,
     size,
@@ -324,27 +326,32 @@ export function getWinGoOutcomeForRound(roundNumber) {
   };
 }
 
-export function getLiveWinGoState(nowMs = getSyncedNow()) {
-  const roundNumber = Math.floor(nowMs / 60000);
-  const msInRound = nowMs % 60000;
-  const secondsLeft = Math.max(1, 60 - Math.floor(msInRound / 1000));
-  const isLocked = secondsLeft <= 10;
-  const currentOutcome = getWinGoOutcomeForRound(roundNumber);
+export function getLiveWinGoState(nowMs = getSyncedNow(), durationSec = 60) {
+  const periodMs = Math.max(10, Number(durationSec) || 60) * 1000;
+  const lockSec = durationSec <= 30 ? 5 : 10;
+  const roundNumber = Math.floor(nowMs / periodMs);
+  const msInRound = nowMs % periodMs;
+  const secondsLeft = Math.max(1, durationSec - Math.floor(msInRound / 1000));
+  const isLocked = secondsLeft <= lockSec;
+  const currentOutcome = getWinGoOutcomeForRound(roundNumber, durationSec);
+  const prefix = durationSec === 60 ? 'CRV' : durationSec === 30 ? 'W30' : durationSec === 180 ? 'W3M' : 'W5M';
 
   return {
     roundNumber,
-    roundId: `CRV-${roundNumber}`,
+    roundId: `${prefix}-${roundNumber}`,
     secondsLeft,
+    durationSec,
     isLocked,
     currentOutcome
   };
 }
 
-export function getWinGoHistory(count = 12, nowMs = getSyncedNow()) {
-  const currentRound = Math.floor(nowMs / 60000);
+export function getWinGoHistory(count = 12, nowMs = getSyncedNow(), durationSec = 60) {
+  const periodMs = Math.max(10, Number(durationSec) || 60) * 1000;
+  const currentRound = Math.floor(nowMs / periodMs);
   const list = [];
   for (let i = 1; i <= count; i++) {
-    list.push(getWinGoOutcomeForRound(currentRound - i));
+    list.push(getWinGoOutcomeForRound(currentRound - i, durationSec));
   }
   return list;
 }

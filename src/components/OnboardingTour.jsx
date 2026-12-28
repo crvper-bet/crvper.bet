@@ -51,7 +51,7 @@ export default function OnboardingTour({ isOpen, onClose }) {
       onClose={handleFinish}
       labelledBy="onboarding-tour-title"
       backdropClassName="bg-black/80 backdrop-blur-md"
-      containerClassName="w-full max-w-md fintech-card border-blue-500/35 rounded-3xl p-6 space-y-5 animate-modal-in relative"
+      containerClassName="coral-page w-full max-w-md fintech-card border-rose-200 rounded-3xl p-6 space-y-5 animate-modal-in relative"
     >
       <button
         type="button"

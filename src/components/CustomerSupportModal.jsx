@@ -51,7 +51,7 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
       isOpen={isOpen}
       onClose={onClose}
       labelledBy="support-modal-title"
-      containerClassName="w-full max-w-md h-[min(560px,85dvh)] max-h-[90dvh] fintech-card rounded-3xl flex flex-col overflow-hidden animate-modal-in"
+      containerClassName="coral-page w-full max-w-md h-[min(560px,85dvh)] max-h-[90dvh] fintech-card rounded-3xl flex flex-col overflow-hidden animate-modal-in"
     >
       {/* Header */}
       <div className="bg-[#0d1424] px-4 py-3.5 border-b border-slate-800/80 flex items-center justify-between">

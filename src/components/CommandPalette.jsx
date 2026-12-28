@@ -98,7 +98,7 @@ export default function CommandPalette({
       onClose={onClose}
       labelledBy="command-palette-title"
       backdropClassName="bg-black/80 backdrop-blur-md"
-      containerClassName="w-full max-w-lg fintech-card border-blue-500/35 rounded-3xl overflow-hidden shadow-2xl animate-modal-in"
+      containerClassName="coral-page w-full max-w-lg fintech-card border-rose-200 rounded-3xl overflow-hidden shadow-2xl animate-modal-in"
     >
       <div className="p-3.5 border-b border-slate-800/80 flex items-center gap-2.5">
         <Search className="w-4 h-4 text-blue-400 shrink-0" />

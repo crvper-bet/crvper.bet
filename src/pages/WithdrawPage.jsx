@@ -149,7 +149,7 @@ export default function WithdrawPage({ onBack, onTriggerCompulsoryModal, onGoToD
   const withdrawableAmount = eligibility.withdrawableBalance;
 
   return (
-    <div className="min-h-screen bg-[#060b14] p-4 pb-24 selection:bg-blue-500/30 selection:text-white">
+    <div className="coral-page min-h-[100dvh] bg-[#FFF5F5] p-3.5 sm:p-5 pb-6">
       <div className="max-w-lg mx-auto animate-fade-up">
         {/* Header */}
         <div className="flex items-center gap-3 mb-5">

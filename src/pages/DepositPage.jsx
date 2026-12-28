@@ -446,7 +446,7 @@ export default function DepositPage({ onBack }) {
   const quickChips = visibleQuickAmounts.length > 0 ? visibleQuickAmounts : QUICK_AMOUNTS;
 
   return (
-    <div className="min-h-screen bg-[#060b14] p-3.5 sm:p-5 pb-24 selection:bg-blue-500/30 selection:text-white">
+    <div className="coral-page min-h-[100dvh] bg-[#FFF5F5] p-3.5 sm:p-5 pb-6">
       <div className="max-w-lg mx-auto space-y-4 animate-fade-up">
         {/* Header */}
         <div className="flex items-center justify-between gap-3">

@@ -14,7 +14,7 @@ export default function ProfileModal({ isOpen, onClose, onGoToAccount }) {
       isOpen={isOpen}
       onClose={onClose}
       labelledBy="profile-modal-title"
-      containerClassName="w-full max-w-sm fintech-card rounded-3xl p-6 relative space-y-4 animate-modal-in"
+      containerClassName="coral-page w-full max-w-sm fintech-card rounded-3xl p-6 relative space-y-4 animate-modal-in"
     >
       <button
         type="button"

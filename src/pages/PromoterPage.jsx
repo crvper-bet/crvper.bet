@@ -450,7 +450,7 @@ export default function PromoterPage({ onExit }) {
 
   if (!livePromoter) {
     return (
-      <div className="min-h-screen bg-[#060b14] flex flex-col items-center justify-center p-4 selection:bg-violet-500/30 selection:text-white relative overflow-hidden">
+      <div className="coral-page min-h-[100dvh] bg-[#FFF5F5] flex flex-col items-center justify-center p-4 relative overflow-hidden">
         <div className="absolute -top-32 right-1/4 w-96 h-96 bg-violet-600/12 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-32 left-1/4 w-96 h-96 bg-blue-600/12 rounded-full blur-3xl pointer-events-none" />
 
@@ -583,7 +583,7 @@ export default function PromoterPage({ onExit }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#060b14] text-slate-100 p-3 sm:p-5 pb-20 selection:bg-violet-500/30 selection:text-white">
+    <div className="coral-page min-h-[100dvh] bg-[#FFF5F5] p-3 sm:p-5 pb-6">
       <div className="max-w-4xl mx-auto space-y-5 animate-fade-up">
         {/* Header */}
         <div className="fintech-card flex items-center justify-between gap-3 rounded-2xl p-3.5 sm:px-5">

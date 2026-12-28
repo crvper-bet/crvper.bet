@@ -64,10 +64,9 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
   };
 
   return (
-    <div className="min-h-screen bg-[#060b14] flex flex-col items-center justify-center p-4 selection:bg-blue-500/30 selection:text-white relative overflow-hidden">
-      {/* Ambient glows */}
-      <div className="absolute -top-32 left-1/4 w-96 h-96 bg-blue-600/12 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-32 right-1/4 w-96 h-96 bg-violet-600/12 rounded-full blur-3xl pointer-events-none" />
+    <div className="coral-page min-h-[100dvh] bg-[#FFF5F5] flex flex-col items-center justify-center p-4 relative overflow-hidden">
+      <div className="absolute -top-24 left-1/4 w-80 h-80 bg-rose-400/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-24 right-1/4 w-80 h-80 bg-red-300/20 rounded-full blur-3xl pointer-events-none" />
 
       <div className="w-full max-w-[430px] fintech-card rounded-3xl p-6 sm:p-8 relative z-10 animate-fade-up">
         {/* Brand */}

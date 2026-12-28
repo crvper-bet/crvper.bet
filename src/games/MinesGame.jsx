@@ -274,7 +274,7 @@ export default function MinesGame({ onBack }) {
   const handleDouble = () => setBetAmount((prev) => String(Math.min(user ? user.walletBalance : 10000, Number(prev) * 2)));
 
   return (
-    <div className="min-h-screen bg-[#060b14] p-3 sm:p-4 pb-24 selection:bg-emerald-500 selection:text-black">
+    <div className="coral-page min-h-[100dvh] bg-[#FFF5F5] p-3 sm:p-4 pb-10 selection:bg-rose-200 selection:text-rose-950">
       <div className="max-w-4xl mx-auto space-y-3 sm:space-y-4">
         {/* Top Header */}
         <div className="flex items-center justify-between fintech-card rounded-2xl p-3">

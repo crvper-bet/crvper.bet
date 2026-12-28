@@ -3,32 +3,47 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
+  --bg-primary: #FFF5F5;
+  --bg-secondary: #FFFFFF;
+  --surface-card: #FFFFFF;
+  --surface-elevated: #FFF8F8;
+  --border-subtle: #F7DADA;
+  --border-hover: rgba(239, 68, 68, 0.35);
+  --accent-coral: #FF5A5F;
+  --accent-red: #EF4444;
+  --accent-violet: #8B5CF6;
+  --status-success: #10B981;
+  --status-warning: #F59E0B;
+  --status-error: #EF4444;
+  --text-primary: #1F2937;
+  --text-muted: #6B7280;
+}
+
+/* Scoped dark mode for dedicated Aviator crash game & Admin console */
+.theme-dark {
   color-scheme: dark;
-  --bg-primary: #060b14;
-  --bg-secondary: #0b1220;
-  --surface-card: rgba(13, 20, 36, 0.84);
-  --surface-elevated: #121b2f;
-  --border-subtle: rgba(148, 163, 184, 0.12);
-  --border-hover: rgba(59, 130, 246, 0.36);
-  --accent-blue: #3b82f6;
-  --accent-violet: #8b5cf6;
-  --status-success: #10b981;
-  --status-warning: #f59e0b;
-  --status-error: #ef4444;
+  --bg-primary: #0B0D12;
+  --bg-secondary: #121620;
+  --surface-card: rgba(18, 22, 32, 0.94);
+  --surface-elevated: #181E2B;
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --text-primary: #F1F5F9;
+  --text-muted: #94A3B8;
 }
 
 html,
 body {
   margin: 0;
   background-color: var(--bg-primary);
-  color: #e2e8f0;
+  color: var(--text-primary);
   font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 
-/* Subtle atmospheric fintech backdrop */
+/* Soft coral atmospheric backdrop */
 body::before {
   content: '';
   position: fixed;
@@ -36,25 +51,27 @@ body::before {
   pointer-events: none;
   z-index: -1;
   background:
-    radial-gradient(ellipse 70% 45% at 12% -10%, rgba(59, 130, 246, 0.11), transparent 60%),
-    radial-gradient(ellipse 55% 40% at 88% -6%, rgba(139, 92, 246, 0.09), transparent 55%),
-    radial-gradient(ellipse 60% 50% at 50% 108%, rgba(16, 185, 129, 0.05), transparent 60%);
+    radial-gradient(ellipse 80% 38% at 50% -6%, rgba(255, 90, 95, 0.12), transparent 65%),
+    radial-gradient(ellipse 60% 40% at 100% 100%, rgba(251, 113, 133, 0.08), transparent 60%);
 }
 
 /* Refined scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #060b14;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #F4B5B8;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3b82f6;
+  background: #EF4444;
+}
+.theme-dark ::-webkit-scrollbar-thumb {
+  background: #2D3548;
 }
 
 /* Hide scrollbars cleanly where horizontal scrolling is used */
@@ -68,52 +85,82 @@ body::before {
   scrollbar-width: none;
 }
 
+/* Safe-area bottom padding helper for fixed navigation */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.pb-shell {
+  padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+}
+
 /* ─── Design System Reusable Utility Classes ────────────────────────────── */
 @layer components {
   .fintech-card {
-    background: linear-gradient(180deg, rgba(16, 24, 42, 0.88) 0%, rgba(11, 17, 30, 0.92) 100%);
+    background: #FFFFFF;
+    border: 1px solid #F7DADA;
+    box-shadow: 0 4px 18px -6px rgba(239, 68, 68, 0.10), 0 1px 2px rgba(15, 23, 42, 0.04);
+    color: #1F2937;
+  }
+
+  .theme-dark .fintech-card {
+    background: linear-gradient(180deg, rgba(16, 24, 42, 0.92) 0%, rgba(11, 17, 30, 0.95) 100%);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(148, 163, 184, 0.12);
+    border: 1px solid rgba(148, 163, 184, 0.14);
     box-shadow: 0 12px 32px -14px rgba(2, 6, 23, 0.78), inset 0 1px 0 0 rgba(255, 255, 255, 0.045);
+    color: #F1F5F9;
   }
 
   .fintech-card-hover {
     @apply fintech-card transition-all duration-200;
   }
   .fintech-card-hover:hover {
+    border-color: rgba(239, 68, 68, 0.36);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 24px -10px rgba(239, 68, 68, 0.22);
+  }
+  .theme-dark .fintech-card-hover:hover {
     border-color: rgba(59, 130, 246, 0.32);
-    transform: translateY(-2px);
     box-shadow: 0 18px 36px -14px rgba(2, 6, 23, 0.88), 0 0 0 1px rgba(59, 130, 246, 0.12);
   }
 
   .fintech-subcard {
+    background: #FFF6F6;
+    border: 1px solid #F7DADA;
+  }
+  .theme-dark .fintech-subcard {
     background: rgba(18, 27, 47, 0.72);
-    border: 1px solid rgba(148, 163, 184, 0.1);
+    border: 1px solid rgba(148, 163, 184, 0.12);
   }
 
   .fintech-input {
-    @apply w-full bg-[#0b1220]/90 border border-slate-700/70 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500/80 focus:ring-2 focus:ring-blue-500/20 focus-visible:ring-2 focus-visible:ring-blue-500/40 transition-all;
+    @apply w-full bg-[#FFF8F8] border border-[#F2CACA] rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#EF4444] focus:ring-2 focus:ring-rose-500/20 focus-visible:ring-2 focus-visible:ring-rose-500/35 transition-all;
+  }
+  .theme-dark .fintech-input {
+    @apply bg-[#0b1220]/90 border-slate-700/70 text-slate-100 placeholder-slate-500 focus:border-blue-500/80 focus:ring-blue-500/20;
   }
 
   .btn-primary {
-    @apply bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(59,130,246,0.5)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70;
+    @apply bg-gradient-to-r from-[#FF5A5F] to-[#EF4444] hover:from-[#FF6B70] hover:to-[#DC2626] text-white font-semibold rounded-xl shadow-[0_8px_20px_-6px_rgba(239,68,68,0.45)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70;
   }
 
   .btn-violet {
-    @apply bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(139,92,246,0.45)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70;
+    @apply bg-gradient-to-r from-violet-600 to-purple-500 hover:from-violet-500 hover:to-purple-400 text-white font-semibold rounded-xl shadow-[0_8px_20px_-6px_rgba(139,92,246,0.45)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70;
   }
 
   .btn-success {
-    @apply bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-400 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(16,185,129,0.42)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70;
+    @apply bg-gradient-to-r from-[#16A34A] to-[#10B981] hover:from-[#22C55E] hover:to-[#059669] text-white font-semibold rounded-xl shadow-[0_8px_20px_-6px_rgba(16,185,129,0.42)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70;
   }
 
   .btn-danger {
-    @apply bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(244,63,94,0.4)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70;
+    @apply bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-semibold rounded-xl shadow-[0_8px_20px_-6px_rgba(244,63,94,0.4)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70;
   }
 
   .btn-ghost {
-    @apply bg-slate-800/60 hover:bg-slate-700/70 border border-slate-700/60 text-slate-200 font-medium rounded-xl transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60;
+    @apply bg-[#FFF1F2] hover:bg-[#FFE4E6] border border-[#F7DADA] text-slate-800 font-semibold rounded-xl transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60;
+  }
+  .theme-dark .btn-ghost {
+    @apply bg-slate-800/60 hover:bg-slate-700/70 border-slate-700/60 text-slate-200;
   }
 
   .tabular-nums-mono {
@@ -122,34 +169,128 @@ body::before {
   }
 
   .glass-panel {
-    background: rgba(13, 20, 36, 0.8);
+    background: rgba(255, 255, 255, 0.92);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(148, 163, 184, 0.12);
+    border: 1px solid #F7DADA;
+  }
+  .theme-dark .glass-panel {
+    background: rgba(13, 20, 36, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.14);
   }
 }
 
-/* ─── Subtle Fintech Glows ──────────────────────────────────────────────── */
-.glow-blue {
-  box-shadow: 0 0 28px -8px rgba(59, 130, 246, 0.45);
+/* Soft coral header gradient helper */
+.coral-header {
+  background: linear-gradient(135deg, #FF5A5F 0%, #EF4444 60%, #FB7185 100%);
 }
-.glow-violet {
-  box-shadow: 0 0 28px -8px rgba(139, 92, 246, 0.45);
+
+/* Scoped light-coral contrast normalizer for secondary pages (Wallet, Deposit, Withdraw, Promotion, Account, Mini Games) */
+.coral-page {
+  background-color: #FFF5F5;
+  color: #1F2937;
 }
-.glow-emerald {
-  box-shadow: 0 0 24px -6px rgba(16, 185, 129, 0.35);
+.coral-page [class~="text-white"] {
+  color: #111827;
 }
-.glow-cyan {
-  box-shadow: 0 0 24px -6px rgba(59, 130, 246, 0.35);
+.coral-page .btn-primary,
+.coral-page .btn-primary [class~="text-white"],
+.coral-page .btn-success,
+.coral-page .btn-success [class~="text-white"],
+.coral-page .btn-violet,
+.coral-page .btn-violet [class~="text-white"],
+.coral-page .btn-danger,
+.coral-page .btn-danger [class~="text-white"],
+.coral-page .coral-header,
+.coral-page .coral-header [class~="text-white"],
+.coral-page [class*="bg-gradient-to-"] [class~="text-white"],
+.coral-page button[class*="bg-emerald-"],
+.coral-page button[class*="bg-rose-600"],
+.coral-page button[class*="bg-red-600"],
+.coral-page button[class*="bg-purple-600"],
+.coral-page button[class*="bg-blue-600"],
+.coral-page button[class*="from-[#FF5A5F]"] {
+  color: #FFFFFF;
 }
-.glow-red {
-  box-shadow: 0 0 24px -6px rgba(239, 68, 68, 0.35);
+.coral-page [class~="text-slate-100"],
+.coral-page [class~="text-slate-200"] {
+  color: #1F2937;
 }
-.glow-green {
-  box-shadow: 0 0 24px -6px rgba(16, 185, 129, 0.35);
+.coral-page [class~="text-slate-300"] {
+  color: #374151;
 }
-.glow-gold {
-  box-shadow: 0 0 24px -6px rgba(245, 158, 11, 0.35);
+.coral-page [class~="text-slate-400"] {
+  color: #6B7280;
+}
+.coral-page [class~="bg-[#060b14]"],
+.coral-page [class~="bg-[#060b14]/85"],
+.coral-page [class~="bg-[#080e1a]"],
+.coral-page [class~="bg-[#090e17]"],
+.coral-page [class~="bg-[#0b1220]"],
+.coral-page [class~="bg-[#0d1424]"] {
+  background-color: #FFFFFF;
+}
+.coral-page [class~="bg-[#131d33]"],
+.coral-page [class~="bg-[#111c30]"],
+.coral-page [class~="bg-[#121b2f]"],
+.coral-page [class~="bg-[#1a2844]"],
+.coral-page [class~="bg-slate-800"],
+.coral-page [class~="bg-slate-900"] {
+  background-color: #FFF1F2;
+  color: #1F2937;
+}
+.coral-page [class~="border-slate-800"],
+.coral-page [class~="border-slate-800/70"],
+.coral-page [class~="border-slate-800/80"],
+.coral-page [class~="border-slate-800/90"],
+.coral-page [class~="border-slate-700"],
+.coral-page [class~="border-slate-700/70"],
+.coral-page [class~="border-slate-700/80"],
+.coral-page [class~="border-slate-900"],
+.coral-page [class~="border-slate-900/80"] {
+  border-color: #F7DADA;
+}
+.coral-page [class~="text-cyan-300"],
+.coral-page [class~="text-cyan-400"],
+.coral-page [class~="text-blue-200"],
+.coral-page [class~="text-blue-300"],
+.coral-page [class~="text-blue-400"] {
+  color: #DC2626;
+}
+.coral-page [class~="text-emerald-200"],
+.coral-page [class~="text-emerald-300"],
+.coral-page [class~="text-emerald-400"] {
+  color: #059669;
+}
+.coral-page [class~="text-amber-200"],
+.coral-page [class~="text-amber-300"],
+.coral-page [class~="text-amber-400"] {
+  color: #B45309;
+}
+.coral-page [class~="text-rose-200"],
+.coral-page [class~="text-rose-300"],
+.coral-page [class~="text-rose-400"] {
+  color: #E11D48;
+}
+.coral-page [class~="text-violet-200"],
+.coral-page [class~="text-violet-300"] {
+  color: #6D28D9;
+}
+.coral-page [class~="bg-emerald-950/80"],
+.coral-page [class~="bg-emerald-950/95"] {
+  background-color: #ECFDF5;
+}
+.coral-page [class~="bg-rose-950"],
+.coral-page [class~="bg-rose-950/90"],
+.coral-page [class~="bg-rose-950/95"] {
+  background-color: #FFF1F2;
+}
+.coral-page [class~="bg-purple-950/95"] {
+  background-color: #F5F3FF;
+}
+.coral-page [class~="border-emerald-400"],
+.coral-page [class~="border-emerald-500"] {
+  border-color: #10B981;
 }
 
 /* ─── Skeleton Shimmer ──────────────────────────────────────────────────── */
@@ -158,9 +299,21 @@ body::before {
   100% { background-position: 200% 0; }
 }
 .skeleton-shimmer {
-  background: linear-gradient(90deg, rgba(30, 41, 59, 0.55) 25%, rgba(51, 65, 85, 0.72) 50%, rgba(30, 41, 59, 0.55) 75%);
+  background: linear-gradient(90deg, #FDE8E8 25%, #FFF5F5 50%, #FDE8E8 75%);
   background-size: 200% 100%;
-  animation: skeletonShimmer 1.6s ease-in-out infinite;
+  animation: skeletonShimmer 1.5s ease-in-out infinite;
+}
+.theme-dark .skeleton-shimmer {
+  background: linear-gradient(90deg, rgba(30, 41, 59, 0.55) 25%, rgba(51, 65, 85, 0.72) 50%, rgba(30, 41, 59, 0.55) 75%);
+}
+
+/* Aviator rotating radial rays */
+@keyframes spinRays {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.animate-rays {
+  animation: spinRays 28s linear infinite;
 }
 
 /* ─── Smooth Micro-Interactions & Game Animations (Single-source Tailwind handles fadeIn/fadeInUp/modalIn) ─── */

@@ -232,6 +232,10 @@ class RealtimeSyncService {
 
       this.channel.subscribe((status) => {
         this.isSubscribed = status === 'SUBSCRIBED';
+        emit('crvper_connection_status', {
+          status,
+          connected: status === 'SUBSCRIBED'
+        });
       });
 
       // Lightweight periodic sync (every 10s when tab is visible)

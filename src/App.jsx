@@ -1,14 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from './context/AuthContext';
-import { storage } from './services/storage';
 
-// Components
+// Persistent Shell & Chrome
+import AppShell from './components/AppShell';
 import Navbar from './components/Navbar';
 import BannerCarousel from './components/BannerCarousel';
 import WalletCard from './components/WalletCard';
 import GamesGrid from './components/GamesGrid';
 import Leaderboard from './components/Leaderboard';
-import BottomNav from './components/BottomNav';
 import CustomerSupportModal from './components/CustomerSupportModal';
 import CompulsoryDepositModal from './components/CompulsoryDepositModal';
 import ProfileModal from './components/ProfileModal';
@@ -30,17 +29,20 @@ import AviatorGame from './games/AviatorGame';
 import NeonTowerGame from './games/NeonTowerGame';
 import QuantumDiceGame from './games/QuantumDiceGame';
 import PlinkoGame from './games/PlinkoGame';
+
 import { realtimeSync } from './services/realtimeSync';
 import { ToastViewport } from './components/ui/DesignSystem';
 import SectionErrorBoundary from './components/ui/SectionErrorBoundary';
 import CommandPalette from './components/CommandPalette';
 import OnboardingTour from './components/OnboardingTour';
 
+const PRIMARY_TABS = new Set(['home', 'activity', 'promoter', 'account', 'deposit', 'wallet', 'withdraw']);
+
 export default function App() {
   const { user, showCompulsoryModal, setShowCompulsoryModal } = useAuth();
 
   // Initialize global real-time cross-device sync
-  React.useEffect(() => {
+  useEffect(() => {
     realtimeSync.init();
   }, []);
 
@@ -55,6 +57,7 @@ export default function App() {
     } catch {}
     return 'home';
   });
+
   const [activeGame, setActiveGame] = useState(() => {
     try {
       const p = new URLSearchParams(window.location.search);
@@ -66,14 +69,14 @@ export default function App() {
     return null;
   });
 
-  // Modals
+  // Overlay Modals (rendered above persistent AppShell without unmounting BottomNav)
   const [supportModalOpen, setSupportModalOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
 
-  // Sync deep-link URL query parameters so exact views/games are shareable
-  React.useEffect(() => {
+  // Sync deep-link URL query parameters
+  useEffect(() => {
     try {
       const url = new URL(window.location.href);
       if (activeGame) {
@@ -92,7 +95,7 @@ export default function App() {
   }, [currentView, activeGame]);
 
   // Global Command Palette shortcut (Ctrl+K / Cmd+K)
-  React.useEffect(() => {
+  useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') {
         e.preventDefault();
@@ -104,7 +107,7 @@ export default function App() {
   }, []);
 
   // Show first-time onboarding tour once for signed-in players
-  React.useEffect(() => {
+  useEffect(() => {
     if (!user) return;
     try {
       const seen = localStorage.getItem('crvper_onboarding_seen_v1');
@@ -118,46 +121,65 @@ export default function App() {
     } catch {}
   }, [user?.id]);
 
-  // If user is not logged in and wants to play/transact, prompt AuthPage
   const requireAuth = (callback) => {
     if (!user) {
+      setActiveGame(null);
       setCurrentView('auth');
     } else {
       callback();
     }
   };
 
-  // Handle banner clicks
+  const navigateTab = (tab) => {
+    setActiveGame(null);
+    if (tab === 'promoter' || tab === 'home') {
+      setCurrentView(tab);
+      return;
+    }
+    if (tab === 'deposit' || tab === 'wallet' || tab === 'account' || tab === 'activity' || tab === 'withdraw') {
+      requireAuth(() => setCurrentView(tab));
+      return;
+    }
+    setCurrentView(tab);
+  };
+
   const handleBannerAction = (bannerId) => {
     if (bannerId === 1) {
-      // Daily Bonus -> scroll or open Aviator
       requireAuth(() => setActiveGame('aviator'));
     } else if (bannerId === 2) {
-      // How to deposit -> Deposit page
       requireAuth(() => setCurrentView('deposit'));
     } else if (bannerId === 3) {
-      // Promoter -> Promoter portal
       setCurrentView('promoter');
     } else if (bannerId === 4) {
-      // Support
       setSupportModalOpen(true);
     }
   };
 
-  // Render the active view inside a persistent shell so Toasts & Modals work everywhere
-  const renderView = () => {
-    // ROUTE 1: ADMIN PORTAL
-    if (currentView === 'admin') {
-      return <AdminPage onExit={() => setCurrentView('home')} />;
+  // Determine shell mode so BottomNav persists across Home/Activity/Promotion/Account/Banking
+  const isAdmin = currentView === 'admin';
+  const isAviator = activeGame === 'aviator';
+  const isFullScreenGame = Boolean(activeGame);
+  const isAuthGate = !isAdmin && currentView !== 'promoter' && (!user || currentView === 'auth');
+  const showBottomNav = !isAdmin && !isFullScreenGame && !isAuthGate && PRIMARY_TABS.has(currentView);
+  const isDarkShell = isAdmin || isAviator;
+
+  const renderContent = () => {
+    // Admin Console (scoped dark theme)
+    if (isAdmin) {
+      return (
+        <div className="theme-dark min-h-[100dvh] bg-[#060b14] text-slate-100">
+          <AdminPage onExit={() => setCurrentView('home')} />
+        </div>
+      );
     }
 
-    // ROUTE 2: PROMOTER / AFFILIATE PORTAL (20% Commission)
-    if (currentView === 'promoter') {
-      return <PromoterPage onExit={() => setCurrentView('home')} />;
+    // Promotion / Affiliate Hub (keeps persistent BottomNav mounted via AppShell!)
+    if (currentView === 'promoter' && !activeGame) {
+      return <PromoterPage embedded onExit={() => setCurrentView('home')} />;
     }
 
-    // FIRST-VISIT AUTH GATE: Unauthenticated visitors see Registration/Login first
-    if (!user || currentView === 'auth') {
+    // First-visit Auth Gate
+    if (isAuthGate) {
       return (
         <AuthPage
           onAdminClick={() => setCurrentView('admin')}
@@ -167,16 +189,41 @@ export default function App() {
       );
     }
 
-    // ROUTE 4: DEPOSIT PAGE
-    if (currentView === 'deposit') {
+    // Active Games (full-screen dedicated shells — floating side widget hidden)
+    if (activeGame === 'aviator') {
       return (
-        <DepositPage
-          onBack={() => setCurrentView('home')}
+        <AviatorGame
+          onBack={() => setActiveGame(null)}
+          onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }}
         />
       );
     }
+    if (activeGame === 'wingo') {
+      return (
+        <WinGoGame
+          onBack={() => setActiveGame(null)}
+          onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }}
+          onGoToWithdraw={() => { setActiveGame(null); setCurrentView('withdraw'); }}
+        />
+      );
+    }
+    if (activeGame === 'mines') {
+      return <MinesGame onBack={() => setActiveGame(null)} />;
+    }
+    if (activeGame === 'tower') {
+      return <NeonTowerGame onBack={() => setActiveGame(null)} />;
+    }
+    if (activeGame === 'dice') {
+      return <QuantumDiceGame onBack={() => setActiveGame(null)} />;
+    }
+    if (activeGame === 'plinko') {
+      return <PlinkoGame onBack={() => setActiveGame(null)} />;
+    }
 
-    // ROUTE 5: WITHDRAW PAGE
+    // Banking & Account Routes (inside persistent AppShell!)
+    if (currentView === 'deposit') {
+      return <DepositPage onBack={() => setCurrentView('home')} />;
+    }
     if (currentView === 'withdraw') {
       return (
         <WithdrawPage
@@ -186,8 +233,6 @@ export default function App() {
         />
       );
     }
-
-    // ROUTE 6: FULL WALLET DASHBOARD
     if (currentView === 'wallet') {
       return (
         <WalletPage
@@ -198,8 +243,6 @@ export default function App() {
         />
       );
     }
-
-    // ROUTE 7: DEDICATED FULL ACCOUNT PAGE
     if (currentView === 'account') {
       return (
         <AccountPage
@@ -214,85 +257,46 @@ export default function App() {
       );
     }
 
-    // ROUTE 8: ACTIVE GAMES
-    if (activeGame === 'mines') {
-      return <MinesGame onBack={() => setActiveGame(null)} />;
-    }
-    if (activeGame === 'wingo') {
-      return <WinGoGame onBack={() => setActiveGame(null)} />;
-    }
-    if (activeGame === 'aviator') {
-      return <AviatorGame onBack={() => setActiveGame(null)} />;
-    }
-    if (activeGame === 'tower') {
-      return <NeonTowerGame onBack={() => setActiveGame(null)} />;
-    }
-    if (activeGame === 'dice') {
-      return <QuantumDiceGame onBack={() => setActiveGame(null)} />;
-    }
-    if (activeGame === 'plinko') {
-      return <PlinkoGame onBack={() => setActiveGame(null)} />;
-    }
-
-    // ROUTE 9: ACTIVITY TAB
+    // Activity Route (inside persistent AppShell!)
     if (currentView === 'activity') {
       return (
-        <div className="min-h-screen bg-[#060b14]">
-        <Navbar
-          onGoHome={() => { setActiveGame(null); setCurrentView('home'); }}
-          onOpenCommandPalette={() => setCommandPaletteOpen(true)}
-          onOpenSupport={() => setSupportModalOpen(true)}
-          onOpenProfile={() => setProfileModalOpen(true)}
-          onOpenPromoter={() => setCurrentView('promoter')}
-          onOpenAdmin={() => setCurrentView('admin')}
-          onGoToDeposit={() => setCurrentView('deposit')}
-          onGoToWallet={() => setCurrentView('wallet')}
-        />
-        <SectionErrorBoundary name="Activity Ledger">
-          <ActivityView />
-        </SectionErrorBoundary>
-          <BottomNav
-            activeTab={currentView}
-            onChangeTab={(tab) => {
-              if (tab === 'deposit') { requireAuth(() => setCurrentView('deposit')); return; }
-              if (tab === 'wallet') { requireAuth(() => setCurrentView('wallet')); return; }
-              if (tab === 'account') { requireAuth(() => setCurrentView('account')); return; }
-              setCurrentView(tab);
-            }}
+        <>
+          <Navbar
+            onGoHome={() => { setActiveGame(null); setCurrentView('home'); }}
+            onOpenCommandPalette={() => setCommandPaletteOpen(true)}
             onOpenSupport={() => setSupportModalOpen(true)}
+            onOpenProfile={() => setProfileModalOpen(true)}
+            onGoToDeposit={() => setCurrentView('deposit')}
+            onGoToWallet={() => setCurrentView('wallet')}
           />
-        </div>
+          <SectionErrorBoundary name="Activity Ledger">
+            <ActivityView />
+          </SectionErrorBoundary>
+        </>
       );
     }
 
-    // ROUTE 10: MAIN HOME DASHBOARD
+    // Home Lobby Dashboard (default inside persistent AppShell!)
     return (
-      <div className="min-h-screen bg-[#060b14] text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-white">
-        {/* Top Navbar */}
+      <>
         <Navbar
           onGoHome={() => { setActiveGame(null); setCurrentView('home'); }}
           onOpenCommandPalette={() => setCommandPaletteOpen(true)}
           onOpenSupport={() => setSupportModalOpen(true)}
-          onOpenProfile={() => {
-            if (!user) setCurrentView('auth');
-            else setCurrentView('account');
-          }}
-          onOpenPromoter={() => setCurrentView('promoter')}
-          onOpenAdmin={() => setCurrentView('admin')}
-          onGoToDeposit={() => requireAuth(() => setCurrentView('deposit'))}
-          onGoToWallet={() => requireAuth(() => setCurrentView('wallet'))}
+          onOpenProfile={() => navigateTab('account')}
+          onGoToDeposit={() => navigateTab('deposit')}
+          onGoToWallet={() => navigateTab('wallet')}
         />
 
-        {/* Main Content Area (Bulkhead-isolated sections) */}
-        <main className="flex-1 pb-28">
+        <main className="flex-1">
           <SectionErrorBoundary name="Promotions Banner">
             <BannerCarousel onActionClick={handleBannerAction} />
           </SectionErrorBoundary>
 
           <SectionErrorBoundary name="Wallet Vault">
             <WalletCard
-              onWalletClick={() => requireAuth(() => setCurrentView('wallet'))}
-              onDepositClick={() => requireAuth(() => setCurrentView('deposit'))}
+              onWalletClick={() => navigateTab('wallet')}
+              onDepositClick={() => navigateTab('deposit')}
               onWithdrawClick={() => requireAuth(() => {
                 if (!user?.hasDeposited) {
                   setShowCompulsoryModal(true);
@@ -305,9 +309,7 @@ export default function App() {
 
           <SectionErrorBoundary name="Games Lobby">
             <GamesGrid
-              onSelectGame={(gameId) => {
-                requireAuth(() => setActiveGame(gameId));
-              }}
+              onSelectGame={(gameId) => requireAuth(() => setActiveGame(gameId))}
             />
           </SectionErrorBoundary>
 
@@ -315,59 +317,51 @@ export default function App() {
             <Leaderboard />
           </SectionErrorBoundary>
 
-          {/* Footer Admin & Promoter Links */}
-          <div className="max-w-5xl mx-auto px-4 mt-8 mb-4 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs text-slate-500">
+          {/* Subtle Portal Links */}
+          <div className="max-w-lg sm:max-w-5xl mx-auto px-4 mt-6 mb-4 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500">
             <button
               type="button"
               onClick={() => setCurrentView('admin')}
-              className="hover:text-blue-400 transition rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+              className="hover:text-[#EF4444] font-medium transition rounded-lg"
             >
               Admin Control Center
             </button>
-            <span className="text-slate-700">•</span>
+            <span className="text-rose-200">•</span>
             <button
               type="button"
               onClick={() => setCurrentView('promoter')}
-              className="hover:text-violet-400 transition rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60"
+              className="hover:text-violet-600 font-medium transition rounded-lg"
             >
               Promoter Hub (20% Commission)
             </button>
           </div>
         </main>
-
-        {/* Mobile-First Bottom Nav */}
-        <BottomNav
-          activeTab={currentView}
-          onChangeTab={(tab) => {
-            if (tab === 'deposit') { requireAuth(() => setCurrentView('deposit')); return; }
-            if (tab === 'wallet') { requireAuth(() => setCurrentView('wallet')); return; }
-            if (tab === 'account') { requireAuth(() => setCurrentView('account')); return; }
-            setCurrentView(tab);
-          }}
-          onOpenSupport={() => setSupportModalOpen(true)}
-        />
-      </div>
+      </>
     );
   };
 
   return (
     <>
-      <SectionErrorBoundary name="Active View">
-        {renderView()}
-      </SectionErrorBoundary>
+      {/* Single Persistent AppShell — BottomNav stays mounted across all primary routes & modals */}
+      <AppShell
+        activeTab={currentView}
+        showBottomNav={showBottomNav}
+        showFloatingWidget={showBottomNav}
+        dark={isDarkShell}
+        onChangeTab={navigateTab}
+        onOpenSupport={() => setSupportModalOpen(true)}
+      >
+        <SectionErrorBoundary name="Active View">
+          {renderContent()}
+        </SectionErrorBoundary>
+      </AppShell>
 
+      {/* Overlay Modals (NEVER unmount AppShell / BottomNav) */}
       <CommandPalette
         isOpen={commandPaletteOpen}
         onClose={() => setCommandPaletteOpen(false)}
         user={user}
-        onNavigateView={(view) => {
-          setActiveGame(null);
-          if (['admin', 'promoter', 'home'].includes(view)) {
-            setCurrentView(view);
-          } else {
-            requireAuth(() => setCurrentView(view));
-          }
-        }}
+        onNavigateView={(view) => navigateTab(view)}
         onSelectGame={(gameId) => requireAuth(() => setActiveGame(gameId))}
         onOpenSupport={() => setSupportModalOpen(true)}
         onStartTour={() => setTourOpen(true)}
@@ -375,27 +369,29 @@ export default function App() {
 
       <OnboardingTour isOpen={tourOpen} onClose={() => setTourOpen(false)} />
 
-      {/* Quick Profile Modal (used from Activity View) */}
       <ProfileModal
         isOpen={profileModalOpen}
         onClose={() => setProfileModalOpen(false)}
-        onGoToAccount={() => setCurrentView('account')}
+        onGoToAccount={() => {
+          setActiveGame(null);
+          setCurrentView('account');
+        }}
       />
 
-      {/* Compulsory 100rs Deposit Modal */}
       <CompulsoryDepositModal
         isOpen={showCompulsoryModal}
         onClose={() => setShowCompulsoryModal(false)}
-        onGoToDeposit={() => setCurrentView('deposit')}
+        onGoToDeposit={() => {
+          setActiveGame(null);
+          setCurrentView('deposit');
+        }}
       />
 
-      {/* Customer Support Floating Chat Modal */}
       <CustomerSupportModal
         isOpen={supportModalOpen}
         onClose={() => setSupportModalOpen(false)}
       />
 
-      {/* Global Toast Notifications */}
       <ToastViewport />
     </>
   );

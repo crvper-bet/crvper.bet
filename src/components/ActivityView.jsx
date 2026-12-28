@@ -110,31 +110,31 @@ export default function ActivityView() {
   }), [transactions, statusFilter, q]);
 
   return (
-    <div className="w-full max-w-lg mx-auto p-4 pb-28 select-none animate-fade-up">
+    <div className="w-full max-w-lg mx-auto p-3.5 sm:p-4 select-none animate-fade-up">
       {/* Header */}
-      <div className="flex items-center justify-between mb-5">
+      <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-xl font-extrabold text-white flex items-center gap-2 tracking-tight">
-            <span className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400">
+          <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2 tracking-tight">
+            <span className="w-8 h-8 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-[#EF4444]">
               <History className="w-4 h-4" />
             </span>
             <span>Activity &amp; Orders</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">Deposits, withdrawals, and account ledger</p>
+          <p className="text-xs text-slate-500 mt-0.5">Deposits, withdrawals, and account ledger</p>
         </div>
         <button
           type="button"
           onClick={handleRefresh}
           aria-label="Refresh activity history"
-          className="p-2 rounded-xl bg-[#0d1424] border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+          className="p-2 rounded-xl bg-white border border-[#F7DADA] hover:border-rose-300 text-slate-600 hover:text-[#EF4444] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60"
           title="Refresh activity"
         >
-          <RefreshCw className={`w-4 h-4 ${refreshing || loading ? 'animate-spin text-blue-400' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${refreshing || loading ? 'animate-spin text-[#EF4444]' : ''}`} />
         </button>
       </div>
 
       {/* Filter Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 fintech-card p-1.5 rounded-2xl mb-4">
+      <div className="grid grid-cols-3 gap-1.5 fintech-card p-1.5 rounded-2xl mb-3.5">
         {[
           { id: 'all', label: 'All History' },
           { id: 'deposits', label: `Deposits (${deposits.length})` },
@@ -147,10 +147,10 @@ export default function ActivityView() {
               sounds.playClick();
               setFilterTab(tab.id);
             }}
-            className={`py-2 px-2 rounded-xl text-xs font-semibold transition-all duration-150 ${
+            className={`py-2 px-2 rounded-xl text-xs font-bold transition-all duration-150 ${
               filterTab === tab.id
-                ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-glow-blue'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
+                ? 'bg-gradient-to-r from-[#FF5A5F] to-[#EF4444] text-white shadow-coral'
+                : 'text-slate-600 hover:text-[#EF4444] hover:bg-rose-50'
             }`}
           >
             {tab.label}
@@ -159,7 +159,7 @@ export default function ActivityView() {
       </div>
 
       {/* Search & Status Filters */}
-      <div className="mb-4 space-y-2.5">
+      <div className="mb-3.5 space-y-2">
         <div className="relative">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -168,7 +168,7 @@ export default function ActivityView() {
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search activity by UTR, description, UPI ID, or amount"
             placeholder="Search UTR, UPI ID, amount, or type..."
-            className="fintech-input pl-9 py-2 text-xs"
+            className="fintech-input pl-9 py-2 text-xs bg-white"
           />
         </div>
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -179,8 +179,8 @@ export default function ActivityView() {
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0 transition border ${
                 statusFilter === st
-                  ? 'bg-blue-600/20 text-blue-300 border-blue-500/40'
-                  : 'bg-[#0d1424] text-slate-400 border-slate-800 hover:text-white'
+                  ? 'bg-rose-50 text-[#EF4444] border-rose-300'
+                  : 'bg-white text-slate-500 border-[#F7DADA] hover:text-slate-800'
               }`}
             >
               {st}
@@ -223,13 +223,13 @@ export default function ActivityView() {
                     <ArrowDownLeft className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-white tabular-nums-mono block">
+                    <span className="text-sm font-extrabold text-slate-900 tabular-nums block">
                       {formatCurrency(dep.amount)}
                     </span>
-                    <span className="text-[11px] text-slate-400 block tabular-nums-mono truncate">
+                    <span className="text-[11px] text-slate-500 block tabular-nums truncate">
                       UTR: {dep.utr || 'N/A'}
                     </span>
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-slate-400">
                       {formatDateTime(dep.createdAt)}
                     </span>
                   </div>
@@ -257,13 +257,13 @@ export default function ActivityView() {
                     <ArrowUpRight className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-white tabular-nums-mono block">
+                    <span className="text-sm font-extrabold text-slate-900 tabular-nums block">
                       {formatCurrency(wth.amount)}
                     </span>
-                    <span className="text-[11px] text-slate-400 tabular-nums-mono block truncate">
+                    <span className="text-[11px] text-slate-500 tabular-nums block truncate">
                       To: {wth.upiId}
                     </span>
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-slate-400">
                       {formatDateTime(wth.createdAt)}
                     </span>
                   </div>
@@ -307,15 +307,15 @@ export default function ActivityView() {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <span className="text-xs font-semibold text-white block truncate">{tx.description}</span>
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-xs font-bold text-slate-900 block truncate">{tx.description}</span>
+                      <span className="text-[11px] text-slate-500">
                         {formatDateTime(tx.timestamp)}
                       </span>
                     </div>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className={`text-xs tabular-nums-mono font-bold block ${isPositive ? 'text-emerald-400' : 'text-slate-200'}`}>
+                    <span className={`text-xs tabular-nums font-extrabold block ${isPositive ? 'text-emerald-600' : 'text-slate-700'}`}>
                       {isPositive ? '+' : '-'}{formatCurrency(tx.amount)}
                     </span>
                     <div className="mt-0.5">

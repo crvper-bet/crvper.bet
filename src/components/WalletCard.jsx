@@ -22,27 +22,23 @@ export default function WalletCard({ onDepositClick, onWithdrawClick, onWalletCl
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 mt-4 select-none animate-fade-up">
-      <div className="fintech-card rounded-3xl p-5 sm:p-6 relative overflow-hidden group transition-all duration-200 hover:border-blue-500/30">
-        {/* Subtle blue/violet light accent */}
-        <div className="absolute -top-20 -right-16 w-52 h-52 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-20 -left-16 w-48 h-48 bg-violet-500/8 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+    <div className="w-full max-w-lg sm:max-w-5xl mx-auto px-3 sm:px-4 mt-3 select-none animate-fade-up">
+      <div className="fintech-card rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
           {/* Left: Balance & Breakdown */}
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between sm:justify-start gap-2.5">
+            <div className="flex items-center justify-between sm:justify-start gap-2">
               <button
                 type="button"
                 onClick={() => {
                   sounds.playClick();
                   if (onWalletClick) onWalletClick();
                 }}
-                className="text-[11px] font-semibold uppercase tracking-widest text-slate-400 hover:text-blue-300 flex items-center gap-2 transition rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+                className="text-[11px] font-bold uppercase tracking-wider text-slate-500 hover:text-[#EF4444] flex items-center gap-1.5 transition"
                 title="Open Wallet Dashboard"
               >
-                <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                <span>Total Account Balance</span>
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span>Wallet Balance</span>
               </button>
 
               <div className="flex items-center gap-1">
@@ -53,8 +49,8 @@ export default function WalletCard({ onDepositClick, onWithdrawClick, onWalletCl
                     setHideBalance(!hideBalance);
                   }}
                   aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                   title={hideBalance ? 'Show Balance' : 'Hide Balance'}
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-[#EF4444] hover:bg-rose-50 transition"
                 >
                   {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 </button>
@@ -62,27 +58,25 @@ export default function WalletCard({ onDepositClick, onWithdrawClick, onWalletCl
                   type="button"
                   onClick={handleRefresh}
                   aria-label="Refresh wallet balance"
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-blue-400 hover:bg-slate-800/60 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                   title="Refresh balance"
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-[#EF4444] hover:bg-rose-50 transition"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${spinning ? 'animate-spin text-blue-400' : ''}`} />
+                  <RefreshCw className={`w-3.5 h-3.5 ${spinning ? 'animate-spin text-[#EF4444]' : ''}`} />
                 </button>
               </div>
             </div>
 
-            {/* Primary Balance Display */}
-            <div className="mt-2 flex items-center flex-wrap gap-3">
+            <div className="mt-1 flex items-center flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => {
                   sounds.playClick();
                   if (onWalletClick) onWalletClick();
                 }}
-                aria-label="Open full wallet overview"
-                className="text-3xl sm:text-4xl font-extrabold text-white hover:text-blue-200 tracking-tight text-left transition rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+                className="text-2xl sm:text-3xl font-extrabold text-slate-900 hover:text-[#EF4444] tracking-tight text-left transition tabular-nums"
               >
                 {hideBalance ? (
-                  <span className="tabular-nums-mono tracking-widest text-slate-300">₹ ••••••</span>
+                  <span className="tabular-nums-mono tracking-widest text-slate-400">₹ ••••••</span>
                 ) : (
                   <AnimatedNumber value={balance} prefix="₹" decimals={2} />
                 )}
@@ -90,10 +84,10 @@ export default function WalletCard({ onDepositClick, onWithdrawClick, onWalletCl
 
               {walletFlash && (
                 <span
-                  className={`text-xs tabular-nums-mono font-bold px-2.5 py-1 rounded-full border animate-fade-in ${
+                  className={`text-xs tabular-nums-mono font-bold px-2 py-0.5 rounded-full border animate-fade-in ${
                     walletFlash.type === 'up'
-                      ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30'
-                      : 'text-rose-300 bg-rose-500/15 border-rose-500/30'
+                      ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                      : 'text-rose-700 bg-rose-50 border-rose-200'
                   }`}
                 >
                   {walletFlash.amount}
@@ -102,65 +96,65 @@ export default function WalletCard({ onDepositClick, onWithdrawClick, onWalletCl
             </div>
 
             {/* 4-Card Vault Breakdown */}
-            <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="fintech-subcard rounded-2xl px-3 py-2.5">
-                <span className="text-[11px] text-slate-400 uppercase font-semibold tracking-wider block">Deposited</span>
-                <span className="text-sm font-bold text-slate-100 mt-0.5 block">
-                  {hideBalance ? '••••' : <AnimatedNumber value={eligibility.depositBalance} prefix="₹" />}
+            <div className="mt-3 grid grid-cols-4 gap-1.5 sm:gap-2.5">
+              <div className="fintech-subcard rounded-xl px-2 py-1.5 text-center sm:text-left">
+                <span className="text-[10px] text-slate-500 uppercase font-bold block truncate">Deposit</span>
+                <span className="text-xs font-extrabold text-slate-800 block truncate tabular-nums">
+                  {hideBalance ? '•••' : <AnimatedNumber value={eligibility.depositBalance} prefix="₹" decimals={0} />}
                 </span>
               </div>
-              <div className="fintech-subcard rounded-2xl px-3 py-2.5">
-                <span className="text-[11px] text-violet-300 uppercase font-semibold tracking-wider block">Bonus</span>
-                <span className="text-sm font-bold text-violet-200 mt-0.5 block">
-                  {hideBalance ? '••••' : <AnimatedNumber value={eligibility.bonusBalance} prefix="₹" />}
+              <div className="fintech-subcard rounded-xl px-2 py-1.5 text-center sm:text-left">
+                <span className="text-[10px] text-violet-600 uppercase font-bold block truncate">Bonus</span>
+                <span className="text-xs font-extrabold text-violet-700 block truncate tabular-nums">
+                  {hideBalance ? '•••' : <AnimatedNumber value={eligibility.bonusBalance} prefix="₹" decimals={0} />}
                 </span>
               </div>
-              <div className="fintech-subcard rounded-2xl px-3 py-2.5">
-                <span className="text-[11px] text-blue-300 uppercase font-semibold tracking-wider block">Winnings</span>
-                <span className="text-sm font-bold text-blue-200 mt-0.5 block">
-                  {hideBalance ? '••••' : <AnimatedNumber value={eligibility.winningsBalance} prefix="₹" />}
+              <div className="fintech-subcard rounded-xl px-2 py-1.5 text-center sm:text-left">
+                <span className="text-[10px] text-rose-600 uppercase font-bold block truncate">Wins</span>
+                <span className="text-xs font-extrabold text-rose-700 block truncate tabular-nums">
+                  {hideBalance ? '•••' : <AnimatedNumber value={eligibility.winningsBalance} prefix="₹" decimals={0} />}
                 </span>
               </div>
-              <div className="fintech-subcard rounded-2xl px-3 py-2.5 border-emerald-500/20">
-                <span className="text-[11px] text-emerald-300 uppercase font-semibold tracking-wider block">Withdrawable</span>
-                <span className="text-sm font-bold text-emerald-300 mt-0.5 block">
-                  {hideBalance ? '••••' : <AnimatedNumber value={eligibility.withdrawableBalance} prefix="₹" />}
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-2 py-1.5 text-center sm:text-left">
+                <span className="text-[10px] text-emerald-700 uppercase font-bold block truncate">Ready</span>
+                <span className="text-xs font-extrabold text-emerald-700 block truncate tabular-nums">
+                  {hideBalance ? '•••' : <AnimatedNumber value={eligibility.withdrawableBalance} prefix="₹" decimals={0} />}
                 </span>
               </div>
             </div>
 
-            {/* Status Pill */}
-            <div className="mt-3">
+            {/* Compact status pill */}
+            <div className="mt-2.5">
               {user && !eligibility.hasDeposited && (
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300 text-[11px] font-medium">
+                <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-semibold">
                   <Lock className="w-3 h-3" />
                   <span>Deposit ₹100 to unlock withdrawals</span>
                 </div>
               )}
               {user && eligibility.hasDeposited && !eligibility.hasMetWagering && (
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/25 text-blue-300 text-[11px] font-medium">
+                <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold">
                   <Clock className="w-3 h-3" />
-                  <span>₹{eligibility.wageringRemaining.toFixed(2)} wagering remaining</span>
+                  <span className="tabular-nums">₹{eligibility.wageringRemaining.toFixed(2)} wagering remaining</span>
                 </div>
               )}
               {user && eligibility.hasDeposited && eligibility.hasMetWagering && (
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[11px] font-medium">
+                <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
                   <CheckCircle2 className="w-3 h-3" />
-                  <span>Ready to withdraw ₹{eligibility.withdrawableBalance.toFixed(2)}</span>
+                  <span className="tabular-nums">Ready to withdraw ₹{eligibility.withdrawableBalance.toFixed(2)}</span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Right: Actions */}
-          <div className="flex sm:flex-col items-stretch gap-2.5 shrink-0">
+          {/* Right: Dual Actions */}
+          <div className="flex sm:flex-col items-stretch gap-2 shrink-0">
             <button
               type="button"
               onClick={() => {
                 sounds.playDeposit();
                 onDepositClick();
               }}
-              className="btn-primary flex-1 sm:flex-none px-6 py-3 text-sm flex items-center justify-center gap-1.5"
+              className="btn-primary flex-1 sm:flex-none px-5 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-center gap-1"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>Deposit</span>
@@ -172,9 +166,9 @@ export default function WalletCard({ onDepositClick, onWithdrawClick, onWalletCl
                 sounds.playWithdraw();
                 onWithdrawClick();
               }}
-              className="btn-ghost flex-1 sm:flex-none px-6 py-2.5 text-xs flex items-center justify-center gap-1.5"
+              className="btn-success flex-1 sm:flex-none px-5 py-2.5 text-xs sm:text-sm font-bold flex items-center justify-center gap-1"
             >
-              <ArrowUpRight className="w-4 h-4 text-slate-400" />
+              <ArrowUpRight className="w-4 h-4 stroke-[2.25]" />
               <span>Withdraw</span>
             </button>
           </div>

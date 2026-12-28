@@ -1,72 +1,101 @@
 import React from 'react';
-import { Flame, LineChart, Wallet, User, Plus } from 'lucide-react';
+import { Home, LineChart, Gift, User, Plus } from 'lucide-react';
 import { sounds } from '../services/audio';
 
+/**
+ * Persistent bottom navigation bar aligned to the reference layout:
+ * Home | Activity | [Center Elevated Action] | Promotion | Account
+ * Fixed safely above env(safe-area-inset-bottom).
+ */
 export default function BottomNav({ activeTab, onChangeTab }) {
   const tabs = [
-    { id: 'home', label: 'Games', icon: Flame },
-    { id: 'wallet', label: 'Wallet', icon: Wallet },
-    { id: 'deposit', label: 'Deposit', isCenter: true },
+    { id: 'home', label: 'Home', icon: Home },
     { id: 'activity', label: 'Activity', icon: LineChart },
-    { id: 'account', label: 'Account', icon: User },
+    { id: 'deposit', label: 'Deposit', isCenter: true },
+    { id: 'promoter', label: 'Promotion', icon: Gift },
+    { id: 'account', label: 'Account', icon: User }
   ];
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 px-3 pb-3 pt-1 pointer-events-none select-none">
-      <nav aria-label="Primary navigation" className="max-w-md mx-auto bg-[#0a1120]/90 backdrop-blur-2xl border border-slate-700/40 rounded-2xl p-1.5 shadow-[0_18px_40px_-10px_rgba(0,0,0,0.9)] flex items-center justify-between pointer-events-auto">
-        {tabs.map((tab) => {
-          if (tab.isCenter) {
+    <div
+      className="fixed bottom-0 left-0 right-0 z-40 pointer-events-none select-none"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+    >
+      <div className="bg-white/96 backdrop-blur-xl border-t border-[#F7DADA] shadow-[0_-6px_24px_-8px_rgba(239,68,68,0.14)] pointer-events-auto">
+        <nav
+          aria-label="Primary navigation"
+          className="max-w-lg mx-auto px-2 h-[64px] flex items-center justify-between"
+        >
+          {tabs.map((tab) => {
+            if (tab.isCenter) {
+              const isDepActive = activeTab === 'deposit' || activeTab === 'wallet';
+              return (
+                <div key="center-deposit" className="relative -top-3.5 flex flex-col items-center justify-center w-[72px] shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sounds.playDeposit();
+                      onChangeTab('deposit');
+                    }}
+                    aria-label="Deposit Funds"
+                    title="Instant Deposit"
+                    className={`w-[50px] h-[50px] rounded-full bg-gradient-to-br from-[#FF6B70] via-[#FF5A5F] to-[#EF4444] hover:brightness-105 text-white flex items-center justify-center shadow-[0_8px_18px_-4px_rgba(239,68,68,0.55)] ring-[4px] ring-white transition-transform duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-rose-300 ${
+                      isDepActive ? 'scale-105' : ''
+                    }`}
+                  >
+                    <Plus className="w-6 h-6 stroke-[2.75]" />
+                  </button>
+                  <span
+                    className={`text-[11px] font-bold leading-none mt-1 tracking-tight ${
+                      isDepActive ? 'text-[#EF4444]' : 'text-slate-600'
+                    }`}
+                  >
+                    Deposit
+                  </span>
+                </div>
+              );
+            }
+
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+
             return (
-              <div key="center-deposit" className="relative -top-3 flex flex-col items-center px-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    sounds.playDeposit();
-                    onChangeTab('deposit');
-                  }}
-                  aria-label="Instant Deposit"
-                  className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 hover:from-blue-400 hover:to-violet-500 text-white flex items-center justify-center shadow-glow-blue transition-all duration-150 active:scale-95 ring-4 ring-[#060b14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-                  title="Instant Deposit"
+              <button
+                key={tab.id}
+                type="button"
+                aria-label={tab.label}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => {
+                  sounds.playClick();
+                  onChangeTab(tab.id);
+                }}
+                className={`relative flex-1 min-w-0 h-full flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50 ${
+                  isActive ? 'text-[#EF4444]' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <div
+                  className={`p-1 rounded-xl transition-colors ${
+                    isActive ? 'bg-rose-50 text-[#EF4444]' : ''
+                  }`}
                 >
-                  <Plus className="w-5 h-5 stroke-[2.5]" />
-                </button>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-300 mt-1">
-                  Deposit
+                  <Icon
+                    className={`w-[20px] h-[20px] transition-transform duration-150 ${
+                      isActive ? 'stroke-[2.4] scale-105' : 'stroke-[1.9]'
+                    }`}
+                  />
+                </div>
+                <span
+                  className={`text-[11px] leading-none truncate max-w-full ${
+                    isActive ? 'font-bold text-[#EF4444]' : 'font-medium text-slate-500'
+                  }`}
+                >
+                  {tab.label}
                 </span>
-              </div>
+              </button>
             );
-          }
-
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              aria-label={tab.label}
-              aria-current={isActive ? 'page' : undefined}
-              onClick={() => {
-                sounds.playClick();
-                onChangeTab(tab.id);
-              }}
-              className={`relative flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60 ${
-                isActive
-                  ? 'text-blue-400 bg-blue-500/10'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/30 active:scale-95'
-              }`}
-            >
-              <Icon className={`w-4 h-4 transition-transform duration-200 ${isActive ? 'scale-105 stroke-[2.25]' : 'stroke-[1.75]'}`} />
-              <span className={`text-[11px] font-semibold tracking-tight mt-1 transition-colors ${isActive ? 'text-white' : 'text-slate-400'}`}>
-                {tab.label}
-              </span>
-              {isActive && (
-                <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-gradient-to-r from-blue-400 to-violet-400 transition-all duration-200" />
-              )}
-            </button>
-          );
-        })}
-      </nav>
+          })}
+        </nav>
+      </div>
     </div>
   );
 }

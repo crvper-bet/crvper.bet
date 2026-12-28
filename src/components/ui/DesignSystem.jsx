@@ -90,51 +90,51 @@ export function AnimatedNumber({
 const STATUS_STYLES = {
   SUCCESSFUL: {
     label: 'Successful',
-    className: 'bg-emerald-500/12 text-emerald-300 border-emerald-500/30',
-    dot: 'bg-emerald-400',
+    className: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/35',
+    dot: 'bg-emerald-500',
     icon: CheckCircle2
   },
   COMPLETED: {
     label: 'Completed',
-    className: 'bg-emerald-500/12 text-emerald-300 border-emerald-500/30',
-    dot: 'bg-emerald-400',
+    className: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/35',
+    dot: 'bg-emerald-500',
     icon: CheckCircle2
   },
   APPROVED: {
     label: 'Confirmed',
-    className: 'bg-emerald-500/12 text-emerald-300 border-emerald-500/30',
-    dot: 'bg-emerald-400',
+    className: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/35',
+    dot: 'bg-emerald-500',
     icon: CheckCircle2
   },
   CONFIRMED: {
     label: 'Confirmed',
-    className: 'bg-emerald-500/12 text-emerald-300 border-emerald-500/30',
-    dot: 'bg-emerald-400',
+    className: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/35',
+    dot: 'bg-emerald-500',
     icon: CheckCircle2
   },
   PROCESSING: {
     label: 'Processing',
-    className: 'bg-blue-500/15 text-blue-300 border-blue-500/35',
-    dot: 'bg-blue-400',
+    className: 'bg-blue-500/15 text-blue-700 border-blue-500/35',
+    dot: 'bg-blue-500',
     icon: Loader2,
     spin: true
   },
   PENDING: {
     label: 'Pending',
-    className: 'bg-amber-500/12 text-amber-300 border-amber-500/30',
-    dot: 'bg-amber-400',
+    className: 'bg-amber-500/15 text-amber-700 border-amber-500/35',
+    dot: 'bg-amber-500',
     icon: Clock
   },
   REJECTED: {
     label: 'Rejected',
-    className: 'bg-rose-500/12 text-rose-300 border-rose-500/30',
-    dot: 'bg-rose-400',
+    className: 'bg-rose-500/15 text-rose-700 border-rose-500/35',
+    dot: 'bg-rose-500',
     icon: XCircle
   },
   FAILED: {
     label: 'Rejected',
-    className: 'bg-rose-500/12 text-rose-300 border-rose-500/30',
-    dot: 'bg-rose-400',
+    className: 'bg-rose-500/15 text-rose-700 border-rose-500/35',
+    dot: 'bg-rose-500',
     icon: XCircle
   }
 };
@@ -213,15 +213,15 @@ export function Skeleton({ className = 'h-4 w-full rounded-lg' }) {
  */
 export function EmptyState({ icon: Icon, title, description, action }) {
   return (
-    <div className="flex flex-col items-center justify-center text-center py-10 px-4 rounded-2xl border border-slate-800/70 bg-[#0b1220]/50">
+    <div className="flex flex-col items-center justify-center text-center py-10 px-4 rounded-2xl border border-[#F7DADA] bg-white">
       {Icon && (
-        <div className="w-11 h-11 rounded-2xl bg-slate-800/70 border border-slate-700/60 flex items-center justify-center text-slate-400 mb-3">
+        <div className="w-11 h-11 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-[#EF4444] mb-3">
           <Icon className="w-5 h-5" />
         </div>
       )}
-      <p className="text-sm font-semibold text-slate-200">{title}</p>
+      <p className="text-sm font-semibold text-slate-800">{title}</p>
       {description && (
-        <p className="text-xs text-slate-400 mt-1 max-w-xs">{description}</p>
+        <p className="text-xs text-slate-500 mt-1 max-w-xs">{description}</p>
       )}
       {action && <div className="mt-4">{action}</div>}
     </div>
