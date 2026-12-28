@@ -237,27 +237,37 @@ export default function App() {
     // ROUTE 9: ACTIVITY TAB
     if (currentView === 'activity') {
       return (
-        <div className="min-h-[100dvh] bg-[#0B0E17]">
-          <Navbar
-            onGoHome={() => { setActiveGame(null); setCurrentView('home'); }}
-            onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+        <div className="min-h-screen bg-[#060b14]">
+        <Navbar
+          onGoHome={() => { setActiveGame(null); setCurrentView('home'); }}
+          onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+          onOpenSupport={() => setSupportModalOpen(true)}
+          onOpenProfile={() => setProfileModalOpen(true)}
+          onOpenPromoter={() => setCurrentView('promoter')}
+          onOpenAdmin={() => setCurrentView('admin')}
+          onGoToDeposit={() => setCurrentView('deposit')}
+          onGoToWallet={() => setCurrentView('wallet')}
+        />
+        <SectionErrorBoundary name="Activity Ledger">
+          <ActivityView />
+        </SectionErrorBoundary>
+          <BottomNav
+            activeTab={currentView}
+            onChangeTab={(tab) => {
+              if (tab === 'deposit') { requireAuth(() => setCurrentView('deposit')); return; }
+              if (tab === 'wallet') { requireAuth(() => setCurrentView('wallet')); return; }
+              if (tab === 'account') { requireAuth(() => setCurrentView('account')); return; }
+              setCurrentView(tab);
+            }}
             onOpenSupport={() => setSupportModalOpen(true)}
-            onOpenProfile={() => setProfileModalOpen(true)}
-            onOpenPromoter={() => setCurrentView('promoter')}
-            onOpenAdmin={() => setCurrentView('admin')}
-            onGoToDeposit={() => setCurrentView('deposit')}
-            onGoToWallet={() => setCurrentView('wallet')}
           />
-          <SectionErrorBoundary name="Activity Ledger">
-            <ActivityView />
-          </SectionErrorBoundary>
         </div>
       );
     }
 
     // ROUTE 10: MAIN HOME DASHBOARD
     return (
-      <div className="min-h-[100dvh] bg-[#0B0E17] text-slate-100 flex flex-col selection:bg-[#7C3AED]/30 selection:text-white">
+      <div className="min-h-screen bg-[#060b14] text-slate-100 flex flex-col selection:bg-blue-500/30 selection:text-white">
         {/* Top Navbar */}
         <Navbar
           onGoHome={() => { setActiveGame(null); setCurrentView('home'); }}
@@ -274,7 +284,7 @@ export default function App() {
         />
 
         {/* Main Content Area (Bulkhead-isolated sections) */}
-        <main className="flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+        <main className="flex-1 pb-28">
           <SectionErrorBoundary name="Promotions Banner">
             <BannerCarousel onActionClick={handleBannerAction} />
           </SectionErrorBoundary>
@@ -310,7 +320,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setCurrentView('admin')}
-              className="hover:text-[#06B6D4] transition rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60"
+              className="hover:text-blue-400 transition rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
             >
               Admin Control Center
             </button>
@@ -318,31 +328,17 @@ export default function App() {
             <button
               type="button"
               onClick={() => setCurrentView('promoter')}
-              className="hover:text-[#A855F7] transition rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A855F7]/60"
+              className="hover:text-violet-400 transition rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60"
             >
               Promoter Hub (20% Commission)
             </button>
           </div>
         </main>
-      </div>
-    );
-  };
 
-  const showPersistentNav = Boolean(user) && !['auth', 'admin', 'promoter'].includes(currentView);
-  const persistentActiveTab = activeGame ? 'home' : currentView === 'withdraw' ? 'wallet' : currentView;
-
-  return (
-    <>
-      <SectionErrorBoundary name="Active View">
-        {renderView()}
-      </SectionErrorBoundary>
-
-      {/* Persistent App Shell Bottom Navigation across Games, Wallet, Deposit, Activity, Account */}
-      {showPersistentNav && (
+        {/* Mobile-First Bottom Nav */}
         <BottomNav
-          activeTab={persistentActiveTab}
+          activeTab={currentView}
           onChangeTab={(tab) => {
-            setActiveGame(null);
             if (tab === 'deposit') { requireAuth(() => setCurrentView('deposit')); return; }
             if (tab === 'wallet') { requireAuth(() => setCurrentView('wallet')); return; }
             if (tab === 'account') { requireAuth(() => setCurrentView('account')); return; }
@@ -350,7 +346,15 @@ export default function App() {
           }}
           onOpenSupport={() => setSupportModalOpen(true)}
         />
-      )}
+      </div>
+    );
+  };
+
+  return (
+    <>
+      <SectionErrorBoundary name="Active View">
+        {renderView()}
+      </SectionErrorBoundary>
 
       <CommandPalette
         isOpen={commandPaletteOpen}
