@@ -99,7 +99,7 @@ export default function PlinkoGame({ onBack }) {
         ctx.fill();
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 9px monospace';
+        ctx.font = '700 10px "Plus Jakarta Sans", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(`${mult}x`, x + binWidth / 2, binY + 18);
       });
