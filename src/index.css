@@ -420,15 +420,37 @@ body::before {
   animation: coinBurst 0.75s ease-out forwards;
 }
 
-/* Hero 3D Carousel subtle float & progress bar */
-@keyframes heroFloat {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(0, -6px, 0) scale(1.018); }
+/* Hero 3D Carousel — cinematic Ken Burns drift, glass sheen & progress bar */
+@keyframes heroKenBurns {
+  0% { transform: scale(1.01) translate3d(0%, 0%, 0); }
+  100% { transform: scale(1.09) translate3d(-1.6%, -1.0%, 0); }
 }
-.animate-hero-float {
-  animation: heroFloat 5.2s ease-in-out infinite;
+.animate-hero-kenburns {
+  transform-origin: 68% 48%;
+  animation: heroKenBurns 7.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
   will-change: transform;
 }
+
+@keyframes heroSheen {
+  0% { transform: translate3d(-120%, 0, 0) skewX(-18deg); opacity: 0; }
+  20% { opacity: 0.45; }
+  100% { transform: translate3d(260%, 0, 0) skewX(-18deg); opacity: 0; }
+}
+.animate-hero-sheen {
+  animation: heroSheen 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes heroDriftA {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.45; }
+  50% { transform: translate3d(10px, -8px, 0); opacity: 0.85; }
+}
+@keyframes heroDriftB {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.3; }
+  50% { transform: translate3d(-12px, 6px, 0); opacity: 0.72; }
+}
+.animate-hero-drift-a { animation: heroDriftA 6.4s ease-in-out infinite; }
+.animate-hero-drift-b { animation: heroDriftB 7.8s ease-in-out infinite; }
 
 @keyframes bannerProgress {
   from { transform: scaleX(0); }
@@ -436,7 +458,7 @@ body::before {
 }
 .animate-banner-progress {
   transform-origin: left center;
-  animation: bannerProgress 5.6s linear forwards;
+  animation: bannerProgress 6.2s linear forwards;
 }
 
 /* Respect user reduced motion preferences */
