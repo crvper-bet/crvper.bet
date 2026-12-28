@@ -232,11 +232,14 @@ body::before {
 .coral-page .coral-header,
 .coral-page .coral-header [class~="text-white"],
 .coral-page [class*="bg-gradient-to-"] [class~="text-white"],
+.coral-page [class*="bg-gradient-to-br"][class~="text-white"],
 .coral-page button[class*="bg-emerald-"],
 .coral-page button[class*="bg-rose-600"],
 .coral-page button[class*="bg-red-600"],
 .coral-page button[class*="bg-purple-600"],
 .coral-page button[class*="bg-blue-600"],
+.coral-page button[class*="from-violet-"],
+.coral-page button[class*="from-emerald-"],
 .coral-page button[class*="from-[#FF5A5F]"] {
   color: #FFFFFF;
 }
