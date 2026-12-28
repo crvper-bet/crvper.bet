@@ -36,30 +36,46 @@ import SectionErrorBoundary from './components/ui/SectionErrorBoundary';
 import CommandPalette from './components/CommandPalette';
 import OnboardingTour from './components/OnboardingTour';
 
-const PRIMARY_TABS = new Set(['home', 'activity', 'promoter', 'account', 'deposit', 'wallet', 'withdraw']);
+const PRIMARY_TABS = new Set(['home', 'activity', 'account', 'deposit', 'wallet', 'withdraw']);
+const VALID_VIEWS = new Set(['home', 'auth', 'deposit', 'withdraw', 'wallet', 'admin', 'promoter', 'activity', 'account']);
+
+function isPromoterPathname(pathname) {
+  return /^\/promoter(?:\/|$)/i.test(String(pathname || ''));
+}
+
+function readInitialView() {
+  try {
+    if (isPromoterPathname(window.location.pathname)) {
+      return 'promoter';
+    }
+    const p = new URLSearchParams(window.location.search);
+    const v = p.get('view');
+    if (VALID_VIEWS.has(v)) {
+      return v;
+    }
+  } catch {}
+  return 'home';
+}
 
 export default function App() {
-  const { user, showCompulsoryModal, setShowCompulsoryModal } = useAuth();
+  const { user, promoter, showCompulsoryModal, setShowCompulsoryModal } = useAuth();
 
   // Initialize global real-time cross-device sync
   useEffect(() => {
     realtimeSync.init();
   }, []);
 
-  // Navigation state initialized from deep-link query params (?view=...&game=...)
-  const [currentView, setCurrentView] = useState(() => {
-    try {
-      const p = new URLSearchParams(window.location.search);
-      const v = p.get('view');
-      if (['home', 'auth', 'deposit', 'withdraw', 'wallet', 'admin', 'promoter', 'activity', 'account'].includes(v)) {
-        return v;
-      }
-    } catch {}
-    return 'home';
-  });
+  // Track pathname so direct URL visits & browser back/forward on /promoter/* react without flicker
+  const [pathname, setPathname] = useState(() => (typeof window !== 'undefined' ? window.location.pathname : '/'));
+
+  // Navigation state initialized from pathname (/promoter/*) or deep-link query params (?view=...&game=...)
+  const [currentView, setCurrentView] = useState(readInitialView);
 
   const [activeGame, setActiveGame] = useState(() => {
     try {
+      if (isPromoterPathname(window.location.pathname)) {
+        return null;
+      }
       const p = new URLSearchParams(window.location.search);
       const g = p.get('game');
       if (['mines', 'wingo', 'aviator', 'tower', 'dice', 'plinko'].includes(g)) {
@@ -75,10 +91,30 @@ export default function App() {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
 
-  // Sync deep-link URL query parameters
+  // Listen to browser back/forward navigation so /promoter/* stays synchronized
+  useEffect(() => {
+    const onPopState = () => {
+      const nextPath = window.location.pathname || '/';
+      setPathname(nextPath);
+      if (isPromoterPathname(nextPath)) {
+        setActiveGame(null);
+        setCurrentView('promoter');
+      } else {
+        setCurrentView(readInitialView());
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Sync deep-link URL query parameters and normalize pathname when leaving /promoter/*
   useEffect(() => {
     try {
       const url = new URL(window.location.href);
+      if (currentView !== 'promoter' && isPromoterPathname(url.pathname)) {
+        url.pathname = '/';
+        setPathname('/');
+      }
       if (activeGame) {
         url.searchParams.set('game', activeGame);
         url.searchParams.delete('view');
@@ -162,12 +198,23 @@ export default function App() {
     }
   };
 
-  // Determine shell mode so BottomNav persists across Home/Activity/Promotion/Account/Banking
+  // Determine shell mode: hide default customer BottomNav on Admin, full-screen games, auth gate,
+  // and cleanly whenever logged in as a promoter role/session or visiting any /promoter/* route.
   const isAdmin = currentView === 'admin';
   const isAviator = activeGame === 'aviator';
   const isFullScreenGame = Boolean(activeGame);
-  const isAuthGate = !isAdmin && currentView !== 'promoter' && (!user || currentView === 'auth');
-  const showBottomNav = !isAdmin && !isFullScreenGame && !isAuthGate && PRIMARY_TABS.has(currentView);
+  const isPromoterRole =
+    Boolean(promoter) ||
+    String(user?.role || '').trim().toLowerCase() === 'promoter';
+  const isPromoterRoute = currentView === 'promoter' || isPromoterPathname(pathname);
+  const isPromoterMode = isPromoterRoute || isPromoterRole;
+  const isAuthGate = !isAdmin && !isPromoterRoute && (!user || currentView === 'auth');
+  const showBottomNav =
+    !isAdmin &&
+    !isPromoterMode &&
+    !isFullScreenGame &&
+    !isAuthGate &&
+    PRIMARY_TABS.has(currentView);
   const isDarkShell = isAdmin || isAviator;
 
   const renderContent = () => {
@@ -180,9 +227,9 @@ export default function App() {
       );
     }
 
-    // Promotion / Affiliate Hub (keeps persistent BottomNav mounted via AppShell!)
+    // Promotion / Affiliate Hub (default user BottomNav is strictly hidden here)
     if (currentView === 'promoter' && !activeGame) {
-      return <PromoterPage embedded onExit={() => setCurrentView('home')} />;
+      return <PromoterPage onExit={() => setCurrentView('home')} />;
     }
 
     // First-visit Auth Gate

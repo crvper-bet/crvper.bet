@@ -1,13 +1,27 @@
 import React from 'react';
 import { Home, LineChart, Gift, User, Plus } from 'lucide-react';
 import { sounds } from '../services/audio';
+import { useAuth } from '../context/AuthContext';
 
 /**
- * Persistent bottom navigation bar aligned to the reference layout:
+ * Persistent customer bottom navigation bar aligned to the reference layout:
  * Home | Activity | [Center Elevated Action] | Promotion | Account
  * Fixed safely above env(safe-area-inset-bottom).
+ * Returns null for promoter role/session or promoter routes (/promoter/*).
  */
 export default function BottomNav({ activeTab, onChangeTab }) {
+  const auth = useAuth();
+  const isPromoterRole =
+    Boolean(auth?.promoter) ||
+    String(auth?.user?.role || '').trim().toLowerCase() === 'promoter';
+  const isPromoterPath =
+    typeof window !== 'undefined' &&
+    /^\/promoter(?:\/|$)/i.test(String(window.location.pathname || ''));
+
+  if (activeTab === 'promoter' || isPromoterRole || isPromoterPath) {
+    return null;
+  }
+
   const tabs = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'activity', label: 'Activity', icon: LineChart },
