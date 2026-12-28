@@ -254,12 +254,11 @@ export default function PlinkoGame({ onBack }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#060b14] p-3 sm:p-4 pb-24 selection:bg-emerald-500 selection:text-black">
-      <div className="max-w-lg mx-auto space-y-3 sm:space-y-4">
-
-        {/* Header */}
-        <div className="flex items-center justify-between fintech-card rounded-2xl p-3">
-          <div className="flex items-center space-x-2.5">
+    <div className="game-viewport-shell flex flex-col px-2.5 sm:px-4 pt-2 selection:bg-[#10B981] selection:text-black">
+      <div className="max-w-lg w-full mx-auto flex-1 min-h-0 flex flex-col gap-2">
+        {/* Compact Header */}
+        <div className="flex items-center justify-between fintech-card rounded-2xl px-3 py-2 shrink-0">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => {
@@ -267,103 +266,95 @@ export default function PlinkoGame({ onBack }) {
                 onBack();
               }}
               aria-label="Back to Games"
-              className="p-2 rounded-xl bg-[#0b1220] border border-slate-800 hover:border-slate-700 text-slate-300 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+              className="p-1.5 rounded-xl bg-[#121726] border border-white/10 hover:border-white/20 text-slate-300 transition"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-4 h-4" />
             </button>
             <div>
-              <h1 className="text-base sm:text-lg font-black text-white flex items-center space-x-2">
+              <h1 className="text-sm sm:text-base font-black text-white flex items-center gap-1.5">
                 <span>CIRCUIT PLINKO</span>
-                <span className="text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">
-                  {risk.toUpperCase()} ({numRows} Rows)
+                <span className="text-[10px] bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 px-1.5 py-0.5 rounded-full font-bold">
+                  {risk.toUpperCase()} • {numRows}R
                 </span>
               </h1>
-              <p className="text-[11px] text-slate-400">Gravitational drop into multiplier bins</p>
             </div>
           </div>
 
           <div className="text-right">
-            <span className="text-[11px] text-slate-400 block font-bold uppercase">Balance</span>
-            <span className="text-xs sm:text-sm font-black tabular-nums-mono text-emerald-400">
+            <span className="text-[10px] text-slate-400 block font-bold uppercase leading-none">Balance</span>
+            <span className="text-xs sm:text-sm font-black tabular-nums-mono text-[#10B981]">
               ₹{user ? Number(user.walletBalance).toFixed(2) : '0.00'}
             </span>
           </div>
         </div>
 
-        {/* Physics Canvas Pegboard */}
-        <div className={`fintech-card rounded-3xl p-3 relative overflow-hidden flex flex-col items-center transition-all duration-300 ${
-          lastWin && lastWin.multiplier >= 2 ? 'border-purple-500/80 shadow-purple-900/40' :
-          lastWin && lastWin.multiplier >= 1 ? 'border-emerald-500/80 shadow-emerald-900/40' : ''
+        {/* Bounded Physics Canvas Pegboard */}
+        <div className={`fintech-card rounded-2xl p-2 relative overflow-hidden flex-1 min-h-0 flex flex-col items-center justify-center transition-all duration-300 ${
+          lastWin && lastWin.multiplier >= 2 ? 'border-[#A855F7]/80' :
+          lastWin && lastWin.multiplier >= 1 ? 'border-[#10B981]/80' : ''
         }`}>
-          {/* Subtle radial glow */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-900/20 via-transparent to-transparent pointer-events-none" />
-
           <canvas
             ref={canvasRef}
             width={360}
             height={380}
             aria-label="Circuit Plinko physics pegboard canvas"
-            className="w-full max-w-[360px] aspect-[360/380] h-auto relative z-10"
+            className="h-full max-h-[38dvh] sm:max-h-[340px] w-auto max-w-full aspect-[360/380] relative z-10"
           />
 
           {lastWin && (
-            <div className={`absolute top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full text-xs tabular-nums-mono font-black border shadow-xl flex items-center space-x-1.5 z-20 ${
-              lastWin.multiplier >= 2 
-                ? 'bg-purple-950/95 border-purple-400 text-purple-300 animate-win-celebrate shadow-purple-600/40' 
+            <div className={`absolute top-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[11px] tabular-nums-mono font-black border shadow-xl flex items-center gap-1 z-20 ${
+              lastWin.multiplier >= 2
+                ? 'bg-[#7C3AED]/90 border-[#A855F7] text-white animate-win-celebrate'
                 : lastWin.multiplier >= 1
-                ? 'bg-emerald-950/95 border-emerald-400 text-emerald-300 animate-pop-in shadow-emerald-600/30'
-                : 'bg-rose-950/90 border-rose-500/50 text-rose-300'
+                ? 'bg-[#10B981]/90 border-emerald-300 text-slate-950 animate-pop-in'
+                : 'bg-[#EF4444]/90 border-rose-400 text-white'
             }`}>
-              {lastWin.multiplier >= 1 && <Sparkles className="w-3.5 h-3.5 text-emerald-300 animate-spin" />}
-              <span>Landed: {lastWin.multiplier}x (+₹{lastWin.amount})</span>
+              {lastWin.multiplier >= 1 && <Sparkles className="w-3 h-3 animate-spin" />}
+              <span>{lastWin.multiplier}x (+₹{lastWin.amount})</span>
             </div>
           )}
         </div>
 
-        {/* Controls Panel */}
-        <div className="fintech-card rounded-3xl p-4 sm:p-5 space-y-3.5">
-          {/* Risk Level Selector */}
-          <div>
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
-              Risk Level &amp; Board Rows
-            </span>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { id: 'low', label: 'Low (8 Rows • 10x)' },
-                { id: 'medium', label: 'Med (10 Rows • 50x)' },
-                { id: 'high', label: 'High (12 Rows • 100x)' },
-              ].map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  disabled={activeBallsCount > 0}
-                  onClick={() => {
-                    sounds.playClick();
-                    setRisk(r.id);
-                  }}
-                  className={`py-2 px-1 rounded-xl text-[11px] font-bold transition text-center disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 ${
-                    risk === r.id
-                      ? 'bg-emerald-500 text-slate-950 font-black shadow-md'
-                      : 'bg-[#0b1220] border border-slate-800 text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
+        {/* Compact Controls Panel */}
+        <div className="fintech-card rounded-2xl p-3 space-y-2 shrink-0">
+          <div className="grid grid-cols-3 gap-1.5">
+            {[
+              { id: 'low', label: 'Low • 10x' },
+              { id: 'medium', label: 'Med • 50x' },
+              { id: 'high', label: 'High • 100x' },
+            ].map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                disabled={activeBallsCount > 0}
+                onClick={() => {
+                  sounds.playClick();
+                  setRisk(r.id);
+                }}
+                className={`py-1.5 px-1 rounded-xl text-[11px] font-bold transition text-center disabled:opacity-50 ${
+                  risk === r.id
+                    ? 'bg-[#10B981] text-slate-950 font-black'
+                    : 'bg-[#121726] border border-white/10 text-slate-400 hover:text-white'
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
           </div>
 
-          {/* Swarm Mode / Ball Count */}
-          <div>
-            <div className="flex justify-between items-center mb-1.5">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                Multi-Drop Balls (Swarm)
-              </span>
-              <span className="text-xs tabular-nums-mono font-bold text-emerald-400">
-                {ballCount} {ballCount === 1 ? 'Ball' : 'Balls'}
-              </span>
+          <div className="grid grid-cols-12 gap-2 items-center">
+            <div className="col-span-5">
+              <input
+                id="plinko-bet-input"
+                type="number"
+                aria-label="Bet per ball in INR"
+                min="10"
+                value={betAmount}
+                onChange={(e) => setBetAmount(e.target.value)}
+                className="fintech-input py-1.5 text-sm font-black tabular-nums-mono"
+              />
             </div>
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className="col-span-7 grid grid-cols-5 gap-1">
               {[1, 2, 3, 4, 5].map((cnt) => (
                 <button
                   key={cnt}
@@ -372,10 +363,10 @@ export default function PlinkoGame({ onBack }) {
                     sounds.playClick();
                     setBallCount(cnt);
                   }}
-                  className={`py-1.5 rounded-xl text-xs tabular-nums-mono font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60 ${
+                  className={`py-2 rounded-xl text-xs tabular-nums-mono font-bold transition ${
                     ballCount === cnt
-                      ? 'bg-purple-600 text-white font-black'
-                      : 'bg-[#0b1220] border border-slate-800 text-slate-400 hover:text-white'
+                      ? 'bg-[#7C3AED] text-white font-black'
+                      : 'bg-[#121726] border border-white/10 text-slate-400 hover:text-white'
                   }`}
                 >
                   {cnt}×
@@ -384,28 +375,12 @@ export default function PlinkoGame({ onBack }) {
             </div>
           </div>
 
-          {/* Bet Input */}
-          <div>
-            <label htmlFor="plinko-bet-input" className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">
-              Bet Per Ball (₹)
-            </label>
-            <input
-              id="plinko-bet-input"
-              type="number"
-              min="10"
-              value={betAmount}
-              onChange={(e) => setBetAmount(e.target.value)}
-              className="fintech-input text-base font-black tabular-nums-mono"
-            />
-          </div>
-
-          {/* Drop Button */}
           <button
             type="button"
             onClick={handleDropBalls}
-            className="btn-success w-full py-3.5 rounded-2xl text-base font-black tracking-wide flex items-center justify-center space-x-2"
+            className="btn-success w-full py-2.5 rounded-xl text-sm font-black tracking-wide flex items-center justify-center gap-2"
           >
-            <Play className="w-5 h-5 fill-current" />
+            <Play className="w-4 h-4 fill-current" />
             <span>DROP BALLS (₹{Number(betAmount) * ballCount})</span>
           </button>
         </div>

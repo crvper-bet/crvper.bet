@@ -133,11 +133,11 @@ export default function WinGoGame({ onBack }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#060b14] p-3 sm:p-4 pb-28 selection:bg-emerald-500 selection:text-black">
-      <div className="max-w-lg mx-auto space-y-3 sm:space-y-4">
-        {/* Header */}
-        <div className="flex items-center justify-between fintech-card rounded-2xl p-3">
-          <div className="flex items-center space-x-2.5">
+    <div className="game-viewport-shell flex flex-col px-2.5 sm:px-4 pt-2 selection:bg-[#10B981] selection:text-black">
+      <div className="max-w-lg w-full mx-auto flex-1 min-h-0 flex flex-col gap-2">
+        {/* Compact Header */}
+        <div className="flex items-center justify-between fintech-card rounded-2xl px-3 py-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => {
@@ -145,26 +145,22 @@ export default function WinGoGame({ onBack }) {
                 onBack();
               }}
               aria-label="Back to Games"
-              className="p-2 rounded-xl bg-[#0b1220] border border-slate-800 hover:border-slate-700 text-slate-300 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+              className="p-1.5 rounded-xl bg-[#121726] border border-white/10 hover:border-white/20 text-slate-300 transition shrink-0"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-4 h-4" />
             </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-black text-white flex items-center space-x-2">
-                <span>WIN GO</span>
-                <span className="text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold flex items-center">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1 animate-pulse" />
-                  LIVE
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h1 className="text-sm sm:text-base font-black text-white">WIN GO</h1>
+                <span className="text-[10px] bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 px-1.5 py-0.5 rounded-full font-bold">
+                  LIVE 60s
                 </span>
-                <span className="text-[11px] bg-purple-500/15 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full font-bold">
-                  60s
-                </span>
-              </h1>
-              <p className="text-[11px] text-slate-400 tabular-nums-mono">{roundId}</p>
+              </div>
+              <p className="text-[10px] text-slate-400 tabular-nums-mono truncate">{roundId}</p>
             </div>
           </div>
 
-          <div className="flex items-center space-x-2.5">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -172,216 +168,183 @@ export default function WinGoGame({ onBack }) {
                 setShowRulesModal(true);
               }}
               aria-label="View Win Go rules and provable fairness"
-              className="px-2.5 py-1.5 rounded-xl bg-[#0b1220] hover:bg-[#131d33] text-xs font-bold text-slate-300 border border-slate-700 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
               title="Game Rules & Provable Fairness"
+              className="px-2 py-1 rounded-xl bg-[#121726] hover:bg-[#1E263D] text-[11px] font-bold text-slate-300 border border-white/10 transition"
             >
               ⚖ Rules
             </button>
             <div className="text-right">
-              <span className="text-[11px] text-slate-400 block font-bold uppercase">Balance</span>
-              <span className="text-xs sm:text-sm font-black tabular-nums-mono text-emerald-400">
+              <span className="text-[10px] text-slate-400 block font-bold uppercase leading-none">Balance</span>
+              <span className="text-xs sm:text-sm font-black tabular-nums-mono text-[#10B981]">
                 ₹{user ? Number(user.walletBalance).toFixed(2) : '0.00'}
               </span>
             </div>
           </div>
         </div>
 
-        {/* 60s Countdown Clock Header */}
-        <div className="fintech-card rounded-3xl p-4 sm:p-5 text-center relative overflow-hidden">
-          <div className="flex items-center justify-between px-1">
-            <div className="text-left">
-              <span className="text-[11px] uppercase font-bold text-slate-400 block">Period Round</span>
-              <span className="text-xs sm:text-sm font-black text-emerald-400 tabular-nums-mono">{roundId}</span>
-            </div>
-
-            <div className="text-right">
-              <span className="text-[11px] uppercase font-bold text-slate-400 block">Betting Status</span>
-              <span className={`text-xs font-black uppercase tabular-nums-mono ${isLocked ? 'text-rose-400 animate-pulse' : 'text-emerald-400 flex items-center justify-end space-x-1'}`}>
-                {!isLocked && <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping mr-1"></span>}
-                <span>{isLocked ? '🔒 LOCKED (Last 10s)' : '🟢 OPEN FOR BETS'}</span>
-              </span>
-            </div>
+        {/* Compact 60s Countdown Bar */}
+        <div className="fintech-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0 relative overflow-hidden">
+          <div>
+            <span className="text-[10px] uppercase font-bold text-slate-400 block">Period • {roundId}</span>
+            <span className={`text-[11px] font-black uppercase tabular-nums-mono ${isLocked ? 'text-[#EF4444] animate-pulse' : 'text-[#10B981]'}`}>
+              {isLocked ? '🔒 LOCKED (Last 10s)' : '● OPEN FOR BETS'}
+            </span>
           </div>
 
-          {/* Large Countdown Pulsing Timer with Neon Ring */}
-          <div className="my-2.5 sm:my-3 flex items-center justify-center relative">
-            {isLocked && (
-              <div className="absolute w-32 h-16 rounded-full bg-rose-600/20 blur-xl animate-pulse pointer-events-none" />
-            )}
-            <div className={`relative z-10 px-6 py-2 rounded-2xl border transition-all duration-300 ${
-              isLocked 
-                ? 'bg-gradient-to-r from-rose-950/80 via-red-900/40 to-rose-950/80 border-rose-500 shadow-xl shadow-rose-600/30 text-rose-400 scale-105' 
-                : 'bg-[#0b1220] border-slate-700/60 text-white shadow-lg'
-            }`}>
-              <div className="text-3xl sm:text-5xl font-black tabular-nums-mono tracking-wider drop-shadow-md">
-                00:{timeLeft < 10 ? `0${timeLeft}` : timeLeft}
-              </div>
-            </div>
+          <div className={`px-4 py-1 rounded-xl border transition-all ${
+            isLocked
+              ? 'bg-[#EF4444]/15 border-[#EF4444] text-[#EF4444]'
+              : 'bg-[#121726] border-white/10 text-white'
+          }`}>
+            <span className="text-2xl sm:text-3xl font-black tabular-nums-mono tracking-wider">
+              00:{timeLeft < 10 ? `0${timeLeft}` : timeLeft}
+            </span>
           </div>
-
-          {winningAnnouncement && (
-            <div className="p-3 rounded-2xl bg-gradient-to-r from-purple-950 via-indigo-900 to-purple-950 border-2 border-purple-400 text-xs sm:text-sm font-black text-purple-200 animate-win-celebrate shadow-xl shadow-purple-600/40 flex items-center justify-center space-x-2">
-              <Sparkles className="w-4 h-4 text-purple-300 animate-spin" />
-              <span>{winningAnnouncement}</span>
-            </div>
-          )}
         </div>
 
-        {/* AUTHENTIC LOTTERY NUMBER SELECTION & BETTING INTERFACE */}
-        <div className="fintech-card rounded-3xl p-4 sm:p-5 space-y-4">
-          
-          {/* 1. NUMBERS (0 - 9) with 10X Payout */}
-          <div>
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center space-x-1.5">
-                <span>Select Lucky Number</span>
-                <span className="text-[10px] text-slate-500">(0-9)</span>
-              </span>
-              <span className="text-[11px] font-black font-mono text-amber-400 bg-amber-950/80 px-2 py-0.5 rounded-lg border border-amber-500/40 shadow-sm animate-pulse">
-                10X Payout
-              </span>
-            </div>
-            <div className="grid grid-cols-5 gap-2 sm:gap-2.5">
-              {NUMBERS.map((n) => {
-                const isEven = n % 2 === 0;
-                const isPurple = n === 0 || n === 5;
-                return (
-                  <button
-                    key={n}
-                    disabled={isLocked}
-                    onClick={() => handleOpenBetSheet('number', n)}
-                    className={`relative overflow-hidden py-3 rounded-2xl font-black font-mono text-xl transition-all duration-200 transform active:scale-95 hover:scale-105 border shadow-lg disabled:opacity-40 disabled:cursor-not-allowed ${
-                      isPurple
-                        ? 'bg-gradient-to-tr from-purple-700 via-indigo-600 to-purple-800 border-purple-400/60 text-white shadow-purple-600/30 hover:border-purple-300'
-                        : isEven
-                        ? 'bg-gradient-to-tr from-rose-700 via-red-600 to-rose-800 border-rose-400/60 text-white shadow-rose-600/30 hover:border-rose-300'
-                        : 'bg-gradient-to-tr from-emerald-700 via-teal-600 to-emerald-800 border-emerald-400/60 text-white shadow-emerald-600/30 hover:border-emerald-300'
-                    }`}
-                  >
-                    <span className="relative z-10">{n}</span>
-                    <div className="absolute top-0 right-0 w-8 h-8 bg-white/10 rounded-full blur-sm transform translate-x-2 -translate-y-2 pointer-events-none" />
-                  </button>
-                );
-              })}
-            </div>
+        {winningAnnouncement && (
+          <div className="px-3 py-1.5 rounded-xl bg-[#7C3AED]/20 border border-[#A855F7]/60 text-[11px] font-black text-purple-200 animate-win-celebrate flex items-center justify-center gap-1.5 shrink-0">
+            <Sparkles className="w-3.5 h-3.5 text-[#A855F7] animate-spin" />
+            <span className="truncate">{winningAnnouncement}</span>
           </div>
+        )}
 
-          {/* 2. COLORS (GREEN, VIOLET, RED) */}
-          <div>
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                Select Color
+        {/* Single-Row Horizontal Past Outcomes Strip (Zero Vertical Scroll) */}
+        <div className="fintech-card rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar select-none shrink-0">
+          <History className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <span className="text-[10px] font-bold uppercase text-slate-400 shrink-0 mr-0.5">Recent:</span>
+          {history.map((h, i) => (
+            <div
+              key={i}
+              title={`Round ${h.round}: ${h.num} (${h.color} • ${h.size})`}
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-[#121726] border border-white/10 shrink-0"
+            >
+              <span className={`w-5 h-5 rounded-full flex items-center justify-center font-black tabular-nums-mono text-white text-[11px] ${
+                h.color === 'RED' ? 'bg-[#EF4444]' : 'bg-[#10B981]'
+              }`}>
+                {h.num}
               </span>
-              <span className="text-[11px] font-mono text-slate-400 font-bold">
-                2X / 4.5X
+              <span className="text-[10px] font-bold text-slate-400">
+                {h.size === 'BIG' ? 'B' : 'S'}
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+          ))}
+        </div>
+
+        {/* Main Compact Betting Matrix (Fits remaining 100dvh cleanly) */}
+        <div className="fintech-card rounded-2xl p-3 flex-1 min-h-0 flex flex-col justify-between gap-2">
+          {/* 1. Colors */}
+          <div>
+            <div className="flex justify-between items-center mb-1.5">
+              <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Color Prediction</span>
+              <span className="text-[11px] tabular-nums-mono text-slate-400 font-bold">2X / 4.5X</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
               <button
+                type="button"
                 disabled={isLocked}
                 onClick={() => handleOpenBetSheet('color', 'GREEN')}
-                className="py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black text-xs sm:text-sm border border-emerald-400/40 shadow-lg shadow-emerald-600/20 disabled:opacity-40 transition transform active:scale-95"
+                className={`min-h-[40px] py-2 rounded-xl bg-[#10B981] hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-md disabled:opacity-40 transition active:scale-95 ${
+                  selectedBetType === 'color' && selectedBetValue === 'GREEN' ? 'ring-2 ring-white' : ''
+                }`}
               >
                 GREEN 2X
               </button>
-
               <button
+                type="button"
                 disabled={isLocked}
                 onClick={() => handleOpenBetSheet('color', 'VIOLET')}
-                className="py-3 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black text-xs sm:text-sm border border-purple-400/40 shadow-lg shadow-purple-600/20 disabled:opacity-40 transition transform active:scale-95"
+                className={`min-h-[40px] py-2 rounded-xl bg-[#A855F7] hover:bg-purple-400 text-white font-black text-xs shadow-md disabled:opacity-40 transition active:scale-95 ${
+                  selectedBetType === 'color' && selectedBetValue === 'VIOLET' ? 'ring-2 ring-white' : ''
+                }`}
               >
                 VIOLET 4.5X
               </button>
-
               <button
+                type="button"
                 disabled={isLocked}
                 onClick={() => handleOpenBetSheet('color', 'RED')}
-                className="py-3 rounded-2xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-black text-xs sm:text-sm border border-rose-400/40 shadow-lg shadow-rose-600/20 disabled:opacity-40 transition transform active:scale-95"
+                className={`min-h-[40px] py-2 rounded-xl bg-[#EF4444] hover:bg-red-400 text-white font-black text-xs shadow-md disabled:opacity-40 transition active:scale-95 ${
+                  selectedBetType === 'color' && selectedBetValue === 'RED' ? 'ring-2 ring-white' : ''
+                }`}
               >
                 RED 2X
               </button>
             </div>
           </div>
 
-          {/* 3. BIG AND SMALL */}
+          {/* 2. Lucky Numbers 0-9 */}
           <div>
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                Select Size
-              </span>
-              <span className="text-[11px] font-mono text-slate-400 font-bold">
-                2X Payout
+            <div className="flex justify-between items-center mb-1.5">
+              <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Lucky Number (0–9)</span>
+              <span className="text-[11px] font-black tabular-nums-mono text-[#F59E0B] bg-[#F59E0B]/15 px-2 py-0.5 rounded-md border border-[#F59E0B]/30">
+                10X Payout
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-              <button
-                disabled={isLocked}
-                onClick={() => handleOpenBetSheet('size', 'BIG')}
-                className="py-3 rounded-2xl bg-[#131f33] hover:bg-[#18263e] border border-emerald-500/40 text-emerald-300 font-black text-xs sm:text-sm shadow-md disabled:opacity-40 flex flex-col items-center transition transform active:scale-95"
-              >
-                <span>BIG (5-9)</span>
-                <span className="text-[10px] text-emerald-400/80 font-mono font-bold mt-0.5">2.0X Payout</span>
-              </button>
-
-              <button
-                disabled={isLocked}
-                onClick={() => handleOpenBetSheet('size', 'SMALL')}
-                className="py-3 rounded-2xl bg-[#131f33] hover:bg-[#18263e] border border-amber-500/40 text-amber-300 font-black text-xs sm:text-sm shadow-md disabled:opacity-40 flex flex-col items-center transition transform active:scale-95"
-              >
-                <span>SMALL (0-4)</span>
-                <span className="text-[10px] text-amber-400/80 font-mono font-bold mt-0.5">2.0X Payout</span>
-              </button>
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+              {NUMBERS.map((n) => {
+                const isEven = n % 2 === 0;
+                const isPurple = n === 0 || n === 5;
+                const isPicked = selectedBetType === 'number' && selectedBetValue === n;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    disabled={isLocked}
+                    onClick={() => handleOpenBetSheet('number', n)}
+                    className={`min-h-[40px] py-2 rounded-xl font-black tabular-nums-mono text-base sm:text-lg transition active:scale-95 border disabled:opacity-40 ${
+                      isPicked ? 'ring-2 ring-white shadow-lg scale-[1.03]' : ''
+                    } ${
+                      isPurple
+                        ? 'bg-[#A855F7]/25 border-[#A855F7]/60 text-white hover:bg-[#A855F7]/40'
+                        : isEven
+                        ? 'bg-[#EF4444]/20 border-[#EF4444]/50 text-white hover:bg-[#EF4444]/35'
+                        : 'bg-[#10B981]/20 border-[#10B981]/50 text-white hover:bg-[#10B981]/35'
+                    }`}
+                  >
+                    {n}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-        </div>
-
-        {/* CURRENT ROUND ACTIVE BETS */}
-        {currentBets.length > 0 && (
-          <div className="bg-[#0f1826] border border-slate-800 rounded-2xl p-3.5">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">
-              Your Locked Bets for this Round:
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {currentBets.map((b, idx) => (
-                <span key={idx} className="px-3 py-1 bg-[#131f33] border border-emerald-500/40 rounded-xl text-xs font-mono font-bold text-emerald-300">
-                  {b.value}: ₹{b.amount}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* 4. PAST OUTCOMES IN BELOW */}
-        <div className="bg-[#0f1826] border border-slate-800 rounded-3xl p-4 shadow-xl">
-          <div className="flex items-center space-x-2 mb-3">
-            <History className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-xs font-black text-slate-300 uppercase tracking-wider">
-              Past Outcomes & Trends
-            </h3>
+          {/* 3. Size (BIG / SMALL) */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={isLocked}
+              onClick={() => handleOpenBetSheet('size', 'BIG')}
+              className="min-h-[42px] py-2 rounded-xl bg-[#121726] hover:bg-[#1E263D] border border-[#10B981]/40 text-[#10B981] font-black text-xs flex items-center justify-center gap-1.5 disabled:opacity-40 transition active:scale-95"
+            >
+              <span>BIG (5–9)</span>
+              <span className="text-[10px] opacity-80 tabular-nums-mono">2X</span>
+            </button>
+            <button
+              type="button"
+              disabled={isLocked}
+              onClick={() => handleOpenBetSheet('size', 'SMALL')}
+              className="min-h-[42px] py-2 rounded-xl bg-[#121726] hover:bg-[#1E263D] border border-[#F59E0B]/40 text-[#F59E0B] font-black text-xs flex items-center justify-center gap-1.5 disabled:opacity-40 transition active:scale-95"
+            >
+              <span>SMALL (0–4)</span>
+              <span className="text-[10px] opacity-80 tabular-nums-mono">2X</span>
+            </button>
           </div>
 
-          <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-            {history.map((h, i) => (
-              <div
-                key={i}
-                className="flex items-center justify-between p-2 rounded-xl bg-[#131f33] text-xs"
-              >
-                <span className="font-mono text-slate-400 font-bold">{h.round}</span>
-                <div className="flex items-center space-x-2">
-                  <span className={`w-6 h-6 rounded-full flex items-center justify-center font-black font-mono text-white text-xs ${
-                    h.color === 'RED' ? 'bg-rose-600' : 'bg-emerald-600'
-                  }`}>
-                    {h.num}
+          {/* Active Round Bets Summary (Inline compact) */}
+          <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10 text-[11px] min-h-[24px]">
+            {currentBets.length > 0 ? (
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <span className="text-slate-400 font-bold shrink-0">Active:</span>
+                {currentBets.map((b, idx) => (
+                  <span key={idx} className="px-2 py-0.5 rounded-md bg-[#121726] border border-[#10B981]/40 tabular-nums-mono font-bold text-[#10B981] shrink-0">
+                    {b.value}: ₹{b.amount}
                   </span>
-                  <span className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${
-                    h.size === 'BIG' ? 'bg-emerald-950 text-emerald-400' : 'bg-amber-950 text-amber-400'
-                  }`}>
-                    {h.size}
-                  </span>
-                </div>
+                ))}
               </div>
-            ))}
+            ) : (
+              <span className="text-slate-400">Tap any Color, Number, or Size above to place a bet.</span>
+            )}
           </div>
         </div>
       </div>

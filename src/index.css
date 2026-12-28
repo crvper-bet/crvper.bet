@@ -4,17 +4,19 @@
 
 :root {
   color-scheme: dark;
-  --bg-primary: #060b14;
-  --bg-secondary: #0b1220;
-  --surface-card: rgba(13, 20, 36, 0.84);
-  --surface-elevated: #121b2f;
-  --border-subtle: rgba(148, 163, 184, 0.12);
-  --border-hover: rgba(59, 130, 246, 0.36);
-  --accent-blue: #3b82f6;
-  --accent-violet: #8b5cf6;
-  --status-success: #10b981;
-  --status-warning: #f59e0b;
-  --status-error: #ef4444;
+  --bg-primary: #0B0E17;
+  --bg-secondary: #121726;
+  --surface-card: #171D2E;
+  --surface-elevated: #1E263D;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-hover: rgba(124, 58, 237, 0.45);
+  --accent-violet: #7C3AED;
+  --accent-cyan: #06B6D4;
+  --accent-gold: #F59E0B;
+  --status-success: #10B981;
+  --status-warning: #F59E0B;
+  --status-error: #EF4444;
+  --semantic-violet: #A855F7;
 }
 
 html,
@@ -71,49 +73,57 @@ body::before {
 /* ─── Design System Reusable Utility Classes ────────────────────────────── */
 @layer components {
   .fintech-card {
-    background: linear-gradient(180deg, rgba(16, 24, 42, 0.88) 0%, rgba(11, 17, 30, 0.92) 100%);
+    background: linear-gradient(180deg, rgba(23, 29, 46, 0.94) 0%, rgba(18, 23, 38, 0.98) 100%);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(148, 163, 184, 0.12);
-    box-shadow: 0 12px 32px -14px rgba(2, 6, 23, 0.78), inset 0 1px 0 0 rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 12px 32px -14px rgba(2, 6, 23, 0.82), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
   }
 
   .fintech-card-hover {
     @apply fintech-card transition-all duration-200;
   }
   .fintech-card-hover:hover {
-    border-color: rgba(59, 130, 246, 0.32);
+    border-color: rgba(124, 58, 237, 0.42);
     transform: translateY(-2px);
-    box-shadow: 0 18px 36px -14px rgba(2, 6, 23, 0.88), 0 0 0 1px rgba(59, 130, 246, 0.12);
+    box-shadow: 0 18px 36px -14px rgba(2, 6, 23, 0.88), 0 0 0 1px rgba(6, 182, 212, 0.16);
   }
 
   .fintech-subcard {
-    background: rgba(18, 27, 47, 0.72);
-    border: 1px solid rgba(148, 163, 184, 0.1);
+    background: rgba(18, 23, 38, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.08);
   }
 
   .fintech-input {
-    @apply w-full bg-[#0b1220]/90 border border-slate-700/70 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500/80 focus:ring-2 focus:ring-blue-500/20 focus-visible:ring-2 focus-visible:ring-blue-500/40 transition-all;
+    @apply w-full bg-[#121726]/95 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-[#06B6D4]/80 focus:ring-2 focus:ring-[#06B6D4]/20 focus-visible:ring-2 focus-visible:ring-[#06B6D4]/40 transition-all;
   }
 
   .btn-primary {
-    @apply bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(59,130,246,0.5)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70;
+    @apply bg-gradient-to-r from-[#7C3AED] to-[#06B6D4] hover:from-[#8B5CF6] hover:to-[#22D3EE] text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(124,58,237,0.55)] transition-all duration-150 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/70;
   }
 
   .btn-violet {
-    @apply bg-gradient-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(139,92,246,0.45)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70;
+    @apply bg-gradient-to-r from-[#7C3AED] to-[#A855F7] hover:from-[#8B5CF6] hover:to-[#C084FC] text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(168,85,247,0.48)] transition-all duration-150 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A855F7]/70;
   }
 
   .btn-success {
-    @apply bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-400 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(16,185,129,0.42)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70;
+    @apply bg-gradient-to-r from-[#10B981] to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-bold rounded-xl shadow-[0_10px_24px_-8px_rgba(16,185,129,0.45)] transition-all duration-150 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/70;
   }
 
   .btn-danger {
-    @apply bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(244,63,94,0.4)] transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70;
+    @apply bg-gradient-to-r from-[#EF4444] to-rose-600 hover:from-red-400 hover:to-rose-500 text-white font-semibold rounded-xl shadow-[0_10px_24px_-8px_rgba(239,68,68,0.45)] transition-all duration-150 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444]/70;
   }
 
   .btn-ghost {
-    @apply bg-slate-800/60 hover:bg-slate-700/70 border border-slate-700/60 text-slate-200 font-medium rounded-xl transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60;
+    @apply bg-[#171D2E]/85 hover:bg-[#1E263D] border border-white/10 text-slate-200 font-medium rounded-xl transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#06B6D4]/60;
+  }
+
+  .game-viewport-shell {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    background-color: var(--bg-primary);
+    padding-bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px));
   }
 
   .tabular-nums-mono {
