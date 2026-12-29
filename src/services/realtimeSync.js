@@ -152,6 +152,18 @@ class RealtimeSyncService {
         emit('crvper_session_revoked', event.payload || {});
       });
 
+      this.channel.on('broadcast', { event: 'wingo_bet_settled' }, async (event) => {
+        const payload = event.payload || {};
+        const currentUser = storage.getCurrentUser();
+        if (currentUser && payload.userId && String(currentUser.id) === String(payload.userId)) {
+          await Promise.allSettled([
+            storage.getWinGoBetsAsync(currentUser.id),
+            storage.refreshCurrentUserFromSupabase()
+          ]);
+        }
+        emit('crvper_wingo_bets_updated', payload);
+      });
+
       // ── Postgres Changes (Safety Net for direct DB updates) ──
       this.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'admin_settings' }, async () => {
         try {
@@ -209,6 +221,17 @@ class RealtimeSyncService {
         emit('crvper_user_updated');
       });
 
+      this.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'wingo_bets' }, async (change) => {
+        const currentUser = storage.getCurrentUser();
+        if (currentUser && change.new && String(currentUser.id) === String(change.new.user_id)) {
+          await Promise.allSettled([
+            storage.getWinGoBetsAsync(currentUser.id),
+            storage.refreshCurrentUserFromSupabase()
+          ]);
+        }
+        emit('crvper_wingo_bets_updated');
+      });
+
       this.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'promoters' }, async () => {
         try {
           await Promise.allSettled([
@@ -244,7 +267,10 @@ class RealtimeSyncService {
           if (typeof document !== 'undefined' && document.hidden) return;
           const currentUser = storage.getCurrentUser();
           if (currentUser) {
-            await storage.refreshCurrentUserFromSupabase();
+            await Promise.allSettled([
+              storage.settleDueWinGoBets({ userId: currentUser.id, source: 'realtime_poll' }),
+              storage.refreshCurrentUserFromSupabase()
+            ]);
           }
           const currentPromo = storage.getCurrentPromoter();
           if (currentPromo) {

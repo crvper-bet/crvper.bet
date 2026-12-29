@@ -31,7 +31,9 @@ import QuantumDiceGame from './games/QuantumDiceGame';
 import PlinkoGame from './games/PlinkoGame';
 
 import { realtimeSync } from './services/realtimeSync';
-import { ToastViewport } from './components/ui/DesignSystem';
+import { wingoBackgroundSettler } from './services/wingoBackgroundSettler';
+import { formatCurrency } from './services/formatters';
+import { ToastViewport, showToast } from './components/ui/DesignSystem';
 import SectionErrorBoundary from './components/ui/SectionErrorBoundary';
 import CommandPalette from './components/CommandPalette';
 import OnboardingTour from './components/OnboardingTour';
@@ -60,10 +62,21 @@ function readInitialView() {
 export default function App() {
   const { user, showCompulsoryModal, setShowCompulsoryModal } = useAuth();
 
-  // Initialize global real-time cross-device sync
+  // Initialize global real-time cross-device sync & route-independent WinGo settler
   useEffect(() => {
     realtimeSync.init();
+    wingoBackgroundSettler.start();
+    return () => {
+      wingoBackgroundSettler.stop();
+    };
   }, []);
+
+  // Reconcile pending WinGo bets immediately when user logs in or switches account
+  useEffect(() => {
+    if (user?.id) {
+      wingoBackgroundSettler.tick('auth');
+    }
+  }, [user?.id]);
 
   // Track pathname so direct URL visits & browser back/forward on /promoter/* react without flicker
   const [pathname, setPathname] = useState(() => (typeof window !== 'undefined' ? window.location.pathname : '/'));
@@ -141,6 +154,29 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  // Show subtle toast for background WinGo settlements when user is outside WinGo
+  // (Inside WinGo, WinGoGame shows the full 3D GameResultNotification card)
+  useEffect(() => {
+    const onBgSettled = (e) => {
+      if (activeGame === 'wingo') return;
+      const bet = e?.detail?.bet;
+      if (!bet || !user?.id || String(bet.userId) !== String(user.id)) return;
+      if (bet.status === 'won' && Number(bet.payout) > 0) {
+        showToast(
+          `WinGo Won! +${formatCurrency(bet.payout)} (${bet.roundId})`,
+          'success'
+        );
+      } else if (bet.status === 'lost') {
+        showToast(
+          `WinGo ${bet.roundId} settled: Lost (-${formatCurrency(bet.stakeAmount)})`,
+          'info'
+        );
+      }
+    };
+    window.addEventListener('crvper_wingo_round_settled', onBgSettled);
+    return () => window.removeEventListener('crvper_wingo_round_settled', onBgSettled);
+  }, [activeGame, user?.id]);
 
   // Show onboarding tour ONLY right after a brand-new registration (never re-pop for existing users)
   useEffect(() => {

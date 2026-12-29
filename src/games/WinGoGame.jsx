@@ -1,12 +1,16 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   ArrowLeft, Wallet, Plus, ArrowUpRight, Volume2, VolumeX, HelpCircle,
-  X, ChevronLeft, ChevronRight, Shuffle, Sparkles, TrendingUp, History, Zap
+  X, ChevronLeft, ChevronRight, Shuffle, Sparkles, TrendingUp, History, Zap,
+  Receipt, RefreshCw
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { storage } from '../services/storage';
 import { sounds } from '../services/audio';
-import { getLiveWinGoState, getWinGoHistory, getWinGoOutcomeForRound } from '../services/globalGameEngine';
+import { getLiveWinGoState, getWinGoHistory } from '../services/globalGameEngine';
+import { wingoBackgroundSettler } from '../services/wingoBackgroundSettler';
+import { getWinGoModeLabel } from '../services/wingoService';
+import { formatCurrency, formatDateTime } from '../services/formatters';
 import { AccessibleModal, showToast } from '../components/ui/DesignSystem';
 import GameResultNotification, { useGameResultNotification } from '../components/game/GameResultNotification';
 
@@ -35,7 +39,7 @@ function getDotColor(h) {
 }
 
 export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
-  const { user, modifyBalance } = useAuth();
+  const { user } = useAuth();
 
   const [durationSec, setDurationSec] = useState(60);
   const [isMuted, setIsMuted] = useState(() => sounds.isMuted());
@@ -44,9 +48,15 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
   const initial = getLiveWinGoState(undefined, durationSec);
   const [timeLeft, setTimeLeft] = useState(initial.secondsLeft);
   const [roundId, setRoundId] = useState(initial.roundId);
+  const [roundNumber, setRoundNumber] = useState(initial.roundNumber);
   const [isLocked, setIsLocked] = useState(initial.isLocked);
   const [history, setHistory] = useState(() => getWinGoHistory(40, undefined, durationSec));
-  const [currentBets, setCurrentBets] = useState([]);
+
+  // Persistent WinGo bet history (survives navigation, mode switches & refresh)
+  const [myBets, setMyBets] = useState(() => (user?.id ? storage.getWinGoBets(user.id) : []));
+  const [myBetsPage, setMyBetsPage] = useState(1);
+  const [myBetsModeFilter, setMyBetsModeFilter] = useState('all'); // 'all' | 'current'
+  const [myBetsRefreshing, setMyBetsRefreshing] = useState(false);
 
   // Inline quick multiplier bar
   const [selectedMultiplier, setSelectedMultiplier] = useState(1);
@@ -56,85 +66,123 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
   const [selectedBetType, setSelectedBetType] = useState(null); // 'number'|'color'|'size'
   const [selectedBetValue, setSelectedBetValue] = useState(null);
   const [wagerBase, setWagerBase] = useState(10);
+  const [isPlacingBet, setIsPlacingBet] = useState(false);
 
   // Below-the-fold tabs & pagination
-  const [historyTab, setHistoryTab] = useState('history'); // 'history' | 'chart' | 'strategy'
+  const [historyTab, setHistoryTab] = useState('history'); // 'history' | 'chart' | 'mybets' | 'strategy'
   const [historyPage, setHistoryPage] = useState(1);
 
   const { notificationProps: resultNotificationProps, notify: notifyRoundResult } = useGameResultNotification();
   const [showRulesModal, setShowRulesModal] = useState(false);
 
-  const currentBetsRef = useRef(currentBets);
-  currentBetsRef.current = currentBets;
   const lastCheckedRoundRef = useRef(initial.roundNumber);
+  const mountTimeRef = useRef(Date.now());
+  const pendingNotifyBatchRef = useRef(new Map());
+  const notifyTimerRef = useRef(null);
+  const notifiedBetIdsRef = useRef(new Set());
+  const activeDurationRef = useRef(durationSec);
+  activeDurationRef.current = durationSec;
 
-  // Synchronized clock loop for active duration mode
+  const refreshMyBets = useCallback(async (showSpinner = false) => {
+    if (!user?.id) {
+      setMyBets([]);
+      return;
+    }
+    if (showSpinner) setMyBetsRefreshing(true);
+    setMyBets(storage.getWinGoBets(user.id));
+    try {
+      await wingoBackgroundSettler.tick('manual_refresh');
+      const remote = await storage.getWinGoBetsAsync(user.id);
+      if (Array.isArray(remote)) {
+        setMyBets(remote);
+      }
+    } finally {
+      if (showSpinner) setMyBetsRefreshing(false);
+    }
+  }, [user?.id]);
+
+  // Keep My Bets synced with background settler & Supabase realtime
   useEffect(() => {
-    const startState = getLiveWinGoState(undefined, durationSec);
-    lastCheckedRoundRef.current = startState.roundNumber;
-    setTimeLeft(startState.secondsLeft);
-    setRoundId(startState.roundId);
-    setIsLocked(startState.isLocked);
-    setHistory(getWinGoHistory(40, undefined, durationSec));
-    setHistoryPage(1);
+    refreshMyBets(false);
+    const onBetsUpdated = () => {
+      if (user?.id) setMyBets(storage.getWinGoBets(user.id));
+    };
+    const onFocus = () => {
+      if (user?.id) refreshMyBets(false);
+    };
+    window.addEventListener('crvper_wingo_bets_updated', onBetsUpdated);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.removeEventListener('crvper_wingo_bets_updated', onBetsUpdated);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [user?.id, refreshMyBets]);
 
-    const syncInterval = setInterval(() => {
-      const live = getLiveWinGoState(undefined, durationSec);
-      setTimeLeft(live.secondsLeft);
-      setIsLocked(live.isLocked);
-      setRoundId(live.roundId);
+  // Display 3D GameResultNotification for newly settled bets of rounds settled while viewing WinGo
+  // (Never replays stale popups for older historical bets settled before mount)
+  useEffect(() => {
+    const onSettled = (e) => {
+      const detail = e?.detail;
+      const bet = detail?.bet;
+      const outcome = detail?.outcome;
+      if (!bet || !user?.id || String(bet.userId) !== String(user.id)) return;
+      if (notifiedBetIdsRef.current.has(bet.id)) return;
 
-      if (live.roundNumber !== lastCheckedRoundRef.current) {
-        const completedRound = lastCheckedRoundRef.current;
-        lastCheckedRoundRef.current = live.roundNumber;
+      const settledMs = bet.settledAt ? new Date(bet.settledAt).getTime() : Date.now();
+      if (settledMs < mountTimeRef.current - 2500) return;
 
-        const result = getWinGoOutcomeForRound(completedRound, durationSec);
-        setHistory(getWinGoHistory(40, undefined, durationSec));
+      notifiedBetIdsRef.current.add(bet.id);
+      const batchKey = `${bet.durationSec}:${bet.roundId}`;
+      const existing = pendingNotifyBatchRef.current.get(batchKey) || {
+        durationSec: bet.durationSec,
+        roundId: bet.roundId,
+        outcome,
+        bets: []
+      };
+      existing.bets.push(bet);
+      if (outcome) existing.outcome = outcome;
+      pendingNotifyBatchRef.current.set(batchKey, existing);
 
-        const activeBets = currentBetsRef.current;
-        let totalWin = 0;
+      if (notifyTimerRef.current) clearTimeout(notifyTimerRef.current);
+      notifyTimerRef.current = setTimeout(() => {
+        const entries = Array.from(pendingNotifyBatchRef.current.values());
+        pendingNotifyBatchRef.current.clear();
+        const latest = entries[entries.length - 1];
+        if (!latest || !latest.bets.length) return;
+
         let totalStake = 0;
-        const winningMults = new Set();
-
-        activeBets.forEach((bet) => {
-          totalStake += bet.amount;
-          let mult = 0;
-          if (bet.type === 'number' && bet.value === result.num) {
-            mult = 9;
-          } else if (bet.type === 'color' && bet.value === result.color) {
-            mult = result.isViolet ? 1.5 : 2;
-          } else if (bet.type === 'color' && bet.value === 'VIOLET' && result.isViolet) {
-            mult = 4.5;
-          } else if (bet.type === 'size' && bet.value === result.size) {
-            mult = 2;
-          }
-          if (mult > 0) {
-            winningMults.add(mult);
-            totalWin += bet.amount * mult;
+        let totalWin = 0;
+        const winMults = new Set();
+        latest.bets.forEach((b) => {
+          totalStake += Number(b.stakeAmount || 0);
+          totalWin += Number(b.payout || 0);
+          if (b.status === 'won' && Number(b.settledMultiplier) > 0) {
+            winMults.add(Number(b.settledMultiplier));
           }
         });
+        totalStake = Number(totalStake.toFixed(2));
+        totalWin = Number(totalWin.toFixed(2));
 
-        const totalWinRounded = Number(totalWin.toFixed(2));
-        const modeLabel = durationSec < 60 ? `${durationSec}s` : `${durationSec / 60}Min`;
-        const periodSummary = `WinGo ${modeLabel} • ${result.roundId}`;
         const singleMultiplier =
-          winningMults.size === 1 && activeBets.every((b) => {
-            if (b.type === 'number') return b.value === result.num;
-            if (b.type === 'color') return b.value === result.color || (b.value === 'VIOLET' && result.isViolet);
-            if (b.type === 'size') return b.value === result.size;
-            return false;
-          })
-            ? Array.from(winningMults)[0]
+          winMults.size === 1 && latest.bets.every((b) => b.status === 'won')
+            ? Array.from(winMults)[0]
             : undefined;
-
+        const res = latest.outcome || {
+          num: latest.bets[0].resultNum,
+          color: latest.bets[0].resultColor || 'RED',
+          size: latest.bets[0].resultSize || 'SMALL',
+          isViolet: Boolean(latest.bets[0].resultIsViolet)
+        };
+        const modeLabel = getWinGoModeLabel(latest.durationSec);
+        const periodSummary = `WinGo ${modeLabel} • ${latest.roundId}`;
         const outcomeTags = [
-          { label: `No. ${result.num}`, tone: 'accent' },
-          { label: result.isViolet ? `${result.color} + VIOLET` : result.color, tone: 'surface' },
-          { label: result.size, tone: 'muted' }
+          { label: `No. ${res.num}`, tone: 'accent' },
+          { label: res.isViolet ? `${res.color} + VIOLET` : res.color, tone: 'surface' },
+          { label: res.size, tone: 'muted' }
         ];
-        if (totalWinRounded > 0) {
+
+        if (totalWin > 0) {
           sounds.playWin();
-          modifyBalance(totalWinRounded, `Win Go ${durationSec}s Won (${result.num} ${result.color})`);
           notifyRoundResult({
             variant: 'green',
             title: 'Congratulations',
@@ -142,9 +190,9 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
             tags: outcomeTags,
             betAmount: totalStake,
             multiplier: singleMultiplier,
-            payoutAmount: totalWinRounded
+            payoutAmount: totalWin
           });
-        } else if (activeBets.length > 0) {
+        } else {
           sounds.playLoss();
           notifyRoundResult({
             variant: 'slate-blue',
@@ -155,7 +203,39 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
             betAmount: totalStake
           });
         }
-        setCurrentBets([]);
+      }, 90);
+    };
+
+    window.addEventListener('crvper_wingo_round_settled', onSettled);
+    return () => {
+      window.removeEventListener('crvper_wingo_round_settled', onSettled);
+      if (notifyTimerRef.current) clearTimeout(notifyTimerRef.current);
+    };
+  }, [user?.id, notifyRoundResult]);
+
+  // Synchronized clock loop for active duration mode (triggers global background settler on rollover)
+  useEffect(() => {
+    const startState = getLiveWinGoState(undefined, durationSec);
+    lastCheckedRoundRef.current = startState.roundNumber;
+    setTimeLeft(startState.secondsLeft);
+    setRoundId(startState.roundId);
+    setRoundNumber(startState.roundNumber);
+    setIsLocked(startState.isLocked);
+    setHistory(getWinGoHistory(40, undefined, durationSec));
+    setHistoryPage(1);
+
+    const syncInterval = setInterval(() => {
+      const live = getLiveWinGoState(undefined, durationSec);
+      setTimeLeft(live.secondsLeft);
+      setIsLocked(live.isLocked);
+      setRoundId(live.roundId);
+      setRoundNumber(live.roundNumber);
+
+      if (live.roundNumber !== lastCheckedRoundRef.current) {
+        lastCheckedRoundRef.current = live.roundNumber;
+        setHistory(getWinGoHistory(40, undefined, durationSec));
+        // Delegate settlement exclusively to the single idempotent background settler
+        wingoBackgroundSettler.tick('wingo_rollover');
       }
     }, 150);
 
@@ -185,26 +265,74 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
 
   const totalBetAmount = wagerBase * selectedMultiplier;
 
-  const handleConfirmBet = () => {
+  const handleConfirmBet = async () => {
+    if (isPlacingBet) return;
     const freshUser = storage.getCurrentUser() || user;
     if (!freshUser || Number(freshUser.walletBalance || 0) < totalBetAmount) {
       showToast('Insufficient wallet balance!', 'error');
       return;
     }
-    if (isLocked) {
+    const liveNow = getLiveWinGoState(undefined, durationSec);
+    if (liveNow.isLocked) {
       showToast('Betting has been locked for this round.', 'error');
       return;
     }
 
-    sounds.playClick();
-    modifyBalance(-totalBetAmount, `Win Go ${durationSec}s Bet on ${selectedBetValue}`);
-    setCurrentBets((prev) => [
-      ...prev,
-      { type: selectedBetType, value: selectedBetValue, amount: totalBetAmount }
-    ]);
-    showToast(`Bet placed: ${selectedBetValue} (₹${totalBetAmount})`, 'success');
-    setBetModalOpen(false);
+    setIsPlacingBet(true);
+    try {
+      sounds.playClick();
+      const idemKey = `${freshUser.id}:${durationSec}:${liveNow.roundNumber}:${selectedBetType}:${selectedBetValue}:${totalBetAmount}:${Date.now()}`;
+      await storage.placeWinGoBet({
+        userId: freshUser.id,
+        durationSec,
+        roundNumber: liveNow.roundNumber,
+        roundId: liveNow.roundId,
+        betType: selectedBetType,
+        betValue: selectedBetValue,
+        baseAmount: wagerBase,
+        quantity: selectedMultiplier,
+        idempotencyKey: idemKey
+      });
+      setMyBets(storage.getWinGoBets(freshUser.id));
+      showToast(`Bet placed: ${selectedBetValue} (₹${totalBetAmount})`, 'success');
+      setBetModalOpen(false);
+    } catch (err) {
+      showToast(err?.message || 'Unable to place bet. Please try again.', 'error');
+    } finally {
+      setIsPlacingBet(false);
+    }
   };
+
+  // Persisted active bets for the current open round & mode
+  const currentBets = useMemo(
+    () =>
+      myBets.filter(
+        (b) =>
+          b.status === 'pending' &&
+          Number(b.durationSec) === Number(durationSec) &&
+          Number(b.roundNumber) === Number(roundNumber)
+      ),
+    [myBets, durationSec, roundNumber]
+  );
+
+  const pendingTotalCount = useMemo(
+    () => myBets.filter((b) => b.status === 'pending').length,
+    [myBets]
+  );
+
+  const filteredMyBets = useMemo(
+    () =>
+      myBetsModeFilter === 'current'
+        ? myBets.filter((b) => Number(b.durationSec) === Number(durationSec))
+        : myBets,
+    [myBets, myBetsModeFilter, durationSec]
+  );
+
+  const myBetsTotalPages = Math.max(1, Math.ceil(filteredMyBets.length / PAGE_SIZE));
+  const pagedMyBets = useMemo(
+    () => filteredMyBets.slice((myBetsPage - 1) * PAGE_SIZE, myBetsPage * PAGE_SIZE),
+    [filteredMyBets, myBetsPage]
+  );
 
   const mins = String(Math.floor(timeLeft / 60)).padStart(2, '0');
   const secs = String(timeLeft % 60).padStart(2, '0');
@@ -509,24 +637,25 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
           </div>
         </div>
 
-        {/* Active Round Bets Pill */}
+        {/* Active Round Bets Pill (persisted across route changes & refresh) */}
         {currentBets.length > 0 && (
           <div className="fintech-card rounded-xl px-3 py-2 flex items-center gap-1.5 flex-wrap text-[11px]">
-            <span className="font-bold text-slate-500">Your bets:</span>
-            {currentBets.map((b, idx) => (
-              <span key={idx} className="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-[#EF4444] font-bold tabular-nums">
-                {b.value}: ₹{b.amount}
+            <span className="font-bold text-slate-500">Active bets:</span>
+            {currentBets.map((b) => (
+              <span key={b.id} className="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-[#EF4444] font-bold tabular-nums">
+                {b.betValue}: ₹{Number(b.stakeAmount).toFixed(0)}
               </span>
             ))}
           </div>
         )}
 
-        {/* History / Chart / Follow Strategy Tabs (Gentle scroll below primary controls) */}
-        <div className="grid grid-cols-3 gap-1.5">
+        {/* History / Chart / My Bets / Strategy Tabs (Gentle scroll below primary controls) */}
+        <div className="grid grid-cols-4 gap-1.5">
           {[
-            { id: 'history', label: 'Game history', icon: History },
-            { id: 'chart', label: 'Chart', icon: TrendingUp },
-            { id: 'strategy', label: 'Follow Strategy', icon: Zap }
+            { id: 'history', label: 'History', aria: 'Game history', icon: History },
+            { id: 'chart', label: 'Chart', aria: 'Trend chart', icon: TrendingUp },
+            { id: 'mybets', label: 'My Bets', aria: 'My Bets history', icon: Receipt, badge: pendingTotalCount },
+            { id: 'strategy', label: 'Strategy', aria: 'Follow Strategy', icon: Zap }
           ].map((t) => {
             const Icon = t.icon;
             const active = historyTab === t.id;
@@ -534,11 +663,13 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
               <button
                 key={t.id}
                 type="button"
+                aria-label={t.aria}
                 onClick={() => {
                   sounds.playClick();
                   setHistoryTab(t.id);
+                  if (t.id === 'mybets') refreshMyBets(false);
                 }}
-                className={`py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 border transition ${
+                className={`relative py-2 px-1 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 border transition min-w-0 ${
                   active
                     ? 'bg-gradient-to-r from-[#FF5A5F] to-[#EF4444] text-white border-transparent shadow-sm'
                     : 'bg-white text-slate-600 border-[#F7DADA] hover:text-[#EF4444]'
@@ -546,6 +677,15 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
               >
                 <Icon className="w-3 h-3 shrink-0" />
                 <span className="truncate">{t.label}</span>
+                {t.badge > 0 && (
+                  <span
+                    className={`absolute -top-1.5 -right-1 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-black flex items-center justify-center tabular-nums shadow-sm ${
+                      active ? 'bg-slate-900 text-white ring-2 ring-white' : 'bg-amber-500 text-white ring-2 ring-white'
+                    }`}
+                  >
+                    {t.badge}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -640,7 +780,177 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
           </div>
         )}
 
-        {/* TAB 3: Follow Strategy */}
+        {/* TAB 3: My Bets (Personal Bet History — Pending, Won, Lost) */}
+        {historyTab === 'mybets' && (
+          <div className="fintech-card rounded-2xl overflow-hidden">
+            <div className="flex items-center justify-between gap-2 px-3 py-2.5 bg-gradient-to-r from-[#FF5A5F] to-[#EF4444] text-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <Receipt className="w-3.5 h-3.5 shrink-0" />
+                <span className="text-[11px] font-extrabold truncate">
+                  My Bets ({filteredMyBets.length})
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sounds.playClick();
+                    setMyBetsModeFilter((prev) => (prev === 'all' ? 'current' : 'all'));
+                    setMyBetsPage(1);
+                  }}
+                  className="px-2 py-0.5 rounded-full bg-white/20 hover:bg-white/30 text-[10px] font-bold transition"
+                >
+                  {myBetsModeFilter === 'all' ? 'All Modes' : `WinGo ${getWinGoModeLabel(durationSec)}`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { sounds.playClick(); refreshMyBets(true); }}
+                  aria-label="Refresh My Bets"
+                  title="Refresh"
+                  className="p-1 rounded-lg bg-white/20 hover:bg-white/30 transition"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${myBetsRefreshing ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+            </div>
+
+            {pagedMyBets.length === 0 ? (
+              <div className="px-4 py-8 text-center space-y-1.5">
+                <Receipt className="w-7 h-7 mx-auto text-rose-200" />
+                <p className="text-xs font-bold text-slate-700">No WinGo bets yet</p>
+                <p className="text-[11px] text-slate-500">
+                  Place a bet above—it will stay tracked here even if you leave this screen.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-rose-100">
+                {pagedMyBets.map((bet) => {
+                  const isWon = bet.status === 'won';
+                  const isLost = bet.status === 'lost';
+                  const isPending = bet.status === 'pending';
+                  const modeText = getWinGoModeLabel(bet.durationSec);
+                  const multShown = isWon ? bet.settledMultiplier : bet.potentialMultiplier;
+
+                  const selectionColor =
+                    bet.betValue === 'GREEN'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : bet.betValue === 'VIOLET'
+                      ? 'bg-violet-50 text-violet-700 border-violet-200'
+                      : bet.betValue === 'RED'
+                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : bet.betValue === 'BIG'
+                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                      : bet.betValue === 'SMALL'
+                      ? 'bg-blue-50 text-blue-700 border-blue-200'
+                      : 'bg-slate-100 text-slate-800 border-slate-200';
+
+                  return (
+                    <div key={bet.id} className="px-3 py-2.5 flex items-start justify-between gap-2.5 text-left">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[11px] font-extrabold text-slate-900 tabular-nums">
+                            {bet.roundId}
+                          </span>
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-rose-50 text-[#EF4444] border border-rose-100">
+                            WinGo {modeText}
+                          </span>
+                          <span
+                            className={`text-[9px] font-extrabold uppercase tracking-wide px-1.5 py-0.5 rounded-full ${
+                              isWon
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : isLost
+                                ? 'bg-slate-200 text-slate-700'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {isWon ? 'Won' : isLost ? 'Lost' : 'Pending'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+                          <span className={`px-1.5 py-0.5 rounded-md border font-bold text-[10px] ${selectionColor}`}>
+                            {bet.betType === 'number' ? `No. ${bet.betValue}` : bet.betValue}
+                          </span>
+                          <span className="font-semibold text-slate-600 tabular-nums">
+                            Bet {formatCurrency(bet.stakeAmount)}
+                          </span>
+                          <span className="text-[10px] font-bold text-slate-400 tabular-nums">
+                            • {multShown}x
+                          </span>
+                        </div>
+
+                        <div className="text-[10px] text-slate-500 tabular-nums">
+                          {isPending
+                            ? `Placed ${formatDateTime(bet.placedAt)}`
+                            : `Result: No. ${bet.resultNum} • ${bet.resultIsViolet ? `${bet.resultColor}+VIOLET` : bet.resultColor} • ${bet.resultSize}`}
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0 space-y-0.5">
+                        {isWon ? (
+                          <>
+                            <div className="text-sm font-black text-[#16A34A] tabular-nums">
+                              +{formatCurrency(bet.payout)}
+                            </div>
+                            <div className="text-[10px] font-semibold text-emerald-600">
+                              Credited
+                            </div>
+                          </>
+                        ) : isLost ? (
+                          <>
+                            <div className="text-sm font-extrabold text-slate-500 tabular-nums">
+                              -{formatCurrency(bet.stakeAmount)}
+                            </div>
+                            <div className="text-[10px] font-semibold text-slate-400 tabular-nums">
+                              Payout ₹0.00
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="text-xs font-extrabold text-amber-600 tabular-nums">
+                              Pending
+                            </div>
+                            <div className="text-[10px] font-medium text-slate-400">
+                              Open round
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {filteredMyBets.length > PAGE_SIZE && (
+              <div className="flex items-center justify-center gap-4 py-2.5 bg-[#FFF8F8] border-t border-rose-100 text-xs font-bold">
+                <button
+                  type="button"
+                  disabled={myBetsPage === 1}
+                  onClick={() => setMyBetsPage((p) => Math.max(1, p - 1))}
+                  aria-label="Previous bets page"
+                  className="w-7 h-7 rounded-lg bg-white border border-rose-200 flex items-center justify-center text-slate-700 disabled:opacity-40"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="tabular-nums text-slate-600">
+                  {myBetsPage}/{myBetsTotalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={myBetsPage >= myBetsTotalPages}
+                  onClick={() => setMyBetsPage((p) => Math.min(myBetsTotalPages, p + 1))}
+                  aria-label="Next bets page"
+                  className="w-7 h-7 rounded-lg bg-[#EF4444] text-white flex items-center justify-center disabled:opacity-40"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 4: Follow Strategy */}
         {historyTab === 'strategy' && (
           <div className="fintech-card rounded-2xl p-3.5 space-y-3">
             <div className="flex items-center justify-between">
@@ -767,10 +1077,11 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
             </button>
             <button
               type="button"
+              disabled={isPlacingBet}
               onClick={handleConfirmBet}
-              className="col-span-2 py-3 rounded-xl bg-gradient-to-r from-[#FF5A5F] to-[#EF4444] text-white font-extrabold text-sm shadow-coral active:scale-[0.98] transition tabular-nums"
+              className="col-span-2 py-3 rounded-xl bg-gradient-to-r from-[#FF5A5F] to-[#EF4444] text-white font-extrabold text-sm shadow-coral active:scale-[0.98] transition tabular-nums disabled:opacity-60"
             >
-              Total amount ₹{totalBetAmount.toFixed(2)}
+              {isPlacingBet ? 'Placing bet...' : `Total amount ₹${totalBetAmount.toFixed(2)}`}
             </button>
           </div>
         </div>

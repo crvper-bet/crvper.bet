@@ -20,6 +20,17 @@ import {
   invalidateSingleFlightCache,
   consumeUserQuota
 } from './reliability.js';
+import {
+  getLiveWinGoState,
+  getWinGoOutcomeForRound,
+  getSyncedNow
+} from './globalGameEngine.js';
+import {
+  calculateWinGoSettlement,
+  getWinGoModeLabel,
+  getWinGoPotentialMultiplier,
+  roundMoney
+} from './wingoService.js';
 
 const STORAGE_KEYS = {
   USERS: 'crvper_users_v1',
@@ -32,7 +43,9 @@ const STORAGE_KEYS = {
   ADMIN_SETTINGS: 'crvper_admin_settings_v1',
   SUPPORT_CHATS: 'crvper_support_chats_v1',
   TRANSACTIONS: 'crvper_transactions_v1',
-  PROMOTER_PAYOUTS: 'crvper_promoter_payouts_v1'
+  PROMOTER_PAYOUTS: 'crvper_promoter_payouts_v1',
+  WINGO_BETS: 'crvper_wingo_bets_v1',
+  WALLET_LEDGER: 'crvper_wallet_ledger_v1'
 };
 
 // Default QR Code SVG as data URL (Clean modern UPI QR template)
@@ -1245,7 +1258,7 @@ export const storage = {
     return user;
   },
 
-  async updateWalletBalance(userId, deltaAmount, reason = 'Game Activity') {
+  async updateWalletBalance(userId, deltaAmount, reason = 'Game Activity', options = {}) {
     let users = this.getUsers();
     let idx = users.findIndex(u => u.id === userId);
     if (idx === -1 && isSupabaseReady()) {
@@ -1327,14 +1340,16 @@ export const storage = {
           u.wageringRemaining = Math.max(0, Number((req - u.wageringWagered).toFixed(2)));
         }
 
-        // Add ledger record for bet
-        this.addTransaction({
-          userId,
-          type: 'WAGER',
-          amount: wagerAmt,
-          description: reason,
-          status: 'COMPLETED'
-        }).catch(() => {});
+        // Add ledger record for bet unless caller manages exact ledger entry itself
+        if (!options?.skipDefaultTx) {
+          this.addTransaction({
+            userId,
+            type: 'WAGER',
+            amount: wagerAmt,
+            description: reason,
+            status: 'COMPLETED'
+          }).catch(() => {});
+        }
       }
     } else if (deltaAmount > 0) {
       if (reasonLower.includes('refund')) {
@@ -1344,23 +1359,27 @@ export const storage = {
           const req = Number(u.wageringRequired || 0);
           u.wageringRemaining = Math.max(0, Number((req - u.wageringWagered).toFixed(2)));
         }
-        this.addTransaction({
-          userId,
-          type: 'REFUND',
-          amount: deltaAmount,
-          description: reason,
-          status: 'COMPLETED'
-        }).catch(() => {});
+        if (!options?.skipDefaultTx) {
+          this.addTransaction({
+            userId,
+            type: 'REFUND',
+            amount: deltaAmount,
+            description: reason,
+            status: 'COMPLETED'
+          }).catch(() => {});
+        }
       } else {
         // Game win profit goes to winningsBalance
         winBal += deltaAmount;
-        this.addTransaction({
-          userId,
-          type: 'WIN',
-          amount: deltaAmount,
-          description: reason,
-          status: 'COMPLETED'
-        }).catch(() => {});
+        if (!options?.skipDefaultTx) {
+          this.addTransaction({
+            userId,
+            type: 'WIN',
+            amount: deltaAmount,
+            description: reason,
+            status: 'COMPLETED'
+          }).catch(() => {});
+        }
       }
     }
 
@@ -3702,5 +3721,482 @@ export const storage = {
     window.dispatchEvent(new CustomEvent('crvper_support_updated', {
       detail: { userId, deleted: true }
     }));
+  },
+
+  // ── WinGo Persistent Bets, Immutable Wallet Ledger & Idempotent Settlement ──
+
+  _inFlightWinGoSettlements: new Set(),
+
+  _mapDbWinGoBet(row) {
+    if (!row) return null;
+    return {
+      id: row.id,
+      userId: row.user_id,
+      durationSec: Number(row.duration_sec) || 60,
+      roundNumber: Number(row.round_number),
+      roundId: row.round_id,
+      betType: String(row.bet_type || '').toLowerCase(),
+      betValue: String(row.bet_value ?? '').toUpperCase(),
+      baseAmount: roundMoney(row.base_amount),
+      quantity: Math.max(1, Number(row.quantity) || 1),
+      stakeAmount: roundMoney(row.stake_amount),
+      potentialMultiplier: Number(row.potential_multiplier) || 2,
+      settledMultiplier: Number(row.settled_multiplier) || 0,
+      payout: roundMoney(row.payout),
+      resultNum: row.result_num !== null && row.result_num !== undefined ? Number(row.result_num) : null,
+      resultColor: row.result_color || null,
+      resultSize: row.result_size || null,
+      resultIsViolet: row.result_is_violet === null || row.result_is_violet === undefined ? null : Boolean(row.result_is_violet),
+      status: String(row.status || 'pending').toLowerCase(),
+      idempotencyKey: row.idempotency_key || row.id,
+      settlementKey: row.settlement_key || null,
+      placedAt: row.placed_at || new Date().toISOString(),
+      settledAt: row.settled_at || null
+    };
+  },
+
+  _saveWinGoBets(bets) {
+    const sorted = (Array.isArray(bets) ? bets : [])
+      .filter(Boolean)
+      .sort((a, b) => new Date(b.placedAt || 0) - new Date(a.placedAt || 0));
+    safeStorageSet(STORAGE_KEYS.WINGO_BETS, sorted.slice(0, 250));
+    return sorted;
+  },
+
+  _appendWalletLedger(entry) {
+    const raw = safeJsonParse(safeStorageGet(STORAGE_KEYS.WALLET_LEDGER), []);
+    const all = Array.isArray(raw) ? raw : [];
+    const idemKey = String(entry?.idempotencyKey || '').trim();
+    if (!idemKey) return null;
+
+    // Immutable idempotency check: never duplicate debit_bet, credit_win, or settle_loss
+    const existing = all.find((r) => r && r.idempotencyKey === idemKey);
+    if (existing) {
+      return existing;
+    }
+
+    const row = {
+      id: entry.id || `led_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      userId: entry.userId,
+      betId: entry.betId || null,
+      roundId: entry.roundId || null,
+      entryType: entry.entryType, // 'debit_bet' | 'credit_win' | 'settle_loss'
+      amount: roundMoney(entry.amount),
+      deltaAmount: roundMoney(entry.deltaAmount),
+      balanceBefore: roundMoney(entry.balanceBefore),
+      balanceAfter: roundMoney(entry.balanceAfter),
+      description: entry.description || '',
+      idempotencyKey: idemKey,
+      createdAt: entry.createdAt || new Date().toISOString()
+    };
+
+    all.unshift(row);
+    safeStorageSet(STORAGE_KEYS.WALLET_LEDGER, all.slice(0, 400));
+
+    if (isSupabaseReady() && entry.syncRemote !== false) {
+      supabase.from('wallet_ledger').insert({
+        id: row.id,
+        user_id: row.userId,
+        bet_id: row.betId,
+        round_id: row.roundId,
+        entry_type: row.entryType,
+        amount: row.amount,
+        delta_amount: row.deltaAmount,
+        balance_before: row.balanceBefore,
+        balance_after: row.balanceAfter,
+        description: row.description,
+        idempotency_key: row.idempotencyKey,
+        created_at: row.createdAt
+      }).then(() => {}).catch(() => {});
+    }
+
+    return row;
+  },
+
+  getWalletLedger(userId = null, { limit = 100 } = {}) {
+    const raw = safeJsonParse(safeStorageGet(STORAGE_KEYS.WALLET_LEDGER), []);
+    const list = (Array.isArray(raw) ? raw : [])
+      .filter((r) => !userId || String(r.userId) === String(userId))
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    return list.slice(0, limit);
+  },
+
+  getWinGoBets(userId = null, { durationSec = null, status = null, limit = 150 } = {}) {
+    const raw = safeJsonParse(safeStorageGet(STORAGE_KEYS.WINGO_BETS), []);
+    const list = (Array.isArray(raw) ? raw : [])
+      .filter((b) => {
+        if (!b) return false;
+        if (userId && String(b.userId) !== String(userId)) return false;
+        if (durationSec !== null && durationSec !== undefined && Number(b.durationSec) !== Number(durationSec)) return false;
+        if (status && String(b.status).toLowerCase() !== String(status).toLowerCase()) return false;
+        return true;
+      })
+      .sort((a, b) => new Date(b.placedAt || 0) - new Date(a.placedAt || 0));
+    return list.slice(0, limit);
+  },
+
+  async getWinGoBetsAsync(userId = null, { durationSec = null, limit = 150 } = {}) {
+    if (isSupabaseReady() && userId) {
+      try {
+        let query = supabase
+          .from('wingo_bets')
+          .select('*')
+          .eq('user_id', userId)
+          .order('placed_at', { ascending: false })
+          .limit(limit);
+        if (durationSec !== null && durationSec !== undefined) {
+          query = query.eq('duration_sec', Number(durationSec));
+        }
+        const { data, error } = await query;
+        if (!error && Array.isArray(data)) {
+          const rawLocal = safeJsonParse(safeStorageGet(STORAGE_KEYS.WINGO_BETS), []);
+          const localMap = new Map((Array.isArray(rawLocal) ? rawLocal : []).map((b) => [b.id, b]));
+          for (const row of data) {
+            const mapped = this._mapDbWinGoBet(row);
+            if (!mapped) continue;
+            const existing = localMap.get(mapped.id);
+            // Never regress a locally settled bet back to pending from a stale read
+            if (existing && existing.status !== 'pending' && mapped.status === 'pending') {
+              continue;
+            }
+            localMap.set(mapped.id, mapped);
+          }
+          this._saveWinGoBets(Array.from(localMap.values()));
+          window.dispatchEvent(new Event('crvper_wingo_bets_updated'));
+        }
+      } catch {
+        // Table may not be migrated yet; safely keep local persisted bets
+      }
+    }
+    return this.getWinGoBets(userId, { durationSec, limit });
+  },
+
+  async placeWinGoBet({
+    userId,
+    durationSec = 60,
+    roundNumber,
+    roundId,
+    betType,
+    betValue,
+    baseAmount,
+    quantity = 1,
+    idempotencyKey = null
+  }) {
+    const cleanDuration = Number(durationSec) || 60;
+    const cleanType = String(betType || '').toLowerCase();
+    const cleanValue = String(betValue ?? '').toUpperCase();
+    const cleanBase = roundMoney(baseAmount);
+    const cleanQty = Math.max(1, Math.floor(Number(quantity) || 1));
+    const stakeAmount = roundMoney(cleanBase * cleanQty);
+    const potentialMultiplier = getWinGoPotentialMultiplier(cleanType, cleanValue);
+
+    if (!userId || !['number', 'color', 'size'].includes(cleanType) || !cleanValue || stakeAmount <= 0) {
+      throw new Error('Invalid bet parameters.');
+    }
+
+    const betId = `wgb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const idemKey = String(idempotencyKey || `${userId}:${cleanDuration}:${roundNumber}:${cleanType}:${cleanValue}:${stakeAmount}:${Date.now()}`).trim();
+
+    // Idempotency guard: prevent duplicate bet debit on double-click or retry
+    const rawAll = safeJsonParse(safeStorageGet(STORAGE_KEYS.WINGO_BETS), []);
+    const allBets = Array.isArray(rawAll) ? rawAll : [];
+    const dup = allBets.find((b) => b && (b.idempotencyKey === idemKey || b.id === betId));
+    if (dup) {
+      return { bet: dup, deduplicated: true };
+    }
+
+    const userRecord = this.getUsers().find((u) => String(u.id) === String(userId)) || this.getCurrentUser();
+    const balBefore = roundMoney(userRecord?.walletBalance ?? 0);
+    if (!userRecord || balBefore < stakeAmount) {
+      throw new Error('Insufficient wallet balance!');
+    }
+
+    const modeLabel = getWinGoModeLabel(cleanDuration);
+    const bet = {
+      id: betId,
+      userId,
+      durationSec: cleanDuration,
+      roundNumber: Number(roundNumber),
+      roundId: String(roundId),
+      betType: cleanType,
+      betValue: cleanValue,
+      baseAmount: cleanBase,
+      quantity: cleanQty,
+      stakeAmount,
+      potentialMultiplier,
+      settledMultiplier: 0,
+      payout: 0,
+      resultNum: null,
+      resultColor: null,
+      resultSize: null,
+      resultIsViolet: null,
+      status: 'pending',
+      idempotencyKey: idemKey,
+      settlementKey: null,
+      placedAt: new Date().toISOString(),
+      settledAt: null
+    };
+
+    // Save pending bet before async DB sync so rapid navigation never drops it
+    allBets.unshift(bet);
+    this._saveWinGoBets(allBets);
+
+    let newBalance = roundMoney(balBefore - stakeAmount);
+    let handledByRpc = false;
+
+    if (isSupabaseReady()) {
+      try {
+        const { data: rpcData, error: rpcErr } = await supabase.rpc('rpc_place_wingo_bet', {
+          p_bet_id: bet.id,
+          p_user_id: bet.userId,
+          p_duration_sec: bet.durationSec,
+          p_round_number: bet.roundNumber,
+          p_round_id: bet.roundId,
+          p_bet_type: bet.betType,
+          p_bet_value: bet.betValue,
+          p_base_amount: bet.baseAmount,
+          p_quantity: bet.quantity,
+          p_idempotency_key: bet.idempotencyKey
+        });
+        if (!rpcErr && rpcData && !rpcData.deduplicated && rpcData.new_balance !== undefined) {
+          handledByRpc = true;
+          newBalance = roundMoney(rpcData.new_balance);
+        } else if (!rpcErr && rpcData?.deduplicated && rpcData.bet) {
+          const existingBet = this._mapDbWinGoBet(rpcData.bet);
+          const filtered = allBets.filter((b) => b.id !== bet.id);
+          if (existingBet) filtered.unshift(existingBet);
+          this._saveWinGoBets(filtered);
+          window.dispatchEvent(new Event('crvper_wingo_bets_updated'));
+          return { bet: existingBet, deduplicated: true, newBalance: roundMoney(rpcData.new_balance) };
+        } else if (rpcErr && String(rpcErr.message || '').toLowerCase().includes('insufficient')) {
+          this._saveWinGoBets(allBets.filter((b) => b.id !== bet.id));
+          throw new Error('Insufficient wallet balance!');
+        }
+      } catch (rpcCatch) {
+        if (String(rpcCatch?.message || '').toLowerCase().includes('insufficient')) {
+          this._saveWinGoBets(allBets.filter((b) => b.id !== bet.id));
+          throw rpcCatch;
+        }
+      }
+    }
+
+    // Apply local bucket deduction + wagering progression once (exact match with existing wallet rules)
+    await this.updateWalletBalance(
+      userId,
+      -stakeAmount,
+      `Win Go ${modeLabel} Bet on ${cleanValue} (${bet.roundId})`,
+      { skipDefaultTx: true }
+    );
+
+    const afterUser = this.getUsers().find((u) => String(u.id) === String(userId)) || this.getCurrentUser();
+    const balAfter = roundMoney(afterUser?.walletBalance ?? newBalance);
+
+    // Immutable debit_bet ledger entry (idempotent by key)
+    this._appendWalletLedger({
+      id: `led_debit_${bet.id}`,
+      userId,
+      betId: bet.id,
+      roundId: bet.roundId,
+      entryType: 'debit_bet',
+      amount: stakeAmount,
+      deltaAmount: -stakeAmount,
+      balanceBefore: balBefore,
+      balanceAfter: balAfter,
+      description: `WinGo ${modeLabel} Bet on ${cleanValue} (${bet.roundId})`,
+      idempotencyKey: `debit:${bet.id}`,
+      syncRemote: !handledByRpc
+    });
+
+    if (!handledByRpc) {
+      this.addTransaction({
+        id: `tx_wgb_d_${bet.id}`,
+        userId,
+        type: 'WAGER',
+        amount: stakeAmount,
+        description: `[DEBIT_BET] WinGo ${modeLabel} Bet on ${cleanValue} (${bet.roundId})`,
+        status: 'COMPLETED'
+      }).catch(() => {});
+    }
+
+    window.dispatchEvent(new CustomEvent('crvper_wingo_bets_updated', { detail: { bet, action: 'placed' } }));
+    return { bet, deduplicated: false, newBalance: balAfter };
+  },
+
+  async settleWinGoBet(betId, { outcomeOverride = null, source = 'background' } = {}) {
+    if (!betId) return { alreadySettled: true, bet: null };
+
+    // Synchronous per-bet lock prevents overlapping timer/focus/tab double-settlement
+    if (this._inFlightWinGoSettlements.has(betId)) {
+      const curr = this.getWinGoBets(null, { limit: 250 }).find((b) => b.id === betId) || null;
+      return { alreadySettled: true, bet: curr, inFlight: true };
+    }
+
+    this._inFlightWinGoSettlements.add(betId);
+    try {
+      const rawAll = safeJsonParse(safeStorageGet(STORAGE_KEYS.WINGO_BETS), []);
+      const allBets = Array.isArray(rawAll) ? rawAll : [];
+      const idx = allBets.findIndex((b) => b && b.id === betId);
+      if (idx === -1) {
+        return { alreadySettled: true, bet: null };
+      }
+
+      const bet = allBets[idx];
+      const settleKey = `settle:${bet.id}`;
+
+      // Strict idempotency check: status already settled OR immutable ledger entry already recorded
+      const existingLedger = safeJsonParse(safeStorageGet(STORAGE_KEYS.WALLET_LEDGER), []);
+      const hasSettlementLedger = Array.isArray(existingLedger) && existingLedger.some((r) => r?.idempotencyKey === settleKey);
+      if (bet.status !== 'pending' || hasSettlementLedger) {
+        return { alreadySettled: true, bet };
+      }
+
+      const outcome = outcomeOverride || getWinGoOutcomeForRound(bet.roundNumber, bet.durationSec);
+      const calc = calculateWinGoSettlement(bet, outcome);
+      const modeLabel = getWinGoModeLabel(bet.durationSec);
+      const settledAt = new Date().toISOString();
+
+      const updatedBet = {
+        ...bet,
+        status: calc.status,
+        settledMultiplier: calc.multiplier,
+        payout: calc.payout,
+        resultNum: calc.resultNum,
+        resultColor: calc.resultColor,
+        resultSize: calc.resultSize,
+        resultIsViolet: calc.resultIsViolet,
+        settlementKey: settleKey,
+        settledAt
+      };
+
+      // Persist settled status BEFORE wallet credit so concurrent callers immediately see it as settled
+      allBets[idx] = updatedBet;
+      this._saveWinGoBets(allBets);
+
+      const userBefore = this.getUsers().find((u) => String(u.id) === String(bet.userId)) || this.getCurrentUser();
+      const balBefore = roundMoney(userBefore?.walletBalance ?? 0);
+      let balAfter = balBefore;
+      let handledByRpc = false;
+
+      if (isSupabaseReady()) {
+        try {
+          const { data: rpcRes, error: rpcErr } = await supabase.rpc('rpc_settle_wingo_bet', {
+            p_bet_id: bet.id,
+            p_result_num: calc.resultNum,
+            p_result_color: calc.resultColor,
+            p_result_size: calc.resultSize,
+            p_result_is_violet: calc.resultIsViolet
+          });
+          if (!rpcErr && rpcRes) {
+            handledByRpc = true;
+            if (rpcRes.already_settled && rpcRes.bet) {
+              const serverBet = this._mapDbWinGoBet(rpcRes.bet);
+              if (serverBet) {
+                allBets[idx] = serverBet;
+                this._saveWinGoBets(allBets);
+              }
+              return { alreadySettled: true, bet: serverBet || updatedBet };
+            }
+          }
+        } catch {
+          // Table/RPC not migrated yet; fall through to atomic local + users.wallet_balance sync
+        }
+      }
+
+      if (calc.won && calc.payout > 0) {
+        // WIN: credit EXACT payout (stakeAmount * multiplier) ONCE
+        await this.updateWalletBalance(
+          bet.userId,
+          calc.payout,
+          `WinGo ${modeLabel} Won (${calc.resultNum} ${calc.resultColor} • ${calc.multiplier}x • ${bet.roundId})`,
+          { skipDefaultTx: true }
+        );
+        const userAfter = this.getUsers().find((u) => String(u.id) === String(bet.userId)) || this.getCurrentUser();
+        balAfter = roundMoney(userAfter?.walletBalance ?? (balBefore + calc.payout));
+
+        this._appendWalletLedger({
+          id: `led_win_${bet.id}`,
+          userId: bet.userId,
+          betId: bet.id,
+          roundId: bet.roundId,
+          entryType: 'credit_win',
+          amount: calc.payout,
+          deltaAmount: calc.payout,
+          balanceBefore: balBefore,
+          balanceAfter: balAfter,
+          description: `WinGo ${modeLabel} Won (${bet.betValue} • ${calc.multiplier}x • ${bet.roundId})`,
+          idempotencyKey: settleKey,
+          syncRemote: !handledByRpc
+        });
+
+        if (!handledByRpc) {
+          this.addTransaction({
+            id: `tx_wgb_w_${bet.id}`,
+            userId: bet.userId,
+            type: 'WIN',
+            amount: calc.payout,
+            description: `[CREDIT_WIN] WinGo ${modeLabel} Won (${calc.resultNum} ${calc.resultColor} • ${calc.multiplier}x • ${bet.roundId})`,
+            status: 'COMPLETED'
+          }).catch(() => {});
+        }
+      } else {
+        // LOSE: payout = 0, ZERO stake refund, ZERO reversal; wallet balance strictly unchanged
+        balAfter = balBefore;
+        this._appendWalletLedger({
+          id: `led_loss_${bet.id}`,
+          userId: bet.userId,
+          betId: bet.id,
+          roundId: bet.roundId,
+          entryType: 'settle_loss',
+          amount: 0,
+          deltaAmount: 0,
+          balanceBefore: balBefore,
+          balanceAfter: balAfter,
+          description: `WinGo ${modeLabel} Lost (${bet.betValue} vs ${calc.resultNum} • No refund)`,
+          idempotencyKey: settleKey,
+          syncRemote: !handledByRpc
+        });
+      }
+
+      broadcastRealtime('wingo_bet_settled', {
+        userId: bet.userId,
+        betId: bet.id,
+        roundId: bet.roundId,
+        status: updatedBet.status,
+        payout: updatedBet.payout
+      });
+
+      window.dispatchEvent(new CustomEvent('crvper_wingo_bets_updated', {
+        detail: { bet: updatedBet, action: 'settled', source }
+      }));
+      window.dispatchEvent(new CustomEvent('crvper_wingo_round_settled', {
+        detail: {
+          bet: updatedBet,
+          outcome,
+          source,
+          balanceAfter: balAfter
+        }
+      }));
+
+      return { alreadySettled: false, bet: updatedBet, outcome, balanceAfter: balAfter };
+    } finally {
+      this._inFlightWinGoSettlements.delete(betId);
+    }
+  },
+
+  async settleDueWinGoBets({ userId = null, nowMs = getSyncedNow(), source = 'background' } = {}) {
+    const pending = this.getWinGoBets(userId, { status: 'pending', limit: 250 });
+    const settledResults = [];
+
+    for (const bet of pending) {
+      const live = getLiveWinGoState(nowMs, bet.durationSec);
+      if (Number(bet.roundNumber) < Number(live.roundNumber)) {
+        const res = await this.settleWinGoBet(bet.id, { source });
+        if (res && !res.alreadySettled && res.bet) {
+          settledResults.push(res);
+        }
+      }
+    }
+
+    return settledResults;
   }
 };
