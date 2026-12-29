@@ -93,19 +93,40 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
 
         const activeBets = currentBetsRef.current;
         let totalWin = 0;
+        let totalStake = 0;
+        const winningMults = new Set();
+
         activeBets.forEach((bet) => {
+          totalStake += bet.amount;
+          let mult = 0;
           if (bet.type === 'number' && bet.value === result.num) {
-            totalWin += bet.amount * 9;
+            mult = 9;
           } else if (bet.type === 'color' && bet.value === result.color) {
-            totalWin += result.isViolet ? bet.amount * 1.5 : bet.amount * 2;
+            mult = result.isViolet ? 1.5 : 2;
           } else if (bet.type === 'color' && bet.value === 'VIOLET' && result.isViolet) {
-            totalWin += bet.amount * 4.5;
+            mult = 4.5;
           } else if (bet.type === 'size' && bet.value === result.size) {
-            totalWin += bet.amount * 2;
+            mult = 2;
+          }
+          if (mult > 0) {
+            winningMults.add(mult);
+            totalWin += bet.amount * mult;
           }
         });
 
         const totalWinRounded = Number(totalWin.toFixed(2));
+        const modeLabel = durationSec < 60 ? `${durationSec}s` : `${durationSec / 60}Min`;
+        const periodSummary = `WinGo ${modeLabel} • ${result.roundId}`;
+        const singleMultiplier =
+          winningMults.size === 1 && activeBets.every((b) => {
+            if (b.type === 'number') return b.value === result.num;
+            if (b.type === 'color') return b.value === result.color || (b.value === 'VIOLET' && result.isViolet);
+            if (b.type === 'size') return b.value === result.size;
+            return false;
+          })
+            ? Array.from(winningMults)[0]
+            : undefined;
+
         const outcomeTags = [
           { label: `No. ${result.num}`, tone: 'accent' },
           { label: result.isViolet ? `${result.color} + VIOLET` : result.color, tone: 'surface' },
@@ -116,19 +137,22 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
           modifyBalance(totalWinRounded, `Win Go ${durationSec}s Won (${result.num} ${result.color})`);
           notifyRoundResult({
             variant: 'green',
-            title: 'Round Matched',
-            summary: 'Your selection matched this period outcome.',
-            periodLabel: result.roundId,
-            tags: outcomeTags
+            title: 'Congratulations',
+            periodLabel: periodSummary,
+            tags: outcomeTags,
+            betAmount: totalStake,
+            multiplier: singleMultiplier,
+            payoutAmount: totalWinRounded
           });
         } else if (activeBets.length > 0) {
           sounds.playLoss();
           notifyRoundResult({
             variant: 'slate-blue',
-            title: 'Round Complete',
-            summary: 'No match on this period outcome.',
-            periodLabel: result.roundId,
-            tags: outcomeTags
+            title: 'Sorry',
+            summary: 'No match on this period.',
+            periodLabel: periodSummary,
+            tags: outcomeTags,
+            betAmount: totalStake
           });
         }
         setCurrentBets([]);
