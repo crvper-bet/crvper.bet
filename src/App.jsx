@@ -37,6 +37,8 @@ import { ToastViewport, showToast } from './components/ui/DesignSystem';
 import SectionErrorBoundary from './components/ui/SectionErrorBoundary';
 import CommandPalette from './components/CommandPalette';
 import OnboardingTour from './components/OnboardingTour';
+import WelcomeBonusModal from './components/WelcomeBonusModal';
+import { storage } from './services/storage';
 
 const PRIMARY_TABS = new Set(['home', 'activity', 'account', 'deposit', 'wallet', 'withdraw']);
 const VALID_VIEWS = new Set(['home', 'auth', 'deposit', 'withdraw', 'wallet', 'admin', 'promoter', 'activity', 'account']);
@@ -103,6 +105,8 @@ export default function App() {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [welcomeBonusOpen, setWelcomeBonusOpen] = useState(false);
+  const [welcomeBonusAmount, setWelcomeBonusAmount] = useState(150);
 
   // Listen to browser back/forward navigation so /promoter/* stays synchronized
   useEffect(() => {
@@ -178,27 +182,43 @@ export default function App() {
     return () => window.removeEventListener('crvper_wingo_round_settled', onBgSettled);
   }, [activeGame, user?.id]);
 
-  // Show onboarding tour ONLY right after a brand-new registration (never re-pop for existing users)
+  // Show Luxury 3D ₹150 Welcome Bonus popup ONLY once right after brand-new player registration
+  // (Never shown for promoter accounts, refreshes, re-logins, or route changes)
   useEffect(() => {
-    if (!user) return;
+    if (!user?.id) return;
+    const role = String(user?.role || '').trim().toLowerCase();
+    const isPromoterContext = role === 'promoter' || isPromoterPathname(pathname) || currentView === 'promoter';
+    if (isPromoterContext) return;
+
     try {
       const justRegistered = sessionStorage.getItem('crvper_just_registered') === '1';
-      const seenKey = `crvper_onboarding_seen_${user.id}`;
-      const seen = localStorage.getItem(seenKey) === '1' || localStorage.getItem('crvper_onboarding_seen_v1') === '1';
-      if (justRegistered && !seen) {
-        sessionStorage.removeItem('crvper_just_registered');
-        const timer = setTimeout(() => {
-          setTourOpen(true);
-          localStorage.setItem(seenKey, '1');
-          localStorage.setItem('crvper_onboarding_seen_v1', '1');
-        }, 650);
-        return () => clearTimeout(timer);
-      }
-      if (justRegistered) {
-        sessionStorage.removeItem('crvper_just_registered');
-      }
+      if (!justRegistered) return;
+
+      const alreadySeen = storage.isWelcomeBonusSeen(user.id) || Boolean(user.welcomeBonusSeen);
+      sessionStorage.removeItem('crvper_just_registered');
+      if (alreadySeen) return;
+
+      const amt = Number(user.bonusBalance || user.walletBalance || 150);
+      if (amt <= 0) return;
+
+      setWelcomeBonusAmount(amt);
+      const timer = setTimeout(() => {
+        setWelcomeBonusOpen(true);
+      }, 280);
+      return () => clearTimeout(timer);
     } catch {}
-  }, [user?.id]);
+  }, [user?.id, user?.role, pathname, currentView]);
+
+  const handleConfirmWelcomeBonus = async () => {
+    setWelcomeBonusOpen(false);
+    if (user?.id) {
+      await storage.markWelcomeBonusSeen(user.id);
+      try {
+        localStorage.setItem(`crvper_onboarding_seen_${user.id}`, '1');
+        localStorage.setItem('crvper_onboarding_seen_v1', '1');
+      } catch {}
+    }
+  };
 
   const requireAuth = (callback) => {
     if (!user) {
@@ -454,6 +474,14 @@ export default function App() {
         onSelectGame={(gameId) => requireAuth(() => setActiveGame(gameId))}
         onOpenSupport={() => setSupportModalOpen(true)}
         onStartTour={() => setTourOpen(true)}
+      />
+
+      <WelcomeBonusModal
+        open={welcomeBonusOpen}
+        amount={welcomeBonusAmount}
+        currency="₹"
+        localeCaption="Credited to Wallet"
+        onConfirm={handleConfirmWelcomeBonus}
       />
 
       <OnboardingTour isOpen={tourOpen} onClose={() => setTourOpen(false)} />

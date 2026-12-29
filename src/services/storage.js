@@ -519,6 +519,14 @@ function dbUserToApp(row) {
   const wageringRemaining = Math.max(0, Number((wageringRequired - wageringWagered).toFixed(2)));
 
   const hasHit10k = Boolean(cached?.hasHit10k || walletBalance >= 10000);
+  const welcomeBonusClaimed = Boolean(
+    row.welcome_bonus_claimed ?? cached?.welcomeBonusClaimed ?? bonusClaimed
+  );
+  const welcomeBonusSeen = Boolean(
+    row.welcome_bonus_seen ??
+      cached?.welcomeBonusSeen ??
+      safeStorageGet(`crvper_welcome_bonus_seen_${row.id}`) === '1'
+  );
 
   return {
     id: row.id,
@@ -529,6 +537,8 @@ function dbUserToApp(row) {
     bonusBalance: Number(bonusBalance.toFixed(2)),
     winningsBalance: Number(winningsBalance.toFixed(2)),
     bonusClaimed,
+    welcomeBonusClaimed,
+    welcomeBonusSeen,
     wageringRequired: Number(wageringRequired.toFixed(2)),
     wageringWagered: Number(wageringWagered.toFixed(2)),
     wageringRemaining,
@@ -1170,7 +1180,9 @@ export const storage = {
       depositBalance: 0.00,
       bonusBalance: signupBonus,
       winningsBalance: 0.00,
-      bonusClaimed: true,
+      bonusClaimed: signupBonus > 0,
+      welcomeBonusClaimed: signupBonus > 0,
+      welcomeBonusSeen: false,
       wageringRequired: wageringReq,
       wageringWagered: 0.00,
       wageringRemaining: wageringReq,
@@ -1198,15 +1210,43 @@ export const storage = {
 
     if (signupBonus > 0) {
       await this.addTransaction({
+        id: `welcome_bonus_${newUser.id}`,
         userId: newUser.id,
         type: 'BONUS',
         amount: signupBonus,
-        description: 'Signup Promotional Welcome Bonus (₹150)',
+        description: `Signup Promotional Welcome Bonus (₹${signupBonus})`,
         status: 'COMPLETED'
       });
     }
 
     return newUser;
+  },
+
+  isWelcomeBonusSeen(userId) {
+    if (!userId) return true;
+    try {
+      if (safeStorageGet(`crvper_welcome_bonus_seen_${userId}`) === '1') return true;
+    } catch {}
+    const u = this.getUsers().find((x) => x.id === userId) || this.getCurrentUser();
+    return Boolean(u?.welcomeBonusSeen);
+  },
+
+  async markWelcomeBonusSeen(userId) {
+    if (!userId) return;
+    try {
+      safeStorageSet(`crvper_welcome_bonus_seen_${userId}`, '1');
+    } catch {}
+    this.updateUser(userId, { welcomeBonusSeen: true, welcomeBonusClaimed: true });
+    if (isSupabaseReady()) {
+      try {
+        await supabase
+          .from('users')
+          .update({ welcome_bonus_seen: true, welcome_bonus_claimed: true })
+          .eq('id', userId);
+      } catch {
+        // Optional column until supabase-migration-welcome-bonus.sql is applied
+      }
+    }
   },
 
   async loginUser(phone, password) {
@@ -1731,6 +1771,11 @@ export const storage = {
       timestamp: new Date().toISOString(),
       ...tx
     };
+    // Idempotency guard for deterministic transaction IDs (e.g. welcome_bonus_<userId>)
+    const existingTx = all.find((item) => item && item.id === newTx.id);
+    if (existingTx) {
+      return existingTx;
+    }
     all.unshift(newTx);
     safeStorageSet(STORAGE_KEYS.TRANSACTIONS, all.slice(0, 100));
 
