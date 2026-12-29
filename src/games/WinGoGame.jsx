@@ -8,6 +8,7 @@ import { storage } from '../services/storage';
 import { sounds } from '../services/audio';
 import { getLiveWinGoState, getWinGoHistory, getWinGoOutcomeForRound } from '../services/globalGameEngine';
 import { AccessibleModal, showToast } from '../components/ui/DesignSystem';
+import GameResultNotification, { useGameResultNotification } from '../components/game/GameResultNotification';
 
 const NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const PRESET_AMOUNTS = [1, 10, 100, 1000];
@@ -60,7 +61,7 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
   const [historyTab, setHistoryTab] = useState('history'); // 'history' | 'chart' | 'strategy'
   const [historyPage, setHistoryPage] = useState(1);
 
-  const [winningAnnouncement, setWinningAnnouncement] = useState(null);
+  const { notificationProps: resultNotificationProps, notify: notifyRoundResult } = useGameResultNotification();
   const [showRulesModal, setShowRulesModal] = useState(false);
 
   const currentBetsRef = useRef(currentBets);
@@ -105,22 +106,31 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
         });
 
         const totalWinRounded = Number(totalWin.toFixed(2));
+        const outcomeTags = [
+          { label: `No. ${result.num}`, tone: 'accent' },
+          { label: result.isViolet ? `${result.color} + VIOLET` : result.color, tone: 'surface' },
+          { label: result.size, tone: 'muted' }
+        ];
         if (totalWinRounded > 0) {
           sounds.playWin();
           modifyBalance(totalWinRounded, `Win Go ${durationSec}s Won (${result.num} ${result.color})`);
-          setWinningAnnouncement({
-            won: true,
-            text: `WON ₹${totalWinRounded.toFixed(2)} • ${result.num} ${result.color} ${result.size}`
+          notifyRoundResult({
+            variant: 'green',
+            title: 'Round Matched',
+            summary: 'Your selection matched this period outcome.',
+            periodLabel: result.roundId,
+            tags: outcomeTags
           });
         } else if (activeBets.length > 0) {
           sounds.playLoss();
-          setWinningAnnouncement({
-            won: false,
-            text: `Result: ${result.num} ${result.color} ${result.size}`
+          notifyRoundResult({
+            variant: 'slate-blue',
+            title: 'Round Complete',
+            summary: 'No match on this period outcome.',
+            periodLabel: result.roundId,
+            tags: outcomeTags
           });
         }
-
-        setTimeout(() => setWinningAnnouncement(null), 4500);
         setCurrentBets([]);
       }
     }, 150);
@@ -364,20 +374,6 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
             </div>
           </div>
         </div>
-
-        {/* Win / Result Announcement Toast Banner */}
-        {winningAnnouncement && (
-          <div
-            className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 animate-pop-in ${
-              winningAnnouncement.won
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                : 'bg-white border-rose-200 text-slate-700'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
-            <span>{winningAnnouncement.text}</span>
-          </div>
-        )}
 
         {/* Primary Compact Betting Card (Always fits on first viewport!) */}
         <div className="fintech-card rounded-2xl p-3 space-y-2.5 relative overflow-hidden">
@@ -788,6 +784,8 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
           Got it
         </button>
       </AccessibleModal>
+
+      <GameResultNotification {...resultNotificationProps} />
     </div>
   );
 }

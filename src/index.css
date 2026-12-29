@@ -492,6 +492,16 @@ body::before {
   animation: bannerProgress 6.2s linear forwards;
 }
 
+@keyframes resultSlipProgress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.animate-result-progress {
+  transform-origin: left center;
+  animation: resultSlipProgress var(--result-duration, 3500ms) linear forwards;
+  will-change: transform;
+}
+
 /* Respect user reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
