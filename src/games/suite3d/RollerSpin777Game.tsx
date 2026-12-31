@@ -183,33 +183,57 @@ export default function RollerSpin777Game({
       onGoToDeposit={onGoToDeposit}
       onReconciled={s.handleReconciled}
       stageOverlay={
-        <div className="w-full max-w-xs sm:max-w-sm flex flex-col items-center gap-2">
+        <div className="w-full max-w-xs sm:max-w-[360px] flex flex-col items-center gap-2.5">
           <div className="grid grid-cols-3 gap-2 w-full">
-            {[0, 1, 2].map((col) => (
-              <div
-                key={col}
-                className={`rounded-xl border p-1.5 space-y-1 bg-[#070b12]/80 backdrop-blur-sm ${
-                  drumStates[col] === 0 ? 'border-sky-400/70' : 'border-amber-400/40'
-                }`}
-              >
-                {[0, 1, 2].map((row) => {
-                  const sym = grid[col][row];
-                  const isCenter = row === 1;
-                  return (
-                    <div
-                      key={row}
-                      className={`h-8 rounded-lg border flex items-center justify-center text-xs font-black tracking-tight num-slashed ${
-                        SYMBOL_STYLE[sym]
-                      } ${isCenter ? 'ring-1 ring-emerald-400/60 scale-[1.02]' : 'opacity-80'}`}
-                    >
-                      {sym}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
+            {[0, 1, 2].map((col) => {
+              const isSpinning = drumStates[col] === 0;
+              return (
+                <div
+                  key={col}
+                  className={`relative rounded-2xl border p-1.5 space-y-1.5 backdrop-blur-md shadow-[0_12px_28px_-10px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.16)] motion-safe:transition-all motion-safe:duration-200 ${
+                    isSpinning
+                      ? 'bg-[#070b12]/72 border-sky-400/80 shadow-[0_0_18px_rgba(56,189,248,0.3)]'
+                      : 'bg-[#070b12]/62 border-amber-400/55'
+                  }`}
+                >
+                  {/* Top & bottom cylindrical drum shadow masks */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-5 rounded-t-2xl bg-gradient-to-b from-[#070b12]/80 to-transparent z-10"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-5 rounded-b-2xl bg-gradient-to-t from-[#070b12]/80 to-transparent z-10"
+                  />
+                  {[0, 1, 2].map((row) => {
+                    const sym = grid[col][row];
+                    const isCenter = row === 1;
+                    const lineActive =
+                      isCenter || (paylines >= 3 && (row === 0 || row === 2));
+                    return (
+                      <div
+                        key={row}
+                        className={`relative h-9 sm:h-10 rounded-xl border flex items-center justify-center text-xs sm:text-sm font-black tracking-tight num-slashed motion-safe:transition-transform ${
+                          SYMBOL_STYLE[sym]
+                        } ${
+                          isSpinning
+                            ? 'opacity-75 blur-[0.8px] motion-safe:scale-y-105'
+                            : isCenter
+                            ? 'ring-2 ring-emerald-400/75 shadow-[0_0_14px_rgba(16,185,129,0.28)] scale-[1.03]'
+                            : lineActive
+                            ? 'opacity-90 border-sky-400/40'
+                            : 'opacity-55 scale-[0.95]'
+                        }`}
+                      >
+                        {sym}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
           </div>
-          <div className="px-3 py-1 rounded-full bg-[#070b12]/85 border border-slate-700 text-[11px] font-extrabold text-slate-100 num-slashed">
+          <div className="px-3.5 py-1 rounded-full bg-[#070b12]/88 backdrop-blur-sm border border-slate-700/85 text-[11px] font-extrabold text-slate-100 num-slashed shadow-lg">
             {statusLine} {winningLines.length > 0 ? `(L${winningLines.join(',L')})` : ''}
           </div>
         </div>

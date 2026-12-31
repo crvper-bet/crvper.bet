@@ -128,7 +128,7 @@ export default function CipherRouletteGame({
       onGoToDeposit={onGoToDeposit}
       onReconciled={s.handleReconciled}
       stageOverlay={
-        <div className="text-center">
+        <div className="flex flex-col items-center gap-1.5 text-center">
           <div
             className={`inline-flex items-center justify-center w-16 h-16 rounded-full border-2 font-black text-2xl num-slashed ${
               landedColor === 'RED'
@@ -142,7 +142,7 @@ export default function CipherRouletteGame({
           >
             {landedPocket !== null ? landedPocket : '37'}
           </div>
-          <span className="text-[11px] font-bold text-slate-300 block mt-1.5">
+          <span className="inline-block px-3 py-0.5 rounded-full bg-[#070b12]/80 backdrop-blur-sm border border-slate-700/70 text-[11px] font-bold text-slate-100 shadow">
             {landedPocket !== null ? `Landed ${landedPocket} • ${landedColor}` : '37-Pocket European Rotor'}
           </span>
         </div>

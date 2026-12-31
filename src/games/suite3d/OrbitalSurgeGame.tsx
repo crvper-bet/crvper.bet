@@ -165,7 +165,7 @@ export default function OrbitalSurgeGame({
           >
             {liveMult.toFixed(2)}×
           </div>
-          <div className="text-xs font-bold text-slate-300 mt-1">
+          <div className="inline-block px-3 py-0.5 rounded-full bg-[#070b12]/75 backdrop-blur-sm border border-slate-700/70 text-xs font-bold text-slate-100 mt-1.5 shadow">
             {bustedAt ? `Signal Ruptured at ${bustedAt.toFixed(2)}×` : phase === 'ACTIVE' ? 'Telemetry Ascending' : 'Ready to Launch'}
           </div>
         </div>

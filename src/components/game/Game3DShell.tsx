@@ -340,19 +340,38 @@ export default function Game3DShell({
       </header>
 
       <main className="flex-1 w-full max-w-lg sm:max-w-4xl mx-auto px-3 sm:px-4 pt-3 space-y-3 min-w-0">
-        {/* Fixed-Height 3D Canvas Viewport (Zero CLS) */}
+        {/* Tall Cinema 3D Viewport: Photorealistic 3D Plate + Transparent Live FX Canvas */}
         <div
           ref={canvasWrapRef}
-          className="game3d-stage relative w-full h-[215px] sm:h-[260px] rounded-2xl overflow-hidden shadow-[0_14px_36px_-16px_rgba(0,0,0,0.85)]"
+          className="game3d-stage relative w-full h-[250px] sm:h-[320px] rounded-2xl overflow-hidden shadow-[0_18px_42px_-16px_rgba(0,0,0,0.92)] border border-slate-700/60"
         >
+          {/* Layer 1: Photorealistic 3D Render Plate with gentle depth breathing (respects prefers-reduced-motion) */}
+          <img
+            src={`/assets/3d/${gameId}.jpg`}
+            alt=""
+            aria-hidden="true"
+            width={960}
+            height={540}
+            className={`absolute inset-0 w-full h-full object-cover object-center motion-safe:transition-transform motion-safe:duration-700 ease-out pointer-events-none select-none ${
+              phase === 'ACTIVE' ? 'motion-safe:scale-110 brightness-95' : 'motion-safe:scale-[1.03] brightness-[0.82]'
+            }`}
+          />
+
+          {/* Subtle calibrated slate vignette so interactive overlays & numbers stay crystal sharp */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-b from-[#070b12]/55 via-[#070b12]/25 to-[#070b12]/72 pointer-events-none"
+          />
+
+          {/* Layer 2: Live Transparent Volumetric 3D FX, Shockwaves & Coin Shower */}
           <canvas
             ref={canvasRef}
             aria-label={`${entry?.name || gameId} 3D stage`}
-            className="w-full h-full block"
+            className="relative z-[2] w-full h-full block"
           />
 
           {/* Phase Telemetry Pill */}
-          <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#070b12]/80 border border-slate-700/80 text-[10px] font-bold uppercase tracking-wider text-slate-200">
+          <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#070b12]/80 backdrop-blur-sm border border-slate-700/80 text-[10px] font-bold uppercase tracking-wider text-slate-200">
             <span
               className={`w-1.5 h-1.5 rounded-full ${
                 phase === 'ACTIVE'
