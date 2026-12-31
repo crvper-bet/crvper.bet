@@ -411,7 +411,7 @@ export default function WelcomeBonusModal({
               onClick={handleDismiss}
               disabled={confirming}
               aria-label="Close welcome bonus popup"
-              className="absolute top-3.5 right-3.5 z-10 w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:text-amber-100 bg-white/5 hover:bg-white/10 border border-white/10 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70 disabled:opacity-50"
+              className="absolute top-2.5 right-2.5 z-10 w-11 h-11 rounded-full flex items-center justify-center text-stone-400 hover:text-amber-100 bg-white/5 hover:bg-white/10 border border-white/10 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70 disabled:opacity-50"
             >
               <X className="w-3.5 h-3.5" />
             </button>

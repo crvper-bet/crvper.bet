@@ -6,6 +6,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
 import BrandLogo from '../components/BrandLogo';
+import { toUserFriendlyError } from '../services/errorMessages';
 
 export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) {
   const { login, register } = useAuth();
@@ -75,7 +76,7 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
       }
       if (onComplete) onComplete();
     } catch (err) {
-      setError(err.message || 'Authentication failed');
+      setError(toUserFriendlyError(err, 'Unable to complete sign in. Please check your details and try again.'));
     } finally {
       setLoading(false);
     }

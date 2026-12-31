@@ -9,7 +9,7 @@ import { sounds } from '../services/audio';
 import { compressImageToDataUrl, formatBytes } from '../services/imageUtils';
 import { encryptSensitiveField, decryptSensitiveField } from '../services/security';
 import { formatCurrency, formatDateTime } from '../services/formatters';
-import { StatusBadge } from '../components/ui/DesignSystem';
+import { StatusBadge, Skeleton } from '../components/ui/DesignSystem';
 
 const QUICK_AMOUNTS = [100, 200, 500, 1000, 2000, 5000];
 
@@ -615,14 +615,18 @@ export default function DepositPage({ onBack }) {
               {/* QR Image: original aspect ratio, centered, NO white border, NO unnecessary padding, NO cropping */}
               <div className="flex flex-col items-center justify-center">
                 {loadingSettings && !adminSettings?.qrImageUrl ? (
-                  <div className="flex flex-col items-center justify-center py-10 space-y-2 text-slate-400">
-                    <Loader2 className="w-7 h-7 text-blue-400 animate-spin" />
-                    <span className="text-xs font-semibold">Loading Official QR…</span>
+                  <div className="flex flex-col items-center justify-center py-6 space-y-2.5 w-full max-w-[260px]" aria-busy="true">
+                    <Skeleton className="w-[220px] h-[220px] rounded-2xl" />
+                    <Skeleton className="w-36 h-3 rounded-full" />
                   </div>
                 ) : adminSettings?.qrImageUrl ? (
                   <img
                     src={adminSettings.qrImageUrl}
                     alt="Official UPI Payment QR Code"
+                    width={300}
+                    height={300}
+                    loading="eager"
+                    decoding="async"
                     className="block w-full max-w-[260px] sm:max-w-[300px] h-auto object-contain mx-auto select-none"
                   />
                 ) : (
@@ -786,6 +790,10 @@ export default function DepositPage({ onBack }) {
                       <img
                         src={previewUrl}
                         alt="Payment screenshot preview"
+                        width={320}
+                        height={224}
+                        loading="lazy"
+                        decoding="async"
                         className="max-h-56 w-auto object-contain rounded-lg"
                       />
                     </div>

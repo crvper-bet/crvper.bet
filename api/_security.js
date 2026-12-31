@@ -209,8 +209,118 @@ export function getServiceSupabase() {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return null;
   return createClient(url, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false }
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init = {}) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(new Error('Upstream DB timeout')), 12_000);
+        return fetch(input, { ...init, signal: init.signal || controller.signal }).finally(() => clearTimeout(timer));
+      }
+    }
   });
+}
+
+export function hashPasswordScrypt(plain) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(plain), salt, 64).toString('hex');
+  return `scrypt$${salt}$${hash}`;
+}
+
+export function verifyPasswordScrypt(plain, stored) {
+  const s = String(stored || '');
+  if (s.startsWith('scrypt$')) {
+    const [, salt, expectedHex] = s.split('$');
+    if (!salt || !expectedHex) return false;
+    const derived = crypto.scryptSync(String(plain), salt, 64);
+    const expected = Buffer.from(expectedHex, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  }
+  // Legacy plaintext compatibility check (auto-upgraded to scrypt on successful login)
+  return timingSafeEqualStr(plain, s);
+}
+
+export function verifyPlayerRequest(req) {
+  const cookies = parseCookies(req);
+  const token = cookies.crvper_player_session;
+  const parsed = verifyPayloadToken(token);
+  if (parsed && parsed.role === 'player' && parsed.sub) return parsed;
+  const auth = String(req.headers?.authorization || '');
+  if (auth.startsWith('Bearer ')) {
+    const bearer = verifyPayloadToken(auth.slice(7).trim());
+    if (bearer && bearer.role === 'player' && bearer.sub) return bearer;
+  }
+  return null;
+}
+
+export function buildSessionCookie(name, value, maxAgeSeconds = 604800) {
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  return [
+    `${name}=${encodeURIComponent(value)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Strict',
+    `Max-Age=${maxAgeSeconds}`,
+    isProd ? 'Secure' : ''
+  ]
+    .filter(Boolean)
+    .join('; ');
+}
+
+export function checkRateLimitByKey(bucket, subjectKey, { max = 6, windowMs = 300_000 } = {}) {
+  const key = `${bucket}:${String(subjectKey || 'anon').slice(0, 80)}`;
+  const now = Date.now();
+  const prev = _rateStore.get(key) || [];
+  const active = prev.filter((ts) => now - ts < windowMs);
+  if (active.length >= max) {
+    return { allowed: false, retrySec: Math.max(1, Math.ceil((windowMs - (now - active[0])) / 1000)) };
+  }
+  active.push(now);
+  _rateStore.set(key, active);
+  return { allowed: true, remaining: max - active.length };
+}
+
+export async function checkPersistentIdempotency(sb, key, ttlSeconds = 86400) {
+  if (!key) return { duplicate: false };
+  const mem = checkAndRememberIdempotency(key, ttlSeconds * 1000);
+  if (mem.duplicate) return mem;
+  if (!sb) return { duplicate: false };
+  try {
+    const { data, error } = await sb.rpc('rpc_consume_idempotency_key', {
+      p_key: key,
+      p_ttl_seconds: ttlSeconds
+    });
+    if (!error && data?.duplicate) {
+      return { duplicate: true, result: data.result || {} };
+    }
+  } catch {
+    // Fallback to in-memory store until supabase-migration-security-lockdown.sql is applied
+  }
+  return { duplicate: false };
+}
+
+export async function withSafeRetry(fn, { retries = 2, baseDelayMs = 200 } = {}) {
+  let lastErr = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < retries) {
+        const wait = baseDelayMs * Math.pow(2, attempt) + Math.floor(Math.random() * 80);
+        await new Promise((r) => setTimeout(r, wait));
+      }
+    }
+  }
+  throw lastErr;
+}
+
+export function sanitizeLogMessage(msg) {
+  return String(msg || '')
+    .replace(/\b\d{10,15}\b/g, '[REDACTED_PHONE]')
+    .replace(/scrypt\$[a-f0-9]+\$[a-f0-9]+/gi, '[REDACTED_HASH]')
+    .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, 'Bearer [REDACTED]')
+    .slice(0, 300);
 }
 
 export async function readJsonBody(req) {

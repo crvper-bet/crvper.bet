@@ -32,8 +32,16 @@ function liveGameServerPlugin() {
           req.on('end', () => {
             try {
               const body = JSON.parse(raw || '{}');
-              const expectedU = process.env.ADMIN_USERNAME || 'crvvper';
-              const expectedP = process.env.ADMIN_PASSWORD || 'crvvper@123';
+              const expectedU = process.env.ADMIN_USERNAME;
+              const expectedP = process.env.ADMIN_PASSWORD;
+              if (!expectedU || !expectedP) {
+                res.statusCode = 503;
+                res.end(JSON.stringify({
+                  error: 'Set ADMIN_USERNAME and ADMIN_PASSWORD in your local .env before using local admin login.',
+                  code: 'ADMIN_ENV_MISSING'
+                }));
+                return;
+              }
               if (body.username === expectedU && body.password === expectedP) {
                 res.setHeader('Set-Cookie', 'crvper_dev_admin=1; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200');
                 res.statusCode = 200;

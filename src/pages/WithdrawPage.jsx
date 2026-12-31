@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
 import { compressImageToDataUrl } from '../services/imageUtils';
 import { AnimatedNumber, StatusBadge } from '../components/ui/DesignSystem';
+import { toUserFriendlyError } from '../services/errorMessages';
 
 export default function WithdrawPage({ onBack, onTriggerCompulsoryModal, onGoToDeposit }) {
   const { user, refreshUser } = useAuth();
@@ -140,7 +141,7 @@ export default function WithdrawPage({ onBack, onTriggerCompulsoryModal, onGoToD
       setSuccess(true);
       sounds.playWin();
     } catch (err) {
-      setError(err.message || 'Withdrawal failed. Please try again.');
+      setError(toUserFriendlyError(err, 'Withdrawal failed. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -368,7 +369,7 @@ export default function WithdrawPage({ onBack, onTriggerCompulsoryModal, onGoToD
                 <input type="file" accept="image/*" onChange={handleQrUpload} className="absolute inset-0 opacity-0 cursor-pointer" />
                 {qrUrl ? (
                   <div className="flex flex-col items-center">
-                    <img src={qrUrl} alt="Your QR" className="max-h-24 rounded-lg object-contain mb-1.5" />
+                    <img src={qrUrl} alt="Your QR" width={160} height={96} loading="lazy" decoding="async" className="max-h-24 rounded-lg object-contain mb-1.5" />
                     <span className="text-[11px] text-emerald-400 font-semibold">QR uploaded</span>
                   </div>
                 ) : (

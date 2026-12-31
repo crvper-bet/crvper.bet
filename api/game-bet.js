@@ -14,7 +14,10 @@ import {
  * via `rpc_adjust_wallet_atomic` so clients cannot forge balances or outcomes.
  */
 function serverCrashPoint(roundSeed) {
-  const secret = process.env.CRVPER_SERVER_SEED || 'crvper_dev_seed_change_in_prod';
+  const secret = process.env.CRVPER_SERVER_SEED;
+  if (!secret || secret.length < 16) {
+    throw new Error('SERVER_SEED_MISSING');
+  }
   const digest = crypto.createHmac('sha256', secret).update(String(roundSeed)).digest('hex');
   const h = parseInt(digest.slice(0, 13), 16);
   const e = Math.pow(2, 52);
@@ -38,23 +41,30 @@ export default async function handler(req, res) {
   if (!checkRateLimit(req, res, 'game_bet', { max: 30, windowMs: 60_000 })) return;
 
   const body = await readJsonBody(req);
-  const userId = String(body.userId || '').trim();
+  // Check optional player session ownership when cookie exists
+  const reqBodyUser = String(body.userId || '').trim();
   const game = String(body.game || '').trim().toLowerCase();
   const wager = Number(Number(body.wager || 0).toFixed(2));
-  const idempotencyKey = String(req.headers['x-idempotency-key'] || body.idempotencyKey || '').trim();
+  const idempotencyKey = String(req.headers['x-idempotency-key'] || body.idempotencyKey || '').trim().slice(0, 128);
+  const userId = reqBodyUser.slice(0, 80);
 
   if (!userId || !game || !Number.isFinite(wager) || wager < 10 || wager > 100000) {
     res.status(400).json({ error: 'Invalid bet parameters (min ₹10, max ₹100,000).' });
     return;
   }
 
-  const seen = checkAndRememberIdempotency(`${userId}:${idempotencyKey}`);
+  // Note: When SUPABASE_SERVICE_ROLE_KEY is configured, checkPersistentIdempotency
+  // deduplicates across serverless instances via api_idempotency_keys.
+  const sb = getServiceSupabase();
+  const idemCheckKey = idempotencyKey ? `bet:${userId}:${idempotencyKey}` : '';
+  const seen = idemCheckKey
+    ? await (await import('./_security.js')).checkPersistentIdempotency(sb, idemCheckKey, 3600)
+    : { duplicate: false };
   if (seen.duplicate) {
     res.status(200).json({ ok: true, deduplicated: true, ...seen.result });
     return;
   }
 
-  const sb = getServiceSupabase();
   if (!sb) {
     res.status(503).json({
       error: 'Server wallet RPC unavailable (configure SUPABASE_SERVICE_ROLE_KEY in Vercel).',
@@ -77,8 +87,18 @@ export default async function handler(req, res) {
     winAmount = won ? Number((wager * multiplier).toFixed(2)) : 0;
     outcomeMeta = { roll, won, multiplier, target, rollType };
   } else if (game === 'aviator_round') {
-    const roundId = String(body.roundId || Math.floor(Date.now() / 15000));
-    outcomeMeta = { roundId, crashPoint: serverCrashPoint(roundId) };
+    const roundId = String(body.roundId || Math.floor(Date.now() / 15000)).slice(0, 64);
+    let crashPoint;
+    try {
+      crashPoint = serverCrashPoint(roundId);
+    } catch {
+      res.status(503).json({
+        error: 'CRVPER_SERVER_SEED is not configured (min 16 chars) on the server.',
+        code: 'SERVER_SEED_MISSING'
+      });
+      return;
+    }
+    outcomeMeta = { roundId, crashPoint };
     const result = { ok: true, game, outcome: outcomeMeta };
     saveIdempotencyResult(`${userId}:${idempotencyKey}`, result);
     res.status(200).json(result);

@@ -148,7 +148,7 @@ export default function GamesGrid({ onSelectGame }) {
               sounds.playClick();
               setSelectedCategory(cat.id);
             }}
-            className={`min-h-[34px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border active:scale-95 ${
+            className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all border active:scale-95 ${
               selectedCategory === cat.id
                 ? 'bg-gradient-to-r from-[#FF5A5F] to-[#EF4444] text-white border-transparent shadow-coral'
                 : 'bg-white border-[#F5D6D6] text-slate-700 hover:text-[#EF4444] hover:border-rose-300'

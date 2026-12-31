@@ -3,8 +3,9 @@ import {
   setApiSecurityHeaders,
   checkRateLimit,
   timingSafeEqualStr,
-  checkAndRememberIdempotency,
+  checkPersistentIdempotency,
   saveIdempotencyResult,
+  getServiceSupabase,
   readJsonBody
 } from './_security.js';
 
@@ -50,7 +51,8 @@ export default async function handler(req, res) {
     return;
   }
 
-  const seen = checkAndRememberIdempotency(`wh:${eventId}`, 24 * 3600 * 1000);
+  const sb = getServiceSupabase();
+  const seen = await checkPersistentIdempotency(sb, `wh:${eventId}`, 24 * 3600);
   if (seen.duplicate) {
     res.status(200).json({ ok: true, deduplicated: true, eventId });
     return;

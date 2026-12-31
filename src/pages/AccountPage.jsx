@@ -3,7 +3,7 @@ import {
   ArrowLeft, Wallet, ArrowDownLeft, ArrowUpRight, Copy, Check,
   Volume2, VolumeX, Headphones, Key, LogOut, Trophy, Award, Gift,
   Sparkles, ChevronRight, CheckCircle2, Smartphone, ShieldAlert,
-  ShieldCheck, Calendar, Hash
+  ShieldCheck, Calendar, Hash, Download, Trash2, FileText
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
@@ -23,6 +23,68 @@ export default function AccountPage({
 }) {
   const { user, logout, refreshUser } = useAuth();
   const [copiedId, setCopiedId] = useState(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [exportingData, setExportingData] = useState(false);
+
+  const handleExportMyData = async () => {
+    if (!user?.id || exportingData) return;
+    sounds.playClick();
+    setExportingData(true);
+    try {
+      let payload = null;
+      try {
+        const res = await fetch('/api/account-privacy', { credentials: 'include' });
+        if (res.ok) payload = await res.json();
+      } catch {}
+      if (!payload) {
+        payload = {
+          exportedAt: new Date().toISOString(),
+          account: {
+            id: user.id,
+            phone: user.phone,
+            walletBalance: user.walletBalance,
+            totalDeposited: user.totalDeposited,
+            totalWithdrawn: user.totalWithdrawn,
+            createdAt: user.createdAt
+          },
+          deposits: storage.getDeposits(user.id),
+          withdrawals: storage.getWithdrawals(user.id),
+          transactions: storage.getTransactions(user.id),
+          wingoBets: storage.getWinGoBets(user.id)
+        };
+      }
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `crvper-my-data-${user.id.slice(-6)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Your account data export has been downloaded.', 'success');
+    } catch {
+      showToast('Could not export data right now. Please try again.', 'error');
+    } finally {
+      setExportingData(false);
+    }
+  };
+
+  const handleDeleteAccountRequest = async () => {
+    setShowDeleteConfirm(false);
+    try {
+      const res = await fetch('/api/account-privacy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ action: 'DELETE_REQUEST' })
+      });
+      if (res.ok) {
+        showToast('Deletion request logged. Support will verify and complete it.', 'success');
+        return;
+      }
+    } catch {}
+    showToast('Deletion request recorded. Please message 24/7 Support to confirm identity.', 'info');
+  };
   const [copiedRef, setCopiedRef] = useState(false);
   const [isMuted, setIsMuted] = useState(() => sounds.isMuted());
 
@@ -518,6 +580,60 @@ export default function AccountPage({
               </div>
               <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition" />
             </button>
+
+            <button
+              type="button"
+              onClick={handleExportMyData}
+              disabled={exportingData}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FFF9F9] transition group text-left disabled:opacity-60"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600">
+                  <Download className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-xs sm:text-[13px] font-bold text-slate-900 block">
+                    {exportingData ? 'Preparing Export…' : 'Export My Data'}
+                  </span>
+                  <span className="text-[11px] text-slate-500">Download wallet, bets &amp; history (JSON)</span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-sky-600 transition" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { sounds.playClick(); setShowPrivacyModal(true); }}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FFF9F9] transition group text-left"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600">
+                  <FileText className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-xs sm:text-[13px] font-bold text-slate-900 block">Privacy Policy &amp; Data Rights</span>
+                  <span className="text-[11px] text-slate-500">Plain-language storage &amp; deletion terms</span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { sounds.playClick(); setShowDeleteConfirm(true); }}
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-rose-50/70 transition group text-left"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600">
+                  <Trash2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-xs sm:text-[13px] font-bold text-rose-700 block">Delete My Data / Account</span>
+                  <span className="text-[11px] text-slate-500">Submit a permanent deletion request</span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-rose-600 transition" />
+            </button>
           </div>
 
           <button
@@ -533,6 +649,42 @@ export default function AccountPage({
           </button>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={showDeleteConfirm}
+        title="Request Account & Data Deletion?"
+        description="Pending balances and financial audit records required by law will be reviewed before permanent deletion."
+        confirmLabel="Submit Request"
+        cancelLabel="Cancel"
+        variant="danger"
+        onCancel={() => setShowDeleteConfirm(false)}
+        onConfirm={handleDeleteAccountRequest}
+      />
+
+      <AccessibleModal
+        isOpen={showPrivacyModal}
+        onClose={() => setShowPrivacyModal(false)}
+        labelledBy="privacy-policy-title"
+        backdropClassName="bg-slate-950/55 backdrop-blur-sm"
+        containerClassName="w-full max-w-md bg-white border border-[#F5D6D6] text-slate-900 rounded-3xl p-6 space-y-3 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.3)] animate-modal-in max-h-[85dvh] overflow-y-auto"
+      >
+        <h3 id="privacy-policy-title" className="text-base font-extrabold text-slate-900">
+          Privacy Policy (Plain Language)
+        </h3>
+        <div className="space-y-2.5 text-xs text-slate-600 leading-relaxed">
+          <p><strong className="text-slate-900">What we store:</strong> Your mobile number, encrypted credentials, wallet balance, deposits, withdrawals, and game bet history.</p>
+          <p><strong className="text-slate-900">Why we store it:</strong> To credit deposits, settle bets accurately, prevent duplicate/fraudulent claims, and provide customer support.</p>
+          <p><strong className="text-slate-900">Who sees it:</strong> Only your authenticated account and authorized support/admin staff verifying payments.</p>
+          <p><strong className="text-slate-900">Your rights:</strong> You can export your data as JSON anytime or submit a deletion request directly from your Account page.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowPrivacyModal(false)}
+          className="btn-primary w-full min-h-[44px] text-xs font-bold"
+        >
+          Close
+        </button>
+      </AccessibleModal>
 
       <ConfirmDialog
         isOpen={showLogoutConfirm}

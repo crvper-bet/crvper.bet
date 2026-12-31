@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useAuth } from './context/AuthContext';
 
-// Persistent Shell & Chrome
+// Persistent Shell & Chrome (always eagerly loaded for 0ms shell & BottomNav)
 import AppShell from './components/AppShell';
 import Navbar from './components/Navbar';
 import BannerCarousel from './components/BannerCarousel';
@@ -13,22 +13,34 @@ import CompulsoryDepositModal from './components/CompulsoryDepositModal';
 import ProfileModal from './components/ProfileModal';
 import ActivityView from './components/ActivityView';
 
-// Pages
-import AuthPage from './pages/AuthPage';
-import DepositPage from './pages/DepositPage';
-import WithdrawPage from './pages/WithdrawPage';
-import AdminPage from './pages/AdminPage';
-import PromoterPage from './pages/PromoterPage';
-import WalletPage from './pages/WalletPage';
-import AccountPage from './pages/AccountPage';
+// Lazy-loaded Pages & Games (#07 JS Bundle Splitting — smaller initial mobile payload)
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const DepositPage = lazy(() => import('./pages/DepositPage'));
+const WithdrawPage = lazy(() => import('./pages/WithdrawPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const PromoterPage = lazy(() => import('./pages/PromoterPage'));
+const WalletPage = lazy(() => import('./pages/WalletPage'));
+const AccountPage = lazy(() => import('./pages/AccountPage'));
 
-// Games
-import MinesGame from './games/MinesGame';
-import WinGoGame from './games/WinGoGame';
-import AviatorGame from './games/AviatorGame';
-import NeonTowerGame from './games/NeonTowerGame';
-import QuantumDiceGame from './games/QuantumDiceGame';
-import PlinkoGame from './games/PlinkoGame';
+const MinesGame = lazy(() => import('./games/MinesGame'));
+const WinGoGame = lazy(() => import('./games/WinGoGame'));
+const AviatorGame = lazy(() => import('./games/AviatorGame'));
+const NeonTowerGame = lazy(() => import('./games/NeonTowerGame'));
+const QuantumDiceGame = lazy(() => import('./games/QuantumDiceGame'));
+const PlinkoGame = lazy(() => import('./games/PlinkoGame'));
+
+function RouteLoadingSkeleton() {
+  return (
+    <div className="max-w-lg sm:max-w-5xl mx-auto p-4 space-y-4 animate-fade-in" aria-busy="true" aria-label="Loading view">
+      <div className="h-12 w-full rounded-2xl skeleton-shimmer" />
+      <div className="h-44 w-full rounded-3xl skeleton-shimmer" />
+      <div className="grid grid-cols-2 gap-3">
+        <div className="h-24 rounded-2xl skeleton-shimmer" />
+        <div className="h-24 rounded-2xl skeleton-shimmer" />
+      </div>
+    </div>
+  );
+}
 
 import { realtimeSync } from './services/realtimeSync';
 import { wingoBackgroundSettler } from './services/wingoBackgroundSettler';
@@ -461,7 +473,9 @@ export default function App() {
         onOpenSupport={() => setSupportModalOpen(true)}
       >
         <SectionErrorBoundary name="Active View">
-          {renderContent()}
+          <Suspense fallback={<RouteLoadingSkeleton />}>
+            {renderContent()}
+          </Suspense>
         </SectionErrorBoundary>
       </AppShell>
 

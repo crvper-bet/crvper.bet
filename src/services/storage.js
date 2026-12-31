@@ -1821,7 +1821,7 @@ export const storage = {
     return userId ? list.filter(d => String(d.userId) === String(userId)) : list;
   },
 
-  async getDepositsAsync({ userId = null, includeScreenshots = false, limit = 150 } = {}) {
+  async getDepositsAsync({ userId = null, includeScreenshots = false, limit = 50 } = {}) {
     if (isSupabaseReady()) {
       try {
         const columns = includeScreenshots
@@ -2083,15 +2083,19 @@ export const storage = {
     dep.approvedAt = now;
     safeStorageSet(STORAGE_KEYS.DEPOSITS, deposits);
 
-    // Credit wallet and separated balances
-    let users = await this.getUsersAsync();
+    // Credit wallet and separated balances (single-row lookup eliminates full-table N+1 fetch)
+    let users = this.getUsers();
     let uIdx = users.findIndex(u => u.id === dep.userId);
-    if (uIdx === -1 && isSupabaseReady()) {
+    if (isSupabaseReady()) {
       try {
         const { data: dbUser } = await supabase.from('users').select('*').eq('id', dep.userId).maybeSingle();
         if (dbUser) {
-          users.push(dbUserToApp(dbUser));
-          uIdx = users.length - 1;
+          const mappedUser = dbUserToApp(dbUser);
+          if (uIdx !== -1) users[uIdx] = mappedUser;
+          else {
+            users.push(mappedUser);
+            uIdx = users.length - 1;
+          }
         }
       } catch {}
     }

@@ -2,7 +2,12 @@ import {
   setApiSecurityHeaders,
   checkRateLimit,
   getServiceSupabase,
-  readJsonBody
+  readJsonBody,
+  verifyAdminRequest,
+  verifyPlayerRequest,
+  verifyServiceAuth,
+  withSafeRetry,
+  sanitizeLogMessage
 } from './_security.js';
 import {
   getLiveWinGoState,
@@ -11,9 +16,9 @@ import {
 
 /**
  * Server-Authoritative Idempotent WinGo Settlement Endpoint.
- * Computes exact deterministic outcomes from UTC round clocks and settles
- * overdue `pending` bets via `rpc_settle_wingo_bet` inside DB transactions.
- * Safe to invoke from background polling, app focus, or Vercel Cron.
+ * - Enforces ownership/auth when settling a specific user's bets if configured.
+ * - Settles due pending bets in bounded parallel batches (eliminates sequential N+1 loop).
+ * - Uses retry/backoff for transient DB errors (safe because rpc_settle_wingo_bet is strictly idempotent).
  */
 export default async function handler(req, res) {
   setApiSecurityHeaders(res);
@@ -33,15 +38,28 @@ export default async function handler(req, res) {
   if (!sb) {
     res.status(503).json({
       ok: false,
-      error: 'Server wallet RPC unavailable (configure SUPABASE_SERVICE_ROLE_KEY in Vercel).',
+      error: 'Settlement service is temporarily unavailable.',
       code: 'SERVICE_KEY_MISSING'
     });
     return;
   }
 
   const body = req.method === 'POST' ? await readJsonBody(req) : {};
-  const userId = String(body.userId || req.query?.userId || '').trim() || null;
-  const specificBetId = String(body.betId || req.query?.betId || '').trim() || null;
+  const requestedUserId = String(body.userId || req.query?.userId || '').trim().slice(0, 80) || null;
+  const specificBetId = String(body.betId || req.query?.betId || '').trim().slice(0, 80) || null;
+
+  // Ownership check: if caller holds a player session cookie, scope strictly to their own userId
+  const adminSession = verifyAdminRequest(req);
+  const serviceAuth = verifyServiceAuth(req);
+  const playerSession = verifyPlayerRequest(req);
+  const isPrivileged = Boolean(adminSession || serviceAuth?.ok);
+
+  if (requestedUserId && playerSession && !isPrivileged && playerSession.sub !== requestedUserId) {
+    res.status(403).json({ ok: false, error: 'Forbidden: cannot settle another user\'s bets.' });
+    return;
+  }
+
+  const userId = isPrivileged ? requestedUserId : (playerSession?.sub || requestedUserId);
   const nowMs = Date.now();
 
   try {
@@ -50,49 +68,70 @@ export default async function handler(req, res) {
       .select('id,user_id,duration_sec,round_number,round_id,status')
       .eq('status', 'pending')
       .order('placed_at', { ascending: true })
-      .limit(100);
+      .limit(50);
 
     if (userId) query = query.eq('user_id', userId);
     if (specificBetId) query = query.eq('id', specificBetId);
 
     const { data: pendingBets, error } = await query;
     if (error) {
-      res.status(500).json({ ok: false, error: error.message });
+      console.error('[wingo-settle] query error:', sanitizeLogMessage(error.message));
+      res.status(500).json({ ok: false, error: 'Unable to load pending rounds right now.' });
       return;
     }
 
-    const settled = [];
+    const dueBets = [];
     const skipped = [];
 
     for (const bet of pendingBets || []) {
       const durationSec = Number(bet.duration_sec) || 60;
       const live = getLiveWinGoState(nowMs, durationSec);
       const betRound = Number(bet.round_number);
-
-      // Only settle rounds that have closed and rolled over
       if (!Number.isFinite(betRound) || betRound >= live.roundNumber) {
         skipped.push({ id: bet.id, reason: 'round_open' });
-        continue;
-      }
-
-      const outcome = getWinGoOutcomeForRound(betRound, durationSec);
-      const { data: rpcRes, error: rpcErr } = await sb.rpc('rpc_settle_wingo_bet', {
-        p_bet_id: bet.id,
-        p_result_num: outcome.num,
-        p_result_color: outcome.color,
-        p_result_size: outcome.size,
-        p_result_is_violet: outcome.isViolet
-      });
-
-      if (rpcErr) {
-        skipped.push({ id: bet.id, reason: rpcErr.message });
       } else {
-        settled.push({
-          id: bet.id,
-          alreadySettled: Boolean(rpcRes?.already_settled),
-          bet: rpcRes?.bet || null,
-          newBalance: rpcRes?.new_balance
-        });
+        dueBets.push({ bet, durationSec, betRound });
+      }
+    }
+
+    // Bounded batch parallelism (5 at a time) eliminates sequential N+1 latency without exhausting DB pool
+    const settled = [];
+    const BATCH_SIZE = 5;
+    for (let i = 0; i < dueBets.length; i += BATCH_SIZE) {
+      const chunk = dueBets.slice(i, i + BATCH_SIZE);
+      const results = await Promise.allSettled(
+        chunk.map(({ bet, durationSec, betRound }) => {
+          const outcome = getWinGoOutcomeForRound(betRound, durationSec);
+          return withSafeRetry(
+            () =>
+              sb.rpc('rpc_settle_wingo_bet', {
+                p_bet_id: bet.id,
+                p_result_num: outcome.num,
+                p_result_color: outcome.color,
+                p_result_size: outcome.size,
+                p_result_is_violet: outcome.isViolet
+              }),
+            { retries: 2, baseDelayMs: 180 }
+          ).then((r) => ({ bet, r }));
+        })
+      );
+
+      for (const item of results) {
+        if (item.status === 'rejected') {
+          skipped.push({ reason: 'settlement_retry_exhausted' });
+          continue;
+        }
+        const { bet, r } = item.value;
+        if (r.error) {
+          skipped.push({ id: bet.id, reason: 'rpc_error' });
+        } else {
+          settled.push({
+            id: bet.id,
+            alreadySettled: Boolean(r.data?.already_settled),
+            bet: r.data?.bet || null,
+            newBalance: r.data?.new_balance
+          });
+        }
       }
     }
 
@@ -105,6 +144,7 @@ export default async function handler(req, res) {
       skipped
     });
   } catch (err) {
-    res.status(500).json({ ok: false, error: err?.message || 'Settlement failed' });
+    console.error('[wingo-settle] error:', sanitizeLogMessage(err?.message));
+    res.status(500).json({ ok: false, error: 'Settlement failed. Please try again.' });
   }
 }

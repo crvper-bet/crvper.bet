@@ -34,12 +34,20 @@ export default async function handler(req, res) {
     return;
   }
 
-  // DELETE: logout and clear HttpOnly session cookie
+  // DELETE: logout and clear HttpOnly session cookie (always mirror Secure flag in production)
   if (req.method === 'DELETE') {
-    res.setHeader(
-      'Set-Cookie',
-      'crvper_admin_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'
-    );
+    const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+    const clearFlags = [
+      'crvper_admin_session=',
+      'Path=/',
+      'HttpOnly',
+      'SameSite=Strict',
+      'Max-Age=0',
+      isProd ? 'Secure' : ''
+    ]
+      .filter(Boolean)
+      .join('; ');
+    res.setHeader('Set-Cookie', clearFlags);
     res.status(200).json({ authenticated: false });
     return;
   }
@@ -49,8 +57,8 @@ export default async function handler(req, res) {
     if (!checkRateLimit(req, res, 'admin_login', { max: 8, windowMs: 300_000 })) return;
 
     const body = await readJsonBody(req);
-    const username = String(body.username || '').trim();
-    const password = String(body.password || '').trim();
+    const username = String(body.username || '').trim().slice(0, 64);
+    const password = String(body.password || '').trim().slice(0, 128);
 
     const expectedUser = process.env.ADMIN_USERNAME;
     const expectedPass = process.env.ADMIN_PASSWORD;

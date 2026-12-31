@@ -1,0 +1,40 @@
+name: Daily Database Backup
+
+on:
+  schedule:
+    - cron: '15 2 * * *' # Daily 02:15 UTC (07:45 IST)
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check SUPABASE_DB_URL secret
+        id: check
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::SUPABASE_DB_URL secret not configured. Add it in GitHub Repo Settings -> Secrets to enable daily pg_dump backups."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run pg_dump (compressed)
+        if: steps.check.outputs.configured == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          STAMP=$(date -u +"%Y%m%d_%H%M%S")
+          pg_dump --format=custom --no-owner --no-privileges "$SUPABASE_DB_URL" > "crvper_backup_${STAMP}.dump"
+          ls -lh "crvper_backup_${STAMP}.dump"
+
+      - name: Upload encrypted backup artifact (30-day retention)
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: crvper-db-backup-${{ github.run_id }}
+          path: crvper_backup_*.dump
+          retention-days: 30

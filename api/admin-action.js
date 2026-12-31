@@ -4,9 +4,10 @@ import {
   verifyAdminRequest,
   getServiceSupabase,
   readJsonBody,
-  checkAndRememberIdempotency,
+  checkPersistentIdempotency,
   saveIdempotencyResult,
-  getClientIp
+  getClientIp,
+  sanitizeLogMessage
 } from './_security.js';
 
 /**
@@ -34,14 +35,14 @@ export default async function handler(req, res) {
     return;
   }
 
-  const idemKey = String(req.headers['x-idempotency-key'] || '').trim();
-  const seen = checkAndRememberIdempotency(idemKey);
+  const sb = getServiceSupabase();
+  const idemKey = String(req.headers['x-idempotency-key'] || '').trim().slice(0, 128);
+  const seen = await checkPersistentIdempotency(sb, idemKey ? `adm:${idemKey}` : '', 86400);
   if (seen.duplicate) {
     res.status(200).json({ ok: true, deduplicated: true, ...seen.result });
     return;
   }
 
-  const sb = getServiceSupabase();
   if (!sb) {
     res.status(503).json({
       error: 'SUPABASE_SERVICE_ROLE_KEY is not configured on the server.',
@@ -81,13 +82,14 @@ export default async function handler(req, res) {
       }).catch(() => {});
 
       const result = { action, data };
-      saveIdempotencyResult(idemKey, result);
+      saveIdempotencyResult(idemKey ? `adm:${idemKey}` : '', result);
       res.status(200).json({ ok: true, ...result });
       return;
     }
 
     res.status(400).json({ error: 'Unsupported admin action.' });
   } catch (err) {
-    res.status(500).json({ error: err?.message || 'Admin gateway failed.' });
+    console.error('[admin-action] error:', sanitizeLogMessage(err?.message));
+    res.status(500).json({ error: 'Admin action could not be completed. Please try again.' });
   }
 }
