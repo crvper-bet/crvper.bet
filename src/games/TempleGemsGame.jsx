@@ -22,8 +22,11 @@ import GameResultNotification, {
 } from '../components/game/GameResultNotification.tsx';
 import { TempleGemSymbol } from '../components/game/TempleGemsSymbols';
 import {
+  TempleGemsDrum3D,
+  MultiplierDrum3D
+} from '../components/game/TempleGemsDrum';
+import {
   EXTRA_BET_MULTIPLIER,
-  MULTIPLIER_VALUES,
   MULTIPLIER_WEIGHTS_EXTRA,
   MULTIPLIER_WEIGHTS_STANDARD,
   PAYLINES,
@@ -31,6 +34,7 @@ import {
   SYMBOL_IDS,
   SYMBOLS,
   TEMPLE_GEMS_NAME,
+  analyzeNearMiss,
   computeExpectedMultiplier,
   getSymbolPayoutForDisplay,
   getTempleGemsHistory,
@@ -100,16 +104,25 @@ class TempleGemsSynth {
     } catch {}
   }
 
-  tick() {
-    this.tone(620, 410, 0.025, 'triangle', 0.04);
+  tick(rpmFactor = 1) {
+    this.tone(540 + rpmFactor * 160, 380, 0.022, 'triangle', 0.036);
   }
 
   reelStop(idx) {
-    const base = 180 + idx * 55;
-    this.tone(base, 95, 0.085, 'triangle', 0.11);
+    const base = 170 + idx * 52;
+    this.tone(base, 88, 0.095, 'triangle', 0.12);
     if (idx === 3) {
-      this.tone(540, 880, 0.12, 'sine', 0.08, 0.02);
+      this.tone(520, 860, 0.13, 'sine', 0.085, 0.02);
     }
+  }
+
+  nearMissHum() {
+    this.tone(196, 262, 0.24, 'sine', 0.07);
+    this.tone(294, 330, 0.22, 'triangle', 0.045, 0.06);
+  }
+
+  deadThud() {
+    this.tone(132, 64, 0.16, 'sine', 0.09);
   }
 
   multChime(mult) {
@@ -157,6 +170,12 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
   const [displayWin, setDisplayWin] = useState(0);
   const [flyingMult, setFlyingMult] = useState(null);
   const [anticipation, setAnticipation] = useState(false);
+  const [isDeadSpin, setIsDeadSpin] = useState(false);
+  const [deadShake, setDeadShake] = useState(false);
+  const [lastOutcomeNote, setLastOutcomeNote] = useState(null); // { kind: 'loss'|'near', text }
+  const [showPaylines, setShowPaylines] = useState(false);
+  const [previewLineId, setPreviewLineId] = useState(null);
+  const [boardSnapshotRound, setBoardSnapshotRound] = useState(null);
 
   const [baseStake, setBaseStake] = useState(getLastStake);
   const [extraBet, setExtraBet] = useState(false);
@@ -282,6 +301,10 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
     setDisplayWin(0);
     setFlyingMult(null);
     setAnticipation(false);
+    setIsDeadSpin(false);
+    setDeadShake(false);
+    setLastOutcomeNote(null);
+    setPreviewLineId(null);
     setPhase('VALIDATING_BET');
 
     const roundId = makeTempleGemsRoundId(nonce);
@@ -316,23 +339,15 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
     setReelSpinning([true, true, true, true]);
     setReelBounced([false, false, false, false]);
 
-    // Rapid motion-blur scroll previews while reels spin
+    // True 3D drum rotation handles visual scroll; emit RPM-scaled tick sound cues only
     if (spinTickIntervalRef.current) window.clearInterval(spinTickIntervalRef.current);
+    let tickCount = 0;
     spinTickIntervalRef.current = window.setInterval(() => {
-      synth.tick();
-      setGrid([
-        [0, 1, 2].map(() => SYMBOL_IDS[Math.floor(Math.random() * SYMBOL_IDS.length)]),
-        [0, 1, 2].map(() => SYMBOL_IDS[Math.floor(Math.random() * SYMBOL_IDS.length)]),
-        [0, 1, 2].map(() => SYMBOL_IDS[Math.floor(Math.random() * SYMBOL_IDS.length)])
-      ]);
-      setMultReel([
-        MULTIPLIER_VALUES[Math.floor(Math.random() * MULTIPLIER_VALUES.length)],
-        MULTIPLIER_VALUES[Math.floor(Math.random() * MULTIPLIER_VALUES.length)],
-        MULTIPLIER_VALUES[Math.floor(Math.random() * MULTIPLIER_VALUES.length)]
-      ]);
-    }, turbo ? 55 : 80);
+      tickCount += 1;
+      synth.tick(Math.max(0.4, 1.3 - tickCount * 0.05));
+    }, turbo ? 65 : 95);
 
-    const stopTimes = turbo ? [180, 290, 410, 560] : [480, 760, 1060, 1460];
+    const stopTimes = turbo ? [240, 380, 520, 720] : [580, 880, 1180, 1580];
 
     const stopReel = (colIdx, ms) =>
       new Promise((resolve) => {
@@ -364,7 +379,7 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
           synth.reelStop(colIdx);
           schedule(
             () => setReelBounced((prev) => prev.map((v, i) => (i === colIdx ? false : v))),
-            260
+            320
           );
           resolve();
         }, ms);
@@ -387,6 +402,7 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
     setNonce((n) => n + 1);
 
     if (out.payoutInr > 0) {
+      setIsDeadSpin(false);
       setWinningCells(out.winningCells);
       setWinningLines(out.winningLines);
       setFlyingMult(`${out.activeMultiplier}×`);
@@ -415,6 +431,19 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
 
       await new Promise((r) => schedule(r, turbo ? 520 : 1250));
       setFlyingMult(null);
+    } else {
+      // Unmistakable dead-spin feedback: dim tiles, micro-shake, near-miss or 0/5 reason
+      const nm = out.nearMiss || analyzeNearMiss(out.grid);
+      setIsDeadSpin(true);
+      setDeadShake(true);
+      setLastOutcomeNote(
+        nm
+          ? { kind: 'near', text: nm.message }
+          : { kind: 'loss', text: 'NO LINE MATCH • 0/5 Lines Hit' }
+      );
+      if (nm) synth.nearMissHum();
+      else synth.deadThud();
+      schedule(() => setDeadShake(false), 180);
     }
 
     inFlightRef.current = false;
@@ -465,6 +494,28 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
   };
 
   const activeWeightTable = extraBet ? MULTIPLIER_WEIGHTS_EXTRA : MULTIPLIER_WEIGHTS_STANDARD;
+  const activePreviewLine = useMemo(
+    () => PAYLINES.find((l) => l.id === previewLineId) || null,
+    [previewLineId]
+  );
+
+  // Precompute Sets of winning/preview row indices per column for 3D drum rendering
+  const winRowsByCol = useMemo(() => {
+    const arr = [new Set(), new Set(), new Set()];
+    winningCells.forEach((key) => {
+      const [c, r] = key.split('-').map(Number);
+      if (arr[c]) arr[c].add(r);
+    });
+    return arr;
+  }, [winningCells]);
+
+  const previewRowsByCol = useMemo(() => {
+    const arr = [new Set(), new Set(), new Set()];
+    if (activePreviewLine) {
+      activePreviewLine.rows.forEach((r, c) => arr[c]?.add(r));
+    }
+    return arr;
+  }, [activePreviewLine]);
 
   return (
     <div className="min-h-[100dvh] w-full bg-[#07090d] text-slate-100 flex flex-col select-none pb-6">
@@ -543,19 +594,23 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
 
       {/* Main Portrait Game Cabinet */}
       <main className="flex-1 w-full max-w-[460px] mx-auto px-3 pt-3 space-y-3">
-        {/* Win Banner Strip / Anticipation Aura */}
+        {/* 3D Temple Cabinet Frame */}
         <div
-          className={`relative rounded-3xl p-2.5 sm:p-3 border bg-gradient-to-b from-[#0f241c] via-[#0b1218] to-[#07090d] transition-all duration-300 overflow-hidden ${
+          className={`relative rounded-3xl p-2.5 sm:p-3 border bg-gradient-to-b from-[#0f241c] via-[#0a1016] to-[#06080c] transition-all duration-300 overflow-hidden ${
+            deadShake ? 'motion-safe:animate-crv-shake' : ''
+          } ${
             anticipation
               ? 'border-amber-400 shadow-[0_0_28px_rgba(234,179,8,0.32)] motion-safe:scale-[1.01]'
               : winningCells.length > 0
-              ? 'border-[#22c55e] shadow-[0_0_26px_rgba(34,197,94,0.28)]'
+              ? 'border-[#22c55e] shadow-[0_0_26px_rgba(34,197,94,0.32)]'
+              : isDeadSpin
+              ? 'border-rose-500/45 shadow-[0_0_18px_rgba(244,63,94,0.16)]'
               : 'border-amber-500/35 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.9)]'
           }`}
         >
           {/* Particle burst overlay */}
           {particles.length > 0 && (
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
               {particles.map((pt) => (
                 <span
                   key={pt.id}
@@ -572,148 +627,161 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
             </div>
           )}
 
-          {/* Top Status Row inside Cabinet */}
-          <div className="flex items-center justify-between mb-2 px-1">
-            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+          {/* Top Status Row + Interactive 5-Lines Toggle */}
+          <div className="flex items-center justify-between gap-2 mb-2 px-1">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-300 min-w-0">
               <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  isBusy ? 'bg-amber-400 animate-pulse' : 'bg-[#22c55e]'
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  isBusy ? 'bg-amber-400 animate-pulse' : isDeadSpin ? 'bg-amber-500' : 'bg-[#22c55e]'
                 }`}
               />
-              <span>{phase.replace(/_/g, ' ')}</span>
-              <span className="text-slate-500 tabular-nums">• #{nonce}</span>
+              <span className="truncate">{phase.replace(/_/g, ' ')}</span>
+              <span className="text-slate-500 tabular-nums shrink-0">• #{nonce}</span>
             </div>
 
-            <div className="text-xs font-extrabold tabular-nums">
+            <div className="flex items-center gap-1.5 shrink-0">
               {displayWin > 0 ? (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#16a34a] text-white shadow-[0_0_12px_rgba(34,197,94,0.5)]">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#16a34a] text-white text-xs font-extrabold tabular-nums shadow-[0_0_12px_rgba(34,197,94,0.5)]">
                   WIN ₹{formatInr(displayWin)}
                 </span>
               ) : (
-                <span className="text-amber-300/90 text-[11px]">
-                  5 Lines • Up to 15× Rail
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowPaylines((v) => !v)}
+                  className={`px-2 py-0.5 rounded-full border text-[10px] font-bold transition whitespace-nowrap ${
+                    showPaylines
+                      ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                      : 'bg-[#070b10] border-slate-700 text-amber-300/90 hover:border-amber-400/50'
+                  }`}
+                >
+                  {showPaylines ? 'Hide Lines' : '5 Lines'}
+                </button>
               )}
             </div>
           </div>
 
-          {/* 3×3 Main Grid + Column 4 Multiplier Reel */}
-          <div className="relative grid grid-cols-[1fr_1fr_1fr_0.78fr] gap-1.5 sm:gap-2 items-stretch">
-            {/* Active Center Row Highlight Guide */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-[-4px] top-1/3 bottom-1/3 rounded-xl border border-amber-400/50 bg-amber-400/[0.04] z-10"
-            />
+          {/* Interactive 5-Payline Geometry Preview Strip */}
+          {showPaylines && (
+            <div className="grid grid-cols-5 gap-1.5 mb-2.5 p-1.5 rounded-2xl bg-[#070b10]/90 border border-slate-800">
+              {PAYLINES.map((line) => {
+                const selected = previewLineId === line.id;
+                return (
+                  <button
+                    key={line.id}
+                    type="button"
+                    onMouseEnter={() => setPreviewLineId(line.id)}
+                    onMouseLeave={() => setPreviewLineId(null)}
+                    onClick={() => setPreviewLineId(selected ? null : line.id)}
+                    className={`rounded-xl py-1 px-1 border flex flex-col items-center gap-1 transition ${
+                      selected
+                        ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                        : 'bg-[#0d131a] border-slate-800 text-slate-400 hover:border-slate-600'
+                    }`}
+                  >
+                    <svg viewBox="0 0 30 24" className="w-7 h-5" aria-hidden="true">
+                      {[0, 1, 2].map((c) =>
+                        [0, 1, 2].map((r) => {
+                          const onLine = line.rows[c] === r;
+                          return (
+                            <rect
+                              key={`${c}-${r}`}
+                              x={2 + c * 10}
+                              y={2 + r * 7.5}
+                              width="6"
+                              height="5"
+                              rx="1"
+                              fill={onLine ? '#eab308' : '#1e293b'}
+                            />
+                          );
+                        })
+                      )}
+                    </svg>
+                    <span className="text-[9px] font-extrabold leading-none">L{line.id}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-            {/* SVG Payline Highlight Overlay when winning */}
-            {winningLines.length > 0 && (
+          {/* True 3D Cylindrical Drum Reels + Right-Rail 3D Multiplier Drum */}
+          <div className="relative grid grid-cols-[1fr_1fr_1fr_0.78fr] gap-1.5 sm:gap-2 items-center">
+            {/* Active SVG Payline Beams (emerald + golden dashed link for WILD substitutions) */}
+            {(winningLines.length > 0 || activePreviewLine) && (
               <svg
                 aria-hidden="true"
                 viewBox="0 0 100 100"
                 preserveAspectRatio="none"
-                className="pointer-events-none absolute inset-0 w-[78%] h-full z-20"
+                className="pointer-events-none absolute inset-0 w-[78%] h-full z-30"
               >
+                {activePreviewLine && (
+                  <polyline
+                    points={`17,${activePreviewLine.rows[0] === 0 ? 18 : activePreviewLine.rows[0] === 1 ? 50 : 82} 50,${activePreviewLine.rows[1] === 0 ? 18 : activePreviewLine.rows[1] === 1 ? 50 : 82} 83,${activePreviewLine.rows[2] === 0 ? 18 : activePreviewLine.rows[2] === 1 ? 50 : 82}`}
+                    fill="none"
+                    stroke="#eab308"
+                    strokeWidth="2.4"
+                    strokeDasharray="4 3"
+                    strokeLinecap="round"
+                    opacity="0.92"
+                  />
+                )}
                 {winningLines.map((wl) => {
-                  const yFor = (r) => (r === 0 ? 17 : r === 1 ? 50 : 83);
+                  const yFor = (r) => (r === 0 ? 18 : r === 1 ? 50 : 82);
                   return (
-                    <polyline
-                      key={wl.id}
-                      points={`17,${yFor(wl.rows[0])} 50,${yFor(wl.rows[1])} 83,${yFor(wl.rows[2])}`}
-                      fill="none"
-                      stroke="#22c55e"
-                      strokeWidth="2.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      opacity="0.9"
-                    />
+                    <g key={wl.id}>
+                      <polyline
+                        points={`17,${yFor(wl.rows[0])} 50,${yFor(wl.rows[1])} 83,${yFor(wl.rows[2])}`}
+                        fill="none"
+                        stroke={wl.usedWild ? '#eab308' : '#22c55e'}
+                        strokeWidth="3.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        opacity="0.92"
+                      />
+                      {wl.usedWild && (
+                        <polyline
+                          points={`17,${yFor(wl.rows[0])} 50,${yFor(wl.rows[1])} 83,${yFor(wl.rows[2])}`}
+                          fill="none"
+                          stroke="#fef08a"
+                          strokeWidth="1.2"
+                          strokeDasharray="4 4"
+                          strokeLinecap="round"
+                        />
+                      )}
+                    </g>
                   );
                 })}
               </svg>
             )}
 
-            {/* Main 3 Columns (3×3 Symbols) */}
-            {[0, 1, 2].map((col) => {
-              const spinning = reelSpinning[col];
-              const bounced = reelBounced[col];
-              return (
-                <div
-                  key={col}
-                  className={`rounded-2xl border p-1 space-y-1.5 bg-[#070b0f]/90 transition-transform duration-200 ${
-                    spinning
-                      ? 'border-emerald-400/50 blur-[1.2px]'
-                      : bounced
-                      ? 'border-amber-400/80 motion-safe:translate-y-1'
-                      : 'border-slate-700/80'
-                  }`}
-                >
-                  {[0, 1, 2].map((row) => {
-                    const symId = grid[col][row];
-                    const isWinCell = winningCells.includes(`${col}-${row}`);
-                    return (
-                      <div
-                        key={row}
-                        className={`relative aspect-square rounded-xl border flex items-center justify-center overflow-hidden transition-all duration-200 ${
-                          isWinCell
-                            ? 'bg-emerald-500/20 border-[#22c55e] shadow-[inset_0_0_14px_rgba(34,197,94,0.45)] motion-safe:scale-[1.04]'
-                            : row === 1
-                            ? 'bg-[#0e161b] border-amber-500/30'
-                            : 'bg-[#0b1015] border-slate-800/90'
-                        }`}
-                      >
-                        <TempleGemSymbol
-                          symbolId={symId}
-                          isWinning={isWinCell}
-                          isWildHighlight={symId === 'WILD' && !spinning}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
+            {/* 3 Main 3D Cylindrical Symbol Drums */}
+            {[0, 1, 2].map((col) => (
+              <TempleGemsDrum3D
+                key={col}
+                colIndex={col}
+                symbols={grid[col]}
+                spinning={reelSpinning[col]}
+                bounced={reelBounced[col]}
+                winningRows={winRowsByCol[col]}
+                previewRows={previewRowsByCol[col]}
+                isDeadSpin={isDeadSpin}
+                faceHeight={76}
+              />
+            ))}
 
-            {/* Column 4: Multiplier Reel Rail (locked pixel-for-pixel to main 3 rows) */}
-            <div
-              className={`relative rounded-2xl border p-1 grid grid-rows-3 gap-1.5 bg-gradient-to-b from-[#1e1606] via-[#0d1216] to-[#1e1606] transition-transform duration-200 ${
-                reelSpinning[3]
-                  ? 'border-amber-400/75 blur-[1.1px]'
-                  : reelBounced[3]
-                  ? 'border-amber-300 motion-safe:translate-y-1'
-                  : 'border-amber-500/60'
-              }`}
-            >
-              {[0, 1, 2].map((row) => {
-                const multVal = multReel[row];
-                const isActive = row === 1;
-                const isHigh = multVal >= 10;
-                return (
-                  <div
-                    key={row}
-                    className={`w-full h-full rounded-xl border flex flex-col items-center justify-center transition-all ${
-                      isActive
-                        ? isHigh
-                          ? 'bg-gradient-to-b from-amber-400 to-amber-600 border-yellow-200 text-[#1b1002] shadow-[0_0_18px_rgba(234,179,8,0.65)] scale-[1.03]'
-                          : 'bg-gradient-to-b from-[#1f2c1b] to-[#0f1d14] border-amber-400 text-amber-300 shadow-[inset_0_0_10px_rgba(234,179,8,0.35)]'
-                        : 'bg-[#0b1015]/80 border-slate-800 text-slate-400 opacity-75'
-                    }`}
-                  >
-                    <span className={`font-black tabular-nums leading-none ${isActive ? 'text-xl sm:text-2xl' : 'text-base'}`}>
-                      {multVal}×
-                    </span>
-                    {isActive && (
-                      <span className={`text-[8px] font-extrabold uppercase tracking-wider mt-0.5 ${isHigh ? 'text-[#2b1a02]' : 'text-emerald-400'}`}>
-                        MULT
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-
-              {/* Flying multiplier pop badge */}
+            {/* Right Rail: Dedicated 3D Metallic Multiplier Drum */}
+            <div className="relative">
+              <MultiplierDrum3D
+                multReel={multReel}
+                spinning={reelSpinning[3]}
+                bounced={reelBounced[3]}
+                hasWin={winningLines.length > 0}
+                isDeadSpin={isDeadSpin}
+                faceHeight={76}
+              />
               {flyingMult && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -left-8 top-1/2 -translate-y-1/2 z-30 px-2.5 py-1 rounded-full bg-amber-400 text-[#140d02] font-black text-sm shadow-[0_0_20px_rgba(234,179,8,0.8)] animate-bounce"
+                  className="pointer-events-none absolute -left-9 top-1/2 -translate-y-1/2 z-40 px-2.5 py-1 rounded-full bg-amber-400 text-[#140d02] font-black text-sm shadow-[0_0_20px_rgba(234,179,8,0.85)] motion-safe:animate-bounce"
                 >
                   {flyingMult}
                 </div>
@@ -721,20 +789,54 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
             </div>
           </div>
 
-          {/* Winning Lines Breakdown Pill */}
-          {winningLines.length > 0 && (
-            <div className="mt-2.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-between text-[11px] text-emerald-100">
-              <div className="flex items-center gap-1.5 font-bold min-w-0 truncate">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#22c55e] shrink-0" />
-                <span className="truncate">
-                  {winningLines.length} Line{winningLines.length > 1 ? 's' : ''} × {multReel[1]}× Reel
+          {/* Per-Line Win Math Breakdown OR Dead-Spin / Near-Miss Explanation */}
+          {winningLines.length > 0 ? (
+            <div className="mt-2.5 space-y-1.5">
+              <div className="px-2.5 py-1.5 rounded-xl bg-emerald-500/18 border border-[#22c55e]/55 flex items-center justify-between text-[11px] text-emerald-100">
+                <div className="flex items-center gap-1.5 font-extrabold min-w-0 truncate">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#22c55e] shrink-0" />
+                  <span className="truncate">
+                    {winningLines.length} Line{winningLines.length > 1 ? 's' : ''} Hit • {multReel[1]}× Multiplier Applied
+                  </span>
+                </div>
+                <span className="font-black text-[#4ade80] tabular-nums shrink-0">
+                  +₹{formatInr(displayWin)}
                 </span>
               </div>
-              <span className="font-black text-[#22c55e] tabular-nums shrink-0">
-                +₹{formatInr(displayWin)}
-              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {winningLines.map((wl) => (
+                  <span
+                    key={wl.id}
+                    className={`px-2 py-0.5 rounded-lg border text-[10px] font-bold tabular-nums ${
+                      wl.usedWild
+                        ? 'bg-amber-500/15 border-amber-400/50 text-amber-200'
+                        : 'bg-[#08150f] border-emerald-500/35 text-emerald-200'
+                    }`}
+                  >
+                    Line {wl.id}: ₹{baseStake} × {wl.lineBaseMult.toFixed(2)} × {multReel[1]}× = ₹{wl.linePayoutInr.toFixed(2)}
+                    {wl.usedWild ? ' (WILD)' : ''}
+                  </span>
+                ))}
+              </div>
             </div>
-          )}
+          ) : isDeadSpin && lastOutcomeNote ? (
+            <div className="mt-2.5 space-y-1">
+              <div
+                className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-2 text-[11px] font-bold ${
+                  lastOutcomeNote.kind === 'near'
+                    ? 'bg-amber-500/12 border-amber-400/45 text-amber-200'
+                    : 'bg-slate-800/70 border-slate-700 text-slate-300'
+                }`}
+              >
+                <span className="truncate">{lastOutcomeNote.text}</span>
+                <span className="text-rose-300 tabular-nums shrink-0">-₹{totalBet.toFixed(2)}</span>
+              </div>
+              <div className="px-2.5 text-[10px] font-semibold text-slate-400 flex items-center justify-between">
+                <span>Multiplier Reel: <strong className="text-slate-300">STANDBY</strong></span>
+                <span>Applies only on line wins</span>
+              </div>
+            </div>
+          ) : null}
         </div>
 
         {/* Inline Error Alert */}
@@ -750,10 +852,10 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
 
         {/* Controls Panel */}
         <section className="rounded-3xl bg-[#0e131b] border border-slate-800/90 p-3.5 space-y-3">
-          {/* Extra Bet Toggle */}
+          {/* Extra Bet Toggle with Explicit Before/After Diff */}
           <div className="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#07090d] border border-slate-800">
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span className="text-xs font-extrabold text-white">Extra Bet Boost</span>
                 <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black">
@@ -761,7 +863,9 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
                 </span>
               </div>
               <p className="text-[10px] text-slate-400 mt-0.5 tabular-nums">
-                Avg Reel: {extraBet ? `${expectedMult.toFixed(2)}× (Boosted 3×–15×)` : `${expectedMult.toFixed(2)}× (Standard)`} • Total ₹{totalBet.toFixed(2)}
+                {extraBet
+                  ? `Base ₹${baseStake} → Total ₹${totalBet.toFixed(0)} • Boosted 3×–15× Reel (Avg ${expectedMult.toFixed(2)}×)`
+                  : `Standard ₹${baseStake} (Avg ${expectedMult.toFixed(2)}×) • Toggle for ₹${(baseStake * EXTRA_BET_MULTIPLIER).toFixed(0)} boosted reel`}
               </p>
             </div>
             <button
@@ -770,7 +874,7 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
               aria-checked={extraBet}
               disabled={isBusy}
               onClick={() => setExtraBet((v) => !v)}
-              className={`min-w-[54px] min-h-[32px] rounded-full p-1 transition flex items-center disabled:opacity-60 ${
+              className={`min-w-[54px] min-h-[32px] rounded-full p-1 transition flex items-center active:scale-95 disabled:opacity-60 ${
                 extraBet ? 'bg-amber-500 justify-end' : 'bg-slate-700 justify-start'
               }`}
             >
@@ -796,7 +900,7 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
                     type="button"
                     disabled={isBusy}
                     onClick={() => handleStakePick(amt)}
-                    className={`min-h-[40px] rounded-xl text-[11px] font-extrabold tabular-nums border transition disabled:opacity-50 ${
+                    className={`min-h-[40px] rounded-xl text-[11px] font-extrabold tabular-nums border transition active:scale-[0.94] disabled:opacity-50 ${
                       active
                         ? 'bg-amber-500/20 border-amber-400 text-amber-200'
                         : 'bg-[#07090d] border-slate-700/80 text-slate-300 hover:text-white'
@@ -909,6 +1013,13 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
                       </span>
                       <button
                         type="button"
+                        onClick={() => setBoardSnapshotRound(item)}
+                        className="px-2 py-1 rounded-lg bg-[#07090d] border border-slate-700 hover:border-emerald-400/60 text-[10px] font-bold text-emerald-300 whitespace-nowrap"
+                      >
+                        View Board
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setVerifyRound(item)}
                         className="px-2 py-1 rounded-lg bg-[#07090d] border border-slate-700 hover:border-amber-400/60 text-[10px] font-bold text-amber-300"
                       >
@@ -922,6 +1033,111 @@ export default function TempleGemsGame({ onBack, onGoToDeposit }) {
           </section>
         )}
       </main>
+
+      {/* Board Snapshot Inspector Modal (RECENT SPINS -> View Board) */}
+      {boardSnapshotRound && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" className="w-full max-w-sm rounded-3xl bg-[#0e131b] border border-slate-700 p-4 space-y-3 text-xs text-slate-200">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-white tabular-nums">
+                Round #{boardSnapshotRound.nonce} Board Snapshot
+              </h3>
+              <button
+                type="button"
+                onClick={() => setBoardSnapshotRound(null)}
+                aria-label="Close board snapshot"
+                className="w-8 h-8 rounded-xl bg-[#07090d] border border-slate-700 flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-[1fr_1fr_1fr_0.75fr] gap-1.5 bg-[#07090d] p-2 rounded-2xl border border-slate-800">
+              {[0, 1, 2].map((c) => (
+                <div key={c} className="space-y-1.5">
+                  {[0, 1, 2].map((r) => {
+                    const sym = boardSnapshotRound.outcome?.grid?.[c]?.[r] || 'J';
+                    const isWin = boardSnapshotRound.outcome?.winningCells?.includes(`${c}-${r}`);
+                    return (
+                      <div
+                        key={r}
+                        className={`aspect-square rounded-lg border flex items-center justify-center ${
+                          isWin ? 'bg-emerald-500/20 border-[#22c55e]' : 'bg-[#0e131b] border-slate-800'
+                        }`}
+                      >
+                        <TempleGemSymbol
+                          symbolId={sym}
+                          isWinning={isWin}
+                          isDimmed={!isWin && (boardSnapshotRound.outcome?.payoutInr || 0) === 0}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+              <div className="grid grid-rows-3 gap-1.5">
+                {[0, 1, 2].map((r) => {
+                  const mv = boardSnapshotRound.outcome?.multiplierReel?.[r] || 1;
+                  const act = r === 1;
+                  return (
+                    <div
+                      key={r}
+                      className={`rounded-lg border flex flex-col items-center justify-center tabular-nums font-black ${
+                        act
+                          ? (boardSnapshotRound.outcome?.payoutInr || 0) > 0
+                            ? 'bg-emerald-500/25 border-[#22c55e] text-emerald-200'
+                            : 'bg-slate-800 border-slate-600 text-slate-300'
+                          : 'bg-[#0b1015] border-slate-800 text-slate-500'
+                      }`}
+                    >
+                      <span className={act ? 'text-base' : 'text-xs'}>{mv}×</span>
+                      {act && (
+                        <span className="text-[7px] uppercase">
+                          {(boardSnapshotRound.outcome?.payoutInr || 0) > 0 ? 'HIT' : 'IDLE'}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-[11px] tabular-nums">
+              <span className="text-slate-400">
+                Bet ₹{boardSnapshotRound.totalBetInr.toFixed(2)} • {boardSnapshotRound.outcome?.winningLines?.length || 0}/5 lines hit
+              </span>
+              <span className={(boardSnapshotRound.outcome?.payoutInr || 0) > 0 ? 'font-black text-[#22c55e]' : 'font-bold text-rose-300'}>
+                {(boardSnapshotRound.outcome?.payoutInr || 0) > 0
+                  ? `+₹${formatInr(boardSnapshotRound.outcome.payoutInr)}`
+                  : `-₹${boardSnapshotRound.totalBetInr.toFixed(2)}`}
+              </span>
+            </div>
+            {(boardSnapshotRound.outcome?.payoutInr || 0) === 0 && (
+              <div className="p-2 rounded-xl bg-slate-800/70 border border-slate-700 text-[11px] text-slate-300">
+                {boardSnapshotRound.outcome?.nearMiss?.message || 'NO LINE MATCH • 0/5 Lines Hit'} — Multiplier Reel stayed on STANDBY.
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const r = boardSnapshotRound;
+                  setBoardSnapshotRound(null);
+                  setVerifyRound(r);
+                }}
+                className="min-h-[40px] rounded-xl bg-[#07090d] border border-amber-400/50 text-amber-300 font-bold"
+              >
+                Verify Hash
+              </button>
+              <button
+                type="button"
+                onClick={() => setBoardSnapshotRound(null)}
+                className="min-h-[40px] rounded-xl bg-[#16a34a] text-white font-black"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Insufficient Balance Modal */}
       {insufModal && (

@@ -329,6 +329,12 @@ export function deriveTempleGemsOutcome({
   const payoutInr = capped ? TEMPLE_GEMS_MAX_PAYOUT : rawPayout;
   const effectiveMult = totalBet > 0 ? Number((payoutInr / totalBet).toFixed(2)) : 0;
 
+  // Analyze near-miss explanation when 0 lines hit (why did I lose?)
+  let nearMiss = null;
+  if (winningLines.length === 0) {
+    nearMiss = analyzeNearMiss(grid);
+  }
+
   return {
     grid,
     multiplierReel,
@@ -337,6 +343,7 @@ export function deriveTempleGemsOutcome({
     winningCells: Array.from(winningCells),
     hasWildWin,
     hasHighMult: activeMultiplier >= 10,
+    nearMiss,
     baseStakeInr: stake,
     totalBetInr: totalBet,
     extraBet,
@@ -347,6 +354,58 @@ export function deriveTempleGemsOutcome({
     capped,
     serverSeedHash: sha256Hex(serverSeed)
   };
+}
+
+/**
+ * Inspects a settled 3×3 board with 0 winning lines and returns a concise
+ * human-readable reason (preferring near-misses with 2/3 matching or 2+ WILDs).
+ */
+export function analyzeNearMiss(grid) {
+  if (!Array.isArray(grid) || grid.length !== 3) return null;
+  let best = null;
+  for (const line of PAYLINES) {
+    const [r0, r1, r2] = line.rows;
+    const syms = [grid[0][r0], grid[1][r1], grid[2][r2]];
+    const wilds = syms.filter((s) => s === 'WILD').length;
+    const nonWild = syms.filter((s) => s !== 'WILD');
+
+    if (wilds === 2 && nonWild.length === 1) {
+      const missingCol = syms.findIndex((s) => s !== 'WILD') + 1;
+      const candidate = {
+        lineId: line.id,
+        lineName: line.name,
+        symbol: 'WILD',
+        missingCol,
+        score: 3,
+        message: `Near Miss: 2× WILD on ${line.name}, Reel ${missingCol} needed`
+      };
+      if (!best || candidate.score > best.score) best = candidate;
+      continue;
+    }
+
+    if (nonWild.length === 2 && nonWild[0] === nonWild[1]) {
+      // 1 pair + 1 wild would have already won, so here wilds === 0 impossible -> skip
+    } else if (nonWild.length === 3) {
+      const counts = {};
+      nonWild.forEach((s) => { counts[s] = (counts[s] || 0) + 1; });
+      const pair = Object.entries(counts).find(([, c]) => c === 2);
+      if (pair) {
+        const pairSym = pair[0];
+        const missingCol = syms.findIndex((s) => s !== pairSym) + 1;
+        const score = SYMBOLS[pairSym]?.tier === 'high' ? 2 : 1;
+        const candidate = {
+          lineId: line.id,
+          lineName: line.name,
+          symbol: pairSym,
+          missingCol,
+          score,
+          message: `Near Miss: 2× ${SYMBOLS[pairSym]?.short || pairSym} on ${line.name}, Reel ${missingCol} needed`
+        };
+        if (!best || candidate.score > best.score) best = candidate;
+      }
+    }
+  }
+  return best;
 }
 
 // ─── Storage / Mockable Service Contract (Atomic Lock + Settle + Recovery) ────

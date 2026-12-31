@@ -9,6 +9,7 @@ import {
   MULTIPLIER_WEIGHTS_STANDARD,
   PAYLINES,
   TEMPLE_GEMS_RTP,
+  analyzeNearMiss,
   clearTempleGemsRoundsForTests,
   computeAnalyticalBaseLineEv,
   computeExpectedMultiplier,
@@ -177,4 +178,22 @@ test('4. Atomic Bet Lock, Duplicate Idempotency, Insufficient Balance & Recovery
   // Duplicate settle MUST NOT double-credit
   await settleTempleGemsSpin({ idempotencyKey: key, storageAdapter: mockStorage });
   assert.equal(bal, expectedBal);
+});
+
+test('5. Near-miss analyzer explains 0-line losses clearly', () => {
+  const twoRubies = [
+    ['RUBY', 'A', 'K'],
+    ['RUBY', 'Q', 'J'],
+    ['SAPPHIRE', 'EMERALD', 'Q']
+  ];
+  const nm = analyzeNearMiss(twoRubies);
+  assert.ok(nm && nm.symbol === 'RUBY' && nm.missingCol === 3);
+  assert.match(nm.message, /Near Miss: 2× RUBY/);
+
+  const noPair = [
+    ['RUBY', 'EMERALD', 'SAPPHIRE'],
+    ['A', 'K', 'Q'],
+    ['J', 'AMETHYST', 'EMERALD']
+  ];
+  assert.equal(analyzeNearMiss(noPair), null);
 });
