@@ -442,6 +442,18 @@ export default function App() {
             <Leaderboard />
           </SectionErrorBoundary>
 
+          {/* Concise Editorial About Section (Natural SEO Copy) */}
+          <section className="max-w-lg sm:max-w-5xl mx-auto px-4 mt-6">
+            <div className="bg-white border border-[#F7DADA] rounded-2xl p-4 sm:p-5 text-center sm:text-left shadow-sm">
+              <h1 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
+                Crvper.bet — Online Betting App, Color Trading &amp; UPI Gaming
+              </h1>
+              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed max-w-3xl">
+                Crvper.bet (also searched as crvpr or creeper bet) brings fast colour prediction games like WinGo together with Aviator, Neon Tower, Mines, Plinko, and Quantum Dice in one mobile-first online betting app with verified UPI deposits and withdrawals.
+              </p>
+            </div>
+          </section>
+
           {/* Subtle Portal Links */}
           <div className="max-w-lg sm:max-w-5xl mx-auto px-4 mt-6 mb-4 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500">
             <button

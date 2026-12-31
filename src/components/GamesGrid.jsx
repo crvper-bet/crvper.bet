@@ -39,14 +39,14 @@ export default function GamesGrid({ onSelectGame }) {
     {
       id: 'wingo',
       name: 'Win Go',
-      tag: '30s • 1m • 3m • 5m',
+      tag: 'Color Trading • 30s–5m',
       badge: 'Hot',
       rtp: '98.0% RTP',
       category: ['popular', 'lottery'],
       artwork: wingoArt,
-      artAlt: 'Glossy red, green, and violet lottery spheres on a velvet marble table',
+      artAlt: 'WinGo color trading spheres on a velvet marble table',
       fallbackBg: 'from-[#2A0E16] to-[#121620]',
-      subtitle: liveTick % 2 === 0 ? 'Round live now' : 'Color & Number',
+      subtitle: liveTick % 2 === 0 ? 'Round live now' : 'Color Prediction',
       eager: true
     },
     {
@@ -123,20 +123,23 @@ export default function GamesGrid({ onSelectGame }) {
   return (
     <section className="w-full max-w-lg sm:max-w-5xl mx-auto px-3 sm:px-4 mt-4 select-none">
       {/* Header */}
-      <div className="flex items-center justify-between mb-2.5">
+      <div className="flex items-center justify-between mb-1.5">
         <div className="flex items-center gap-2">
           <div className="w-1.5 h-5 rounded-full bg-gradient-to-b from-[#FF5A5F] to-[#EF4444]" />
-          <h3 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
-            Popular Games
-          </h3>
+          <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
+            Popular Games — Color Trading &amp; Crash
+          </h2>
         </div>
 
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#F5D6D6] text-[11px] text-slate-600 shadow-sm">
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#F5D6D6] text-[11px] text-slate-600 shadow-sm shrink-0">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
           <Users className="w-3 h-3 text-slate-400" />
           <span className="tabular-nums font-bold text-slate-800">16,080</span>
         </div>
       </div>
+      <p className="text-xs text-slate-600 mb-2.5 leading-relaxed">
+        Play live WinGo colour prediction, Aviator crash, Mines, Neon Tower, Plinko, and Quantum Dice with UPI gaming payments.
+      </p>
 
       {/* Category Filter Pills */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2 no-scrollbar">

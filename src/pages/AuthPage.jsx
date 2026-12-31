@@ -96,10 +96,13 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
             <div className="flex justify-center mb-3">
               <BrandLogo variant="light" size="lg" />
             </div>
-            <p className="text-[13px] text-slate-600 font-medium">
+            <h1 className="text-sm sm:text-[15px] font-extrabold text-slate-900 tracking-tight">
+              Online Betting App &amp; Color Trading
+            </h1>
+            <p className="text-xs text-slate-600 font-medium mt-1 leading-relaxed">
               {isRegister
-                ? 'Create your account in seconds'
-                : 'Welcome back — sign in to continue'}
+                ? 'Play WinGo colour prediction, Aviator, Neon Tower, Mines & Plinko with fast UPI deposits.'
+                : 'Welcome back — sign in to play WinGo, Aviator, Neon Tower & Mines.'}
             </p>
 
             {/* Sliding Segmented Tab Switcher */}
