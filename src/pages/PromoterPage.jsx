@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import {
   Users, Share2, Copy, Check, DollarSign, ArrowUpRight, TrendingUp,
   ArrowLeft, LogOut, Sparkles, Clock, CheckCircle2, XCircle, RefreshCw, ArrowDownLeft,
-  Loader2, ChevronDown, ChevronUp, MessageSquareText, Wallet
+  Loader2, ChevronDown, ChevronUp, MessageSquareText, Wallet, AlertCircle
 } from 'lucide-react';
 import { storage, normalizePayoutStatus } from '../services/storage';
 import { useAuth } from '../context/AuthContext';
@@ -491,8 +491,12 @@ export default function PromoterPage({ onExit }) {
           </div>
 
           {error && (
-            <div className="mb-4 p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-300 text-xs text-center font-medium">
-              {error}
+            <div
+              role="alert"
+              className="mb-4 p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs font-medium flex items-center justify-center gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-300" />
+              <span>{error}</span>
             </div>
           )}
 

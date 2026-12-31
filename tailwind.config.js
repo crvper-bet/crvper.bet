@@ -31,23 +31,23 @@ export default {
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        mono: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       boxShadow: {
-        'card': '0 4px 18px -6px rgba(239, 68, 68, 0.12), 0 1px 3px rgba(15, 23, 42, 0.06)',
+        'card': '0 12px 32px -14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.05)',
         'coral': '0 8px 20px -6px rgba(239, 68, 68, 0.42)',
-        'glow-blue': '0 8px 20px -8px rgba(239, 68, 68, 0.35)',
+        'glow-blue': '0 8px 20px -8px rgba(240, 202, 108, 0.32)',
         'glow-violet': '0 10px 24px -8px rgba(139, 92, 246, 0.38)',
         'glow-emerald': '0 10px 24px -8px rgba(16, 185, 129, 0.38)',
       },
       animation: {
         'pulse-fast': 'pulse 1.4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'glow': 'glow 2.4s ease-in-out infinite alternate',
-        'fade-in': 'fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both',
-        'fade-up': 'fadeInUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both',
-        'modal-in': 'modalIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both',
-        'drawer-in': 'drawerIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both',
-        'slide-up': 'slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both',
+        'fade-in': 'fadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'fade-up': 'fadeInUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'modal-in': 'modalIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'drawer-in': 'drawerIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'slide-up': 'slideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both',
       },
       keyframes: {
         glow: {

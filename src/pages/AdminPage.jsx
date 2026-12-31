@@ -986,8 +986,12 @@ export default function AdminPage({ onExit }) {
           </div>
 
           {loginError && (
-            <div className="mb-4 p-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-300 text-xs text-center font-medium">
-              {loginError}
+            <div
+              role="alert"
+              className="mb-4 p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs font-medium flex items-center justify-center gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-300" />
+              <span>{loginError}</span>
             </div>
           )}
 
@@ -2924,7 +2928,7 @@ export default function AdminPage({ onExit }) {
                       onChange={(e) => setPromoActive(e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-500"></div>
+                    <div className="w-11 h-6 bg-slate-700 peer-focus-visible:ring-2 peer-focus-visible:ring-[#f0ca6c] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[#0e141f] rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
                   </label>
                 </div>
 

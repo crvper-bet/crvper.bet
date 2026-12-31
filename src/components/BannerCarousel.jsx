@@ -254,7 +254,7 @@ export default function BannerCarousel({ onActionClick }) {
       onFocus={() => setIsPaused(true)}
       onBlur={() => setIsPaused(false)}
       style={{ perspective: '1200px' }}
-      className="relative w-full max-w-lg sm:max-w-5xl mx-auto px-3 sm:px-4 mt-3 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70 rounded-[24px]"
+      className="relative w-full max-w-lg sm:max-w-5xl mx-auto px-3 sm:px-4 mt-3 pb-1 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0ca6c]/80 rounded-[24px]"
     >
       {/* Fixed-height 3D stage (CLS = 0) */}
       <div

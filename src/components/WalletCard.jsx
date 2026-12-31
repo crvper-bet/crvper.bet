@@ -127,23 +127,23 @@ export default function WalletCard({ onDepositClick, onWithdrawClick, onWalletCl
             </div>
 
             {/* Compact status pill */}
-            <div className="mt-2.5">
+            <div className="mt-2.5 flex flex-wrap gap-2">
               {user && !eligibility.hasDeposited && (
-                <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/12 border border-amber-300/35 text-amber-200 text-[11px] font-semibold">
-                  <Lock className="w-3 h-3" />
-                  <span>Deposit ₹100 to unlock withdrawals</span>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-300/35 text-amber-200 text-[11px] font-semibold whitespace-nowrap max-w-full">
+                  <Lock className="w-3 h-3 shrink-0" />
+                  <span className="truncate">Deposit ₹100 to unlock withdrawals</span>
                 </div>
               )}
               {user && eligibility.hasDeposited && !eligibility.hasMetWagering && (
-                <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/12 border border-rose-400/35 text-rose-200 text-[11px] font-semibold">
-                  <Clock className="w-3 h-3" />
-                  <span className="tabular-nums">₹{eligibility.wageringRemaining.toFixed(2)} wagering remaining</span>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-200 text-[11px] font-semibold whitespace-nowrap max-w-full">
+                  <Clock className="w-3 h-3 shrink-0" />
+                  <span className="tabular-nums truncate">₹{eligibility.wageringRemaining.toFixed(2)} wagering remaining</span>
                 </div>
               )}
               {user && eligibility.hasDeposited && eligibility.hasMetWagering && (
-                <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/35 text-emerald-200 text-[11px] font-semibold">
-                  <CheckCircle2 className="w-3 h-3" />
-                  <span className="tabular-nums">Ready to withdraw ₹{eligibility.withdrawableBalance.toFixed(2)}</span>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-[11px] font-semibold whitespace-nowrap max-w-full">
+                  <CheckCircle2 className="w-3 h-3 shrink-0" />
+                  <span className="tabular-nums truncate">Ready to withdraw ₹{eligibility.withdrawableBalance.toFixed(2)}</span>
                 </div>
               )}
             </div>

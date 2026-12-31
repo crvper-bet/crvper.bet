@@ -669,7 +669,7 @@ export default function WinGoGame({ onBack, onGoToDeposit, onGoToWithdraw }) {
                   setHistoryTab(t.id);
                   if (t.id === 'mybets') refreshMyBets(false);
                 }}
-                className={`relative py-2 px-1 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 border transition min-w-0 ${
+                className={`relative py-2 px-1 rounded-xl text-[11px] font-bold whitespace-nowrap flex items-center justify-center gap-1 border transition min-w-0 ${
                   active
                     ? 'bg-gradient-to-r from-[#f0ca6c] to-[#d4a546] text-[#0b0e14] border-transparent shadow-sm'
                     : 'bg-[#0e141f] text-slate-400 border-white/10 hover:text-white'

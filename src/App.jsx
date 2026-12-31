@@ -51,6 +51,7 @@ import CommandPalette from './components/CommandPalette';
 import OnboardingTour from './components/OnboardingTour';
 import WelcomeBonusModal from './components/WelcomeBonusModal';
 import { storage } from './services/storage';
+import { useRouteMetadata } from './hooks/useRouteMetadata';
 
 const PRIMARY_TABS = new Set(['home', 'activity', 'account', 'deposit', 'wallet', 'withdraw']);
 const VALID_VIEWS = new Set(['home', 'auth', 'deposit', 'withdraw', 'wallet', 'admin', 'promoter', 'activity', 'account']);
@@ -111,6 +112,9 @@ export default function App() {
     } catch {}
     return null;
   });
+
+  // Keep document title, meta description, canonical & Open Graph tags synced per route
+  useRouteMetadata(currentView, activeGame);
 
   // Overlay Modals (rendered above persistent AppShell without unmounting BottomNav)
   const [supportModalOpen, setSupportModalOpen] = useState(false);
@@ -443,8 +447,8 @@ export default function App() {
           </SectionErrorBoundary>
 
           {/* Concise Editorial About Section (Natural SEO Copy) */}
-          <section className="max-w-lg sm:max-w-5xl mx-auto px-4 mt-6">
-            <div className="obsidian-card rounded-2xl p-4 sm:p-5 text-center sm:text-left">
+          <section className="max-w-lg sm:max-w-5xl mx-auto px-3 sm:px-4 mt-5">
+            <div className="obsidian-card rounded-2xl p-4 sm:p-5 text-left">
               <h1 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
                 Crvper.bet — Online Betting App, Color Trading &amp; UPI Gaming
               </h1>
@@ -455,19 +459,19 @@ export default function App() {
           </section>
 
           {/* Subtle Portal Links */}
-          <div className="max-w-lg sm:max-w-5xl mx-auto px-4 mt-6 mb-4 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-400">
+          <div className="max-w-lg sm:max-w-5xl mx-auto px-3 sm:px-4 mt-5 mb-4 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-400">
             <button
               type="button"
               onClick={() => setCurrentView('admin')}
-              className="hover:text-[#f0ca6c] font-medium transition rounded-lg"
+              className="whitespace-nowrap hover:text-[#f0ca6c] font-medium transition rounded-lg px-1.5 py-1"
             >
               Admin Control Center
             </button>
-            <span className="text-slate-700">•</span>
+            <span className="text-slate-700" aria-hidden="true">•</span>
             <button
               type="button"
               onClick={() => setCurrentView('promoter')}
-              className="hover:text-violet-400 font-medium transition rounded-lg"
+              className="whitespace-nowrap hover:text-violet-400 font-medium transition rounded-lg px-1.5 py-1"
             >
               Promoter Hub (20% Commission)
             </button>

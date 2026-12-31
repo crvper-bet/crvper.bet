@@ -5,6 +5,7 @@
     { "source": "/googlefa63b5b9137c0970.html", "destination": "/googlefa63b5b9137c0970.html" },
     { "source": "/robots.txt", "destination": "/robots.txt" },
     { "source": "/sitemap.xml", "destination": "/sitemap.xml" },
+    { "source": "/og-image.png", "destination": "/og-image.png" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

@@ -150,7 +150,7 @@ export default function WithdrawPage({ onBack, onTriggerCompulsoryModal, onGoToD
   const withdrawableAmount = eligibility.withdrawableBalance;
 
   return (
-    <div className="min-h-[100dvh] bg-[#070a0f] text-slate-100 p-3.5 sm:p-5 pb-24">
+    <div className="min-h-[100dvh] bg-[#070a0f] text-slate-100 px-3 sm:px-4 pt-3.5 pb-24">
       <div className="max-w-lg mx-auto animate-fade-up">
         {/* Header */}
         <div className="flex items-center gap-3 mb-5">
@@ -319,8 +319,11 @@ export default function WithdrawPage({ onBack, onTriggerCompulsoryModal, onGoToD
         ) : (
           <form onSubmit={handleWithdrawRequest} className="fintech-card rounded-3xl p-5 space-y-4">
             {error && (
-              <div className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2 font-medium">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs flex items-start gap-2 font-medium"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-300" />
                 <span>{error}</span>
               </div>
             )}

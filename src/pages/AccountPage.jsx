@@ -3,7 +3,7 @@ import {
   ArrowLeft, Wallet, ArrowDownLeft, ArrowUpRight, Copy, Check,
   Volume2, VolumeX, Headphones, Key, LogOut, Trophy, Award, Gift,
   Sparkles, ChevronRight, CheckCircle2, Smartphone, ShieldAlert,
-  ShieldCheck, Calendar, Hash, Download, Trash2, FileText
+  ShieldCheck, Calendar, Hash, Download, Trash2, FileText, AlertCircle
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
@@ -800,8 +800,12 @@ export default function AccountPage({
         <p className="text-xs text-slate-400 mb-4">Set a new password for your account.</p>
 
         {passError && (
-          <div className="mb-3 p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-300 text-xs font-semibold text-center animate-crv-shake">
-            {passError}
+          <div
+            role="alert"
+            className="mb-3 p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs font-semibold flex items-center justify-center gap-2 animate-crv-shake"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-300" />
+            <span>{passError}</span>
           </div>
         )}
         {passSuccess && (

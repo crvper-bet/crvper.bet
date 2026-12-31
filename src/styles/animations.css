@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
- * CRVPER.BET — GPU-Only Micro-Interaction & Motion Keyframes
+ * CRVPER.BET — GPU-Only Micro-Interaction & Synchronized Motion Keyframes
  * Uses exclusively transform & opacity so mobile devices stay at 60fps.
  * Pointer events are never blocked during animations.
  * ═══════════════════════════════════════════════════════════════════════════ */
@@ -69,6 +69,32 @@
   }
 }
 
+@keyframes crvBackdropSync {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes crvPanelSync {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+/* Synchronized backdrop + dialog entrance so overlapping layers never lag or flash */
+.modal-backdrop-sync {
+  animation: crvBackdropSync var(--dur-modal, 220ms) var(--ease-crv, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.modal-panel-sync {
+  animation: crvPanelSync var(--dur-modal, 220ms) var(--ease-crv, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  will-change: transform, opacity;
+}
+
 /* Shimmer surface overlay */
 .animate-crv-shimmer {
   position: relative;
@@ -83,23 +109,23 @@
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0) 0%,
-    rgba(240, 202, 108, 0.08) 45%,
-    rgba(255, 255, 255, 0.11) 50%,
-    rgba(240, 202, 108, 0.08) 55%,
+    rgba(240, 202, 108, 0.07) 45%,
+    rgba(255, 255, 255, 0.09) 50%,
+    rgba(240, 202, 108, 0.07) 55%,
     rgba(255, 255, 255, 0) 100%
   );
-  animation: crvShimmer 1.35s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  animation: crvShimmer 1.35s var(--ease-crv, cubic-bezier(0.22, 1, 0.36, 1)) infinite;
   will-change: transform;
 }
 
 .animate-chip-pop {
-  animation: crvChipPop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: crvChipPop 240ms var(--ease-crv, cubic-bezier(0.22, 1, 0.36, 1)) both;
   will-change: transform;
 }
 
 .animate-delta-float {
   pointer-events: none;
-  animation: crvDeltaFloat 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: crvDeltaFloat 1.4s var(--ease-crv, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
   will-change: transform, opacity;
 }
 
@@ -109,12 +135,12 @@
 }
 
 .animate-cashout-pulse {
-  animation: crvCashoutPulse 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: crvCashoutPulse 440ms var(--ease-crv, cubic-bezier(0.22, 1, 0.36, 1)) both;
   will-change: transform, opacity;
 }
 
 .animate-timer-flip {
-  animation: crvTimerFlip 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: crvTimerFlip 220ms var(--ease-crv, cubic-bezier(0.22, 1, 0.36, 1)) both;
   will-change: transform, opacity;
 }
 
@@ -125,7 +151,9 @@
   .animate-delta-float,
   .animate-crv-shake,
   .animate-cashout-pulse,
-  .animate-timer-flip {
+  .animate-timer-flip,
+  .modal-backdrop-sync,
+  .modal-panel-sync {
     animation: none !important;
   }
 }

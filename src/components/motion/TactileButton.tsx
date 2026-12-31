@@ -54,7 +54,7 @@ export function TactileButton({
       aria-busy={loading || undefined}
       onClick={handleClick}
       className={[
-        'relative inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-2xl font-extrabold text-sm tracking-tight select-none',
+        'relative inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-2xl font-extrabold text-sm tracking-tight whitespace-nowrap select-none',
         'transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]',
         'active:scale-[0.96] disabled:opacity-55 disabled:cursor-not-allowed disabled:active:scale-100',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0ca6c] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070a0f]',

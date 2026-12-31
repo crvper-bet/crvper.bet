@@ -195,13 +195,13 @@ export default function GamesGrid({ onSelectGame }) {
               {/* Top Overlay: Badge & RTP */}
               <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1 z-10">
                 <span
-                  className={`px-2 py-0.5 rounded-full border backdrop-blur-sm text-[10px] font-extrabold uppercase tracking-wider leading-tight shadow-sm ${
+                  className={`px-2 py-0.5 rounded-full border backdrop-blur-sm text-[10px] font-extrabold uppercase tracking-wider leading-tight whitespace-nowrap shadow-sm ${
                     BADGE_STYLES[game.badge] || 'bg-slate-900/75 text-white border-white/20'
                   }`}
                 >
                   {game.badge}
                 </span>
-                <span className="px-1.5 py-0.5 rounded-full bg-slate-950/60 backdrop-blur-sm border border-white/15 text-[10px] font-bold tabular-nums text-white leading-tight">
+                <span className="px-1.5 py-0.5 rounded-full bg-slate-950/60 backdrop-blur-sm border border-white/15 text-[10px] font-bold tabular-nums text-white leading-tight whitespace-nowrap">
                   {game.rtp}
                 </span>
               </div>

@@ -1,10 +1,23 @@
 /* ═══════════════════════════════════════════════════════════════════════════
  * CRVPER.BET — Unified Obsidian-Gold / Neon-Tactile Design Tokens
- * Compatible with Tailwind CSS v3 (tailwind.config.js) — Zero extra packages.
+ * Single cool-slate neutral scale + existing brand palette. Zero extra packages.
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
   color-scheme: dark;
+
+  /* ── Single Cool-Slate Neutral Scale (no mixed warm/pure greys) ── */
+  --neutral-50: #f8fafc;
+  --neutral-100: #f1f5f9;
+  --neutral-200: #e2e8f0;
+  --neutral-300: #cbd5e1;
+  --neutral-400: #94a3b8;
+  --neutral-500: #64748b;
+  --neutral-600: #475569;
+  --neutral-700: #334155;
+  --neutral-800: #1e293b;
+  --neutral-900: #0f172a;
+  --neutral-950: #070a0f;
 
   /* ── Unified Obsidian Surfaces ── */
   --bg-canvas: #070a0f;
@@ -16,9 +29,16 @@
 
   /* ── Typography ── */
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: 'Plus Jakarta Sans', 'Bahnschrift', 'DIN Alternate', system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* ── Semantic Obsidian-Gold / Neon-Tactile Accents ── */
+  /* ── Synchronized Motion Tokens ── */
+  --ease-crv: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-modal: 220ms;
+
+  /* ── Semantic Obsidian-Gold / Neon-Tactile Accents (existing palette only) ── */
   --accent-gold: #f0ca6c;
   --accent-gold-deep: #b8862d;
   --accent-emerald: #10b981;
@@ -28,9 +48,9 @@
   --accent-violet: #8b5cf6;
 
   /* ── High-Contrast Ink ── */
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  --text-primary: var(--neutral-50);
+  --text-secondary: var(--neutral-300);
+  --text-muted: var(--neutral-400);
 
   /* ── Elevation & Specular Depth ── */
   --shadow-card: 0 12px 32px -14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.05);
@@ -47,9 +67,16 @@
   letter-spacing: -0.02em;
 }
 
-/* Tactile Obsidian Glass Surface */
+/* True monospace with slashed zeros for IDs, UTRs, code & technical blocks */
+.code-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+/* Tactile Obsidian Glass Surface (soft gradient stops to prevent banding) */
 .obsidian-card {
-  background: linear-gradient(180deg, rgba(22, 31, 47, 0.94) 0%, rgba(14, 20, 31, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(22, 31, 47, 0.94) 0%, rgba(18, 25, 39, 0.95) 50%, rgba(14, 20, 31, 0.96) 100%);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
   color: var(--text-primary);
@@ -61,8 +88,9 @@
 }
 
 .obsidian-gold-rim {
-  border: 1px solid rgba(240, 202, 108, 0.38);
-  box-shadow: 0 14px 36px -16px rgba(240, 202, 108, 0.24), inset 0 1px 0 rgba(255, 246, 214, 0.18);
+  background: linear-gradient(180deg, rgba(22, 31, 47, 0.94) 0%, rgba(14, 20, 31, 0.96) 100%);
+  border: 1px solid rgba(240, 202, 108, 0.34);
+  box-shadow: 0 14px 36px -16px rgba(240, 202, 108, 0.22), inset 0 1px 0 rgba(255, 246, 214, 0.14);
 }
 
 /* Champagne-gold text gradient */
@@ -73,7 +101,7 @@
   color: transparent;
 }
 
-/* Unified Dark Header Chrome (replaces mismatched coral-on-pink) */
+/* Unified Dark Header Chrome */
 .obsidian-header {
   background: linear-gradient(180deg, rgba(16, 22, 34, 0.98) 0%, rgba(10, 14, 22, 0.96) 100%);
   border-bottom: 1px solid rgba(240, 202, 108, 0.18);

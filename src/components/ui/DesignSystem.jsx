@@ -169,11 +169,11 @@ export function StatCard({
   className = ''
 }) {
   const accents = {
-    blue: 'bg-blue-500/12 text-blue-400 border-blue-500/20',
-    violet: 'bg-violet-500/12 text-violet-400 border-violet-500/20',
-    emerald: 'bg-emerald-500/12 text-emerald-400 border-emerald-500/20',
-    amber: 'bg-amber-500/12 text-amber-400 border-amber-500/20',
-    rose: 'bg-rose-500/12 text-rose-400 border-rose-500/20'
+    blue: 'bg-blue-500/15 text-blue-300 border-blue-500/25',
+    violet: 'bg-violet-500/15 text-violet-300 border-violet-500/25',
+    emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25',
+    amber: 'bg-amber-500/15 text-amber-300 border-amber-500/25',
+    rose: 'bg-rose-500/15 text-rose-300 border-rose-500/25'
   };
   const iconStyle = accents[accent] || accents.blue;
 
@@ -316,7 +316,7 @@ export function AccessibleModal({
   return (
     <div
       className={cn(
-        'fixed inset-0 z-50 flex justify-center animate-fade-in',
+        'fixed inset-0 z-50 flex justify-center modal-backdrop-sync',
         align === 'bottom' ? 'items-end p-0 sm:p-4' : 'items-center p-4',
         backdropClassName
       )}
@@ -329,7 +329,7 @@ export function AccessibleModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className={containerClassName}
+        className={cn('modal-panel-sync', containerClassName)}
       >
         {children}
       </div>
@@ -402,7 +402,7 @@ export function ToastViewport() {
         return (
           <div
             key={t.id}
-            role="status"
+            role={t.type === 'error' ? 'alert' : 'status'}
             className={cn(
               'pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-2xl border backdrop-blur-xl text-xs font-medium animate-fade-up',
               cfg.wrap

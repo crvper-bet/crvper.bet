@@ -55,7 +55,7 @@ export default function Leaderboard() {
               <p className="text-[11px] text-slate-400">Top settled multipliers today</p>
             </div>
           </div>
-          <span className="text-[11px] font-bold text-emerald-300 inline-flex items-center gap-1 bg-emerald-500/12 px-2.5 py-1 rounded-full border border-emerald-400/35">
+          <span className="text-[11px] font-bold text-emerald-300 inline-flex items-center gap-1 bg-emerald-500/15 px-2.5 py-1 rounded-full border border-emerald-400/35 whitespace-nowrap shrink-0">
             <TrendingUp className="w-3 h-3" />
             <span>Live</span>
           </span>

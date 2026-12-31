@@ -446,7 +446,7 @@ export default function DepositPage({ onBack }) {
   const quickChips = visibleQuickAmounts.length > 0 ? visibleQuickAmounts : QUICK_AMOUNTS;
 
   return (
-    <div className="theme-dark min-h-[100dvh] bg-[#060b14] text-slate-100 p-3.5 sm:p-5 pb-24">
+    <div className="theme-dark min-h-[100dvh] bg-[#060b14] text-slate-100 px-3 sm:px-4 pt-3.5 pb-24">
       <div className="max-w-lg mx-auto space-y-4 animate-fade-up">
         {/* High-Contrast Dark Header */}
         <div className="flex items-center justify-between gap-3">
@@ -692,18 +692,23 @@ export default function DepositPage({ onBack }) {
               </div>
 
               {downloadMessage && (
-                <div className="p-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-300 text-xs text-center font-semibold">
+                <div
+                  role="status"
+                  className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs text-center font-semibold"
+                >
                   ✓ {downloadMessage}
                 </div>
               )}
 
               {upiNotice && (
-                <div className={`p-3 rounded-xl border text-xs leading-relaxed flex items-start gap-2 ${
+                <div
+                  role={upiNotice.type === 'error' ? 'alert' : 'status'}
+                  className={`p-3 rounded-xl border text-xs leading-relaxed flex items-start gap-2 ${
                   upiNotice.type === 'error'
-                    ? 'bg-rose-500/12 border-rose-500/30 text-rose-300'
+                    ? 'bg-rose-500/15 border-rose-500/35 text-rose-200'
                     : upiNotice.type === 'desktop'
                     ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-                    : 'bg-blue-500/12 border-blue-500/30 text-blue-200'
+                    : 'bg-blue-500/15 border-blue-500/30 text-blue-200'
                 }`}>
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{upiNotice.text}</span>
@@ -713,16 +718,19 @@ export default function DepositPage({ onBack }) {
 
             {/* 3. UTR + Payment Screenshot + Submit Verification Form */}
             <div className="fintech-card rounded-3xl p-4 sm:p-5 space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">
                   3. Confirm Payment Details
                 </span>
-                <span className="text-[10px] text-slate-400 font-semibold">Required for verification</span>
+                <span className="text-[10px] text-slate-400 font-semibold whitespace-nowrap">Required</span>
               </div>
 
               {submitError && (
-                <div className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/35 text-rose-300 text-xs flex items-start gap-2 font-medium animate-fade-in">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+                <div
+                  role="alert"
+                  className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs flex items-start gap-2 font-medium animate-fade-in"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-300" />
                   <span>{submitError}</span>
                 </div>
               )}
