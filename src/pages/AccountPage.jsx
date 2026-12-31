@@ -10,6 +10,7 @@ import { sounds } from '../services/audio';
 import { storage } from '../services/storage';
 import { getCurrentSessionId } from '../services/security';
 import { formatDateTime } from '../services/formatters';
+import { validateNewPassword } from '../services/passwordPolicy';
 import { AccessibleModal, AnimatedNumber, ConfirmDialog, showToast } from '../components/ui/DesignSystem';
 
 export default function AccountPage({
@@ -140,8 +141,9 @@ export default function AccountPage({
       setPassError('Please enter your current password.');
       return;
     }
-    if (!newPassword || newPassword.length < 4) {
-      setPassError('New password must be at least 4 characters.');
+    const pwdCheck = validateNewPassword(newPassword);
+    if (!pwdCheck.ok) {
+      setPassError(pwdCheck.error);
       return;
     }
     if (newPassword !== confirmPassword) {

@@ -31,6 +31,7 @@ import {
   getWinGoPotentialMultiplier,
   roundMoney
 } from './wingoService.js';
+import { validateNewPassword } from './passwordPolicy.js';
 
 const STORAGE_KEYS = {
   USERS: 'crvper_users_v1',
@@ -1038,8 +1039,12 @@ export const storage = {
   },
 
   async updateUserPassword(userId, newPassword, currentPassword = null) {
-    if (!userId || !newPassword || String(newPassword).length < 4) {
-      throw new Error('New password must be at least 4 characters.');
+    if (!userId) {
+      throw new Error('User identifier is required.');
+    }
+    const pwdCheck = validateNewPassword(newPassword);
+    if (!pwdCheck.ok) {
+      throw new Error(pwdCheck.error);
     }
 
     if (currentPassword !== null) {
@@ -1106,6 +1111,11 @@ export const storage = {
     const cleanPhone = String(phone || '').replace(/\D/g, '').trim();
     if (!cleanPhone || cleanPhone.length < 10) {
       throw new Error('Please enter a valid 10-digit mobile number.');
+    }
+
+    const pwdCheck = validateNewPassword(password);
+    if (!pwdCheck.ok) {
+      throw new Error(pwdCheck.error);
     }
 
     const users = this.getUsers();

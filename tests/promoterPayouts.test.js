@@ -105,7 +105,7 @@ describe('Promoter Commission Withdrawal & Admin Payout Management E2E', () => {
 
     const player = await storage.registerUser({
       phone: randPhone(),
-      password: 'secret',
+      password: 'secret12',
       inviteCode: promo.code
     });
     createdIds.userIds.push(player.id);

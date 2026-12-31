@@ -11,6 +11,7 @@ import {
   buildSessionCookie,
   sanitizeLogMessage
 } from './_security.js';
+import { validateNewPassword } from '../src/services/passwordPolicy.js';
 
 const GENERIC_AUTH_ERROR = 'Invalid credentials. Please verify your details and try again.';
 
@@ -68,9 +69,17 @@ export default async function handler(req, res) {
   const phone = String(body.phone || '').replace(/\D/g, '').trim().slice(0, 15);
   const password = String(body.password || '').slice(0, 128);
 
-  if (!phone || phone.length < 10 || !password || password.length < 4) {
-    res.status(400).json({ error: 'Please enter a valid 10-digit mobile number and password (min 4 characters).' });
+  if (!phone || phone.length < 10 || !password) {
+    res.status(400).json({ error: 'Please enter a valid 10-digit mobile number and password.' });
     return;
+  }
+
+  if (action === 'register') {
+    const pwdCheck = validateNewPassword(password);
+    if (!pwdCheck.ok) {
+      res.status(400).json({ error: pwdCheck.error, code: 'WEAK_PASSWORD' });
+      return;
+    }
   }
 
   const phoneLimit = checkRateLimitByKey('player_auth_phone', phone, { max: 6, windowMs: 300_000 });

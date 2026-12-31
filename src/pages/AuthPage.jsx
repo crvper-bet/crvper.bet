@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
 import BrandLogo from '../components/BrandLogo';
 import { toUserFriendlyError } from '../services/errorMessages';
+import { getPasswordChecks, validateNewPassword } from '../services/passwordPolicy';
 
 export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) {
   const { login, register } = useAuth();
@@ -46,12 +47,12 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
       return;
     }
 
-    if (!password || password.length < 4) {
-      setError('Password must be at least 4 characters.');
-      return;
-    }
-
     if (isRegister) {
+      const pwdCheck = validateNewPassword(password);
+      if (!pwdCheck.ok) {
+        setError(pwdCheck.error);
+        return;
+      }
       if (password !== confirmPassword) {
         setError('Passwords do not match.');
         return;
@@ -60,6 +61,9 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
         setError('Please agree to terms and conditions.');
         return;
       }
+    } else if (!password) {
+      setError('Please enter your password.');
+      return;
     }
 
     setLoading(true);
@@ -226,7 +230,8 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                       autoComplete={isRegister ? 'new-password' : 'current-password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder={isRegister ? 'Create a password (min 4 chars)' : 'Enter your password'}
+                      placeholder={isRegister ? 'Min 8 chars, letters & 2+ numbers' : 'Enter your password'}
+                      aria-describedby={isRegister ? 'password-policy-checklist' : undefined}
                       className="w-full min-h-[46px] bg-transparent px-3 py-3 text-[14px] text-slate-900 placeholder:text-slate-400 font-medium focus:outline-none"
                       required
                     />
@@ -239,6 +244,48 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                       {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
+
+                  {/* Live Password Strength Checklist (Register only) */}
+                  {isRegister && (() => {
+                    const checks = getPasswordChecks(password);
+                    const items = [
+                      { ok: checks.minLength, label: 'At least 8 characters' },
+                      { ok: checks.hasLetter, label: 'At least 1 letter (a–z / A–Z)' },
+                      { ok: checks.hasTwoDigits, label: 'At least 2 numbers (0–9)' },
+                      { ok: checks.notAllSame, label: 'No all-same characters (e.g. 11111111)' }
+                    ];
+                    return (
+                      <ul
+                        id="password-policy-checklist"
+                        aria-label="Password requirements"
+                        className="mt-2 grid grid-cols-1 gap-1 px-3 py-2 rounded-xl bg-[#FFF9F9] border border-[#F2D5D5] text-[11px]"
+                      >
+                        {items.map((item) => (
+                          <li
+                            key={item.label}
+                            className={`flex items-center gap-1.5 font-medium transition-colors ${
+                              password.length === 0
+                                ? 'text-slate-500'
+                                : item.ok
+                                ? 'text-emerald-700 font-semibold'
+                                : 'text-rose-600'
+                            }`}
+                          >
+                            <CheckCircle2
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                password.length === 0
+                                  ? 'text-slate-300'
+                                  : item.ok
+                                  ? 'text-emerald-600'
+                                  : 'text-rose-400'
+                              }`}
+                            />
+                            <span>{item.label}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    );
+                  })()}
                 </div>
 
                 {/* Confirm Password (Register only) */}

@@ -81,7 +81,7 @@ describe('CRVPER Platform Specifications Test Suite', () => {
     // Prevent duplicate registration with same phone
     await assert.rejects(
       async () => {
-        await storage.registerUser({ phone, password: 'newpassword' });
+        await storage.registerUser({ phone, password: 'newpassword12' });
       },
       /already registered/
     );
