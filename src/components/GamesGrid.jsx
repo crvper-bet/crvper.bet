@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Users, ChevronRight, Sparkles } from 'lucide-react';
+import { Play, Users, ChevronRight } from 'lucide-react';
 import { sounds } from '../services/audio';
-import { filter3DGames } from '../lib/gameEngine/lobbyRegistry.ts';
-import OriginalsPosterArt from './game/OriginalsPosterArt.tsx';
 
 import wingoArt from '../assets/games/wingo.jpg';
 import aviatorArt from '../assets/games/aviator.svg';
@@ -30,7 +28,6 @@ const BADGE_STYLES = {
 
 export default function GamesGrid({ onSelectGame }) {
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [suiteCategory, setSuiteCategory] = useState('all');
   const [liveTick, setLiveTick] = useState(0);
 
   useEffect(() => {
@@ -235,115 +232,6 @@ export default function GamesGrid({ onSelectGame }) {
             </div>
           </button>
         ))}
-      </div>
-
-      {/* 10 New 3D Provably Fair Originals (Poster Parity Frame with Top 6) */}
-      <div className="mt-7">
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-1.5 h-5 rounded-full bg-gradient-to-b from-sky-400 to-indigo-400 shrink-0" />
-            <h3 className="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">
-              3D Provably Fair Originals
-            </h3>
-          </div>
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold whitespace-nowrap shrink-0">
-            <Sparkles className="w-3 h-3" />
-            <span>97%+ RTP</span>
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2 no-scrollbar">
-          {[
-            { id: 'all', label: '3D Originals' },
-            { id: 'crash', label: 'Crash' },
-            { id: 'physics', label: 'Spin & Roll' },
-            { id: 'grid', label: 'Grid & Climb' },
-            { id: 'dice-wheel', label: 'Dice & Wheel' },
-            { id: 'table-arcade', label: 'Table' }
-          ].map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => {
-                sounds.playClick();
-                setSuiteCategory(cat.id);
-              }}
-              className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition border ${
-                suiteCategory === cat.id
-                  ? 'bg-sky-500/20 border-sky-400 text-sky-200'
-                  : 'bg-[#121b2a] border-slate-700/80 text-slate-300 hover:text-white'
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Exact same tall 2-column (3-col desktop) 3D poster-card frame as Top 6 */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
-          {filter3DGames(suiteCategory).map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              onClick={() => {
-                sounds.playClick();
-                onSelectGame(g.id);
-              }}
-              className="fintech-card-hover group rounded-2xl overflow-hidden text-left flex flex-col w-full bg-[#0e141f] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 min-w-0"
-            >
-              {/* 16:10 3D Poster Artwork Frame */}
-              <div className="relative w-full aspect-[16/10] bg-gradient-to-br from-[#121b2a] to-[#070b12] overflow-hidden">
-                <OriginalsPosterArt gameId={g.id} />
-
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-b from-slate-950/45 via-transparent to-slate-950/60 pointer-events-none"
-                />
-
-                {/* Top Overlay: Corner Badge & RTP Pill */}
-                <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1 z-10">
-                  <span
-                    className="px-2 py-0.5 rounded-full border backdrop-blur-sm text-[10px] font-extrabold uppercase tracking-wider leading-tight whitespace-nowrap shadow-sm"
-                    style={{
-                      color: '#ecfdf5',
-                      borderColor: `${g.accentHex}88`,
-                      backgroundColor: '#070b12bf'
-                    }}
-                  >
-                    {g.badgeText}
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded-full bg-slate-950/65 backdrop-blur-sm border border-white/15 text-[10px] font-bold num-slashed text-white leading-tight whitespace-nowrap">
-                    {g.rtpLabel}
-                  </span>
-                </div>
-
-                {/* Bottom-right Emerald Play Button */}
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-emerald-400 text-[#04140e] flex items-center justify-center shadow-[0_4px_14px_rgba(16,185,129,0.45)] transition-transform duration-200 group-hover:scale-110 z-10"
-                >
-                  <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                </span>
-              </div>
-
-              {/* Clean Footer matching Top 6 */}
-              <div className="p-2.5 sm:p-3 bg-[#0e141f] flex-1 flex flex-col justify-between">
-                <div>
-                  <h4 className="text-[13px] sm:text-sm font-extrabold text-white truncate group-hover:text-sky-300 transition-colors">
-                    {g.name}
-                  </h4>
-                  <p className="text-[11px] text-slate-400 font-medium truncate mt-0.5">
-                    {g.tagline}
-                  </p>
-                </div>
-                <div className="flex items-center justify-between mt-1.5 text-[11px] font-bold text-emerald-400">
-                  <span className="num-slashed truncate">{g.maxMultiplierLabel}</span>
-                  <ChevronRight className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
       </div>
     </section>
   );

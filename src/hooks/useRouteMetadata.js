@@ -96,56 +96,6 @@ const GAME_METADATA = {
     description:
       'Roll Over or Under with customizable win chance, 3D tumble animation, and instant payouts on Crvper.bet.',
     path: '/?game=dice'
-  },
-  'orbital-surge': {
-    title: 'Orbital Surge 3D Crash (Up to 1,000×) | Crvper.bet',
-    description: 'Provably Fair 3D helical plasma rail crash game up to 1,000× multiplier on Crvper.bet.',
-    path: '/?game=orbital-surge'
-  },
-  'helios-pendulum': {
-    title: 'Helios Pendulum 3D Gyro Crash | Crvper.bet',
-    description: 'Dual-arc gyroscopic 3D crash multiplier game with auto-lock and 97.0% RTP on Crvper.bet.',
-    path: '/?game=helios-pendulum'
-  },
-  'roller-spin-777': {
-    title: '777 Roller Spin 3D Slot (Up to 528×) | Crvper.bet',
-    description: 'Triple-drum 3D laser slot cabinet evaluating 1, 3, or 5 paylines with exact 97.0% EV on Crvper.bet.',
-    path: '/?game=roller-spin-777'
-  },
-  'hyperion-pillar': {
-    title: 'Hyperion Pillar 3D Bumper Vault | Crvper.bet',
-    description: 'Play the vertical 3D Hyperion Pillar vault cabinet with rotating core and bumper nodes up to 250×.',
-    path: '/?game=hyperion-pillar'
-  },
-  'chronos-vault': {
-    title: 'Chronos Vault 3D 5×5 Matrix | Crvper.bet',
-    description: 'Uncover titanium vault tumblers in Chronos Vault 3D with combinatorial multipliers and instant cashout.',
-    path: '/?game=chronos-vault'
-  },
-  'tectonic-ridge': {
-    title: 'Tectonic Ridge 8-Tier 3D Ascent | Crvper.bet',
-    description: 'Climb the 8-tier basalt fault-line ladder across 3-Slab and 4-Slab risk modes on Crvper.bet.',
-    path: '/?game=tectonic-ridge'
-  },
-  'prism-foundry': {
-    title: 'Prism Foundry 3D Laser Grid | Crvper.bet',
-    description: 'Route optical laser beams through 6 condenser stages up to 500× multiplier on Crvper.bet.',
-    path: '/?game=prism-foundry'
-  },
-  'aether-astrolabe': {
-    title: 'Aether Astrolabe 3D Azimuth Dial | Crvper.bet',
-    description: 'Spin the 3D armillary azimuth dial (0.00–99.99) with custom Over/Under win odds on Crvper.bet.',
-    path: '/?game=aether-astrolabe'
-  },
-  'cipher-roulette': {
-    title: 'Cipher Roulette 3D European Rotor | Crvper.bet',
-    description: '37-pocket European 3D sector rotor supporting straight, dozen, and even-money bets on Crvper.bet.',
-    path: '/?game=cipher-roulette'
-  },
-  'titan-baccarat-3d': {
-    title: 'Titan Baccarat 3D Punto Banco | Crvper.bet',
-    description: '8-deck glass-shoe 3D Punto Banco Baccarat with exact third-card rules on Crvper.bet.',
-    path: '/?game=titan-baccarat-3d'
   }
 };
 

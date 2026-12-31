@@ -19,16 +19,6 @@
   --neutral-900: #0f172a;
   --neutral-950: #070a0f;
 
-  /* ── Part 1: Cool Slate 3D Game Arena Tokens (Zero Gradient Banding) ── */
-  --bg-void: #070b12;
-  --bg-canvas-3d: #0c121d;
-  --bg-surface-3d: #121b2a;
-  --bg-elevated-3d: #192538;
-  --border-active-sky: rgba(56, 189, 248, 0.55);
-  --accent-sky: #38bdf8;
-  --accent-indigo: #818cf8;
-  --accent-vip-amber: #eab308;
-
   /* ── Unified Obsidian Surfaces ── */
   --bg-canvas: #070a0f;
   --bg-surface: #0e141f;
