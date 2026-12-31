@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 450" width="720" height="450">
+  <defs>
+    <radialGradient id="bgGlow" cx="46%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#0f5132" />
+      <stop offset="48%" stop-color="#0b1f1c" />
+      <stop offset="100%" stop-color="#05080c" />
+    </radialGradient>
+    <linearGradient id="goldFrame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="42%" stop-color="#eab308" />
+      <stop offset="100%" stop-color="#854d0e" />
+    </linearGradient>
+    <linearGradient id="goldMask" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef9c3" />
+      <stop offset="45%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#92400e" />
+    </linearGradient>
+    <linearGradient id="rubyGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fda4af" />
+      <stop offset="50%" stop-color="#e11d48" />
+      <stop offset="100%" stop-color="#881337" />
+    </linearGradient>
+    <linearGradient id="sapphGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#bae6fd" />
+      <stop offset="50%" stop-color="#0284c7" />
+      <stop offset="100%" stop-color="#0c4a6e" />
+    </linearGradient>
+    <linearGradient id="emerGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#86efac" />
+      <stop offset="50%" stop-color="#16a34a" />
+      <stop offset="100%" stop-color="#052e16" />
+    </linearGradient>
+    <linearGradient id="amethGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e9d5ff" />
+      <stop offset="50%" stop-color="#9333ea" />
+      <stop offset="100%" stop-color="#3b0764" />
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.7" />
+    </filter>
+  </defs>
+
+  <!-- Obsidian to Emerald Temple Backdrop -->
+  <rect width="720" height="450" fill="url(#bgGlow)" />
+
+  <!-- Subtle Temple Pillars & Carved Arches -->
+  <g opacity="0.28">
+    <rect x="28" y="0" width="64" height="450" fill="#0d261f" />
+    <rect x="628" y="0" width="64" height="450" fill="#0d261f" />
+    <path d="M92 0 L92 450" stroke="#22c55e" stroke-width="1.5" opacity="0.35" />
+    <path d="M628 0 L628 450" stroke="#22c55e" stroke-width="1.5" opacity="0.35" />
+    <ellipse cx="360" cy="40" rx="280" ry="120" fill="none" stroke="#eab308" stroke-width="1.5" opacity="0.25" />
+  </g>
+
+  <!-- Volumetric Emerald Light Shafts -->
+  <polygon points="180,0 320,0 440,450 110,450" fill="#22c55e" opacity="0.06" />
+  <polygon points="400,0 560,0 640,450 380,450" fill="#eab308" opacity="0.05" />
+
+  <!-- Main 3x3 Gold-Framed Temple Reel Grid -->
+  <g filter="url(#softShadow)">
+    <rect x="116" y="72" width="366" height="314" rx="24" fill="#091015" stroke="url(#goldFrame)" stroke-width="4" />
+    <rect x="128" y="84" width="342" height="290" rx="16" fill="#070d12" stroke="#22c55e" stroke-opacity="0.35" stroke-width="1.5" />
+
+    <!-- Column Dividers -->
+    <line x1="242" y1="88" x2="242" y2="370" stroke="#eab308" stroke-opacity="0.28" stroke-width="1.5" />
+    <line x1="356" y1="88" x2="356" y2="370" stroke="#eab308" stroke-opacity="0.28" stroke-width="1.5" />
+    <!-- Row Dividers -->
+    <line x1="132" y1="181" x2="466" y2="181" stroke="#eab308" stroke-opacity="0.2" stroke-width="1.2" />
+    <line x1="132" y1="278" x2="466" y2="278" stroke="#eab308" stroke-opacity="0.2" stroke-width="1.2" />
+
+    <!-- Active Center Payline Glow Band -->
+    <rect x="128" y="182" width="342" height="94" fill="#22c55e" opacity="0.1" />
+    <rect x="128" y="182" width="342" height="94" fill="none" stroke="#4ade80" stroke-width="2" opacity="0.7" />
+
+    <!-- Row 0: Ruby, Emerald, Sapphire -->
+    <polygon points="185,104 214,126 202,162 168,162 156,126" fill="url(#rubyGrad)" stroke="#fecdd3" stroke-width="1.5" />
+    <polygon points="185,104 198,132 185,162 172,132" fill="#ffe4e6" opacity="0.32" />
+
+    <polygon points="299,102 330,132 299,164 268,132" fill="url(#emerGrad)" stroke="#bbf7d0" stroke-width="1.5" />
+    <polygon points="299,102 314,132 299,164 284,132" fill="#ecfdf5" opacity="0.3" />
+
+    <polygon points="413,104 442,126 430,162 396,162 384,126" fill="url(#sapphGrad)" stroke="#bae6fd" stroke-width="1.5" />
+    <polygon points="413,104 426,132 413,162 400,132" fill="#e0f2fe" opacity="0.3" />
+
+    <!-- Row 1 (Center Payline): Emerald, GOLDEN MASK WILD, Ruby -->
+    <polygon points="185,198 218,229 185,260 152,229" fill="url(#emerGrad)" stroke="#bbf7d0" stroke-width="2" filter="url(#glow)" />
+
+    <!-- Center GOLDEN MASK WILD Emblem -->
+    <g filter="url(#glow)">
+      <path d="M299 188 L334 204 L328 248 L299 268 L270 248 L264 204 Z" fill="url(#goldMask)" stroke="#fef9c3" stroke-width="2.5" />
+      <path d="M276 202 L299 192 L322 202" fill="none" stroke="#fef08a" stroke-width="3" stroke-linecap="round" />
+      <polygon points="282,220 293,216 293,227 282,227" fill="#07120e" />
+      <polygon points="316,220 305,216 305,227 316,227" fill="#07120e" />
+      <polygon points="299,224 305,238 293,238" fill="#78350f" />
+      <rect x="284" y="246" width="30" height="6" rx="3" fill="#07120e" />
+    </g>
+
+    <polygon points="413,198 444,220 432,258 394,258 382,220" fill="url(#rubyGrad)" stroke="#fecdd3" stroke-width="2" filter="url(#glow)" />
+
+    <!-- Row 2: Amethyst, Sapphire, Emerald -->
+    <polygon points="185,296 216,324 185,352 154,324" fill="url(#amethGrad)" stroke="#f3e8ff" stroke-width="1.5" />
+    <polygon points="299,296 328,318 316,352 282,352 270,318" fill="url(#sapphGrad)" stroke="#bae6fd" stroke-width="1.5" />
+    <polygon points="413,296 444,324 413,352 382,324" fill="url(#emerGrad)" stroke="#bbf7d0" stroke-width="1.5" />
+  </g>
+
+  <!-- Column 4: Floating Multiplier Reel Rail -->
+  <g filter="url(#softShadow)">
+    <rect x="506" y="72" width="102" height="314" rx="22" fill="#091015" stroke="url(#goldFrame)" stroke-width="3.5" />
+
+    <!-- Top Slot: 3x -->
+    <rect x="518" y="88" width="78" height="76" rx="14" fill="#12211e" stroke="#22c55e" stroke-opacity="0.4" stroke-width="1.5" />
+    <text x="557" y="136" text-anchor="middle" fill="#86efac" font-size="30" font-weight="900" font-family="system-ui, sans-serif">3×</text>
+
+    <!-- Active Middle Slot: 15x -->
+    <rect x="515" y="182" width="84" height="94" rx="16" fill="#3a2705" stroke="#fde047" stroke-width="3" filter="url(#glow)" />
+    <text x="557" y="242" text-anchor="middle" fill="#fef08a" font-size="40" font-weight="900" font-family="system-ui, sans-serif">15×</text>
+
+    <!-- Bottom Slot: 5x -->
+    <rect x="518" y="294" width="78" height="76" rx="14" fill="#12211e" stroke="#22c55e" stroke-opacity="0.4" stroke-width="1.5" />
+    <text x="557" y="342" text-anchor="middle" fill="#86efac" font-size="30" font-weight="900" font-family="system-ui, sans-serif">5×</text>
+  </g>
+
+  <!-- Subtle Floating Rim Sparkles -->
+  <g fill="#fef08a" opacity="0.85">
+    <circle cx="96" cy="148" r="3" />
+    <circle cx="152" cy="54" r="2.5" />
+    <circle cx="486" cy="48" r="3.5" />
+    <circle cx="634" cy="176" r="2.8" />
+    <circle cx="88" cy="336" r="2.4" />
+  </g>
+</svg>

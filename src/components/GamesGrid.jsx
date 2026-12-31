@@ -8,10 +8,12 @@ import minesArt from '../assets/games/mines.svg';
 import plinkoArt from '../assets/games/plinko.jpg';
 import towerArt from '../assets/games/tower.jpg';
 import diceArt from '../assets/games/dice.svg';
+import templeGemsArt from '../assets/games/temple-gems.svg';
 
 const CATEGORIES = [
   { id: 'all', label: 'All Games' },
   { id: 'popular', label: 'Popular' },
+  { id: 'slots', label: 'Slots' },
   { id: 'crash', label: 'Crash' },
   { id: 'lottery', label: 'Win Go' },
   { id: 'mini', label: 'Mini Games' }
@@ -112,6 +114,19 @@ export default function GamesGrid({ onSelectGame }) {
       artAlt: 'Two glossy crystalline sapphire dice tumbling above a reflective table',
       fallbackBg: 'from-[#0C4A6E] to-[#082032]',
       subtitle: 'Roll Over / Under',
+      eager: false
+    },
+    {
+      id: 'temple-gems',
+      name: 'Temple Gems 3X',
+      tag: '3×3 Grid • Multiplier Reel',
+      badge: 'New',
+      rtp: '97.5% RTP',
+      category: ['popular', 'slots'],
+      artwork: templeGemsArt,
+      artAlt: 'Temple Gems 3X 3x3 gem grid with golden mask wild and floating multiplier reel',
+      fallbackBg: 'from-[#0b2a1e] to-[#05080c]',
+      subtitle: 'Spin & Multiply',
       eager: false
     }
   ];

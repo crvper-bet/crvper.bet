@@ -16,14 +16,37 @@ export default function Leaderboard() {
   });
 
   useEffect(() => {
-    const games = ['Aviator (2.8x)', 'Win Go (Green 2x)', 'Mines (6.4x)', 'Quantum Dice (92.4)', 'Plinko (26x)'];
+    const games = [
+      'Aviator (2.8x)',
+      'Win Go (Green 2x)',
+      'Mines (6.4x)',
+      'Quantum Dice (92.4)',
+      'Plinko (26x)',
+      'Temple Gems 3X (10x)'
+    ];
     const interval = setInterval(() => {
       const randomUser = `Player ${Math.floor(10 + Math.random() * 89)}`;
       const randomAmt = `₹${(Math.floor(20 + Math.random() * 80) * 50).toLocaleString('en-IN')}`;
       const randomGame = games[Math.floor(Math.random() * games.length)];
       setLiveWin({ user: randomUser, amount: randomAmt, game: randomGame });
     }, 4500);
-    return () => clearInterval(interval);
+
+    const onTempleWin = (e) => {
+      const d = e?.detail;
+      if (d?.amount) {
+        setLiveWin({
+          user: d.user || 'You',
+          amount: d.amount,
+          game: d.game || 'Temple Gems 3X'
+        });
+      }
+    };
+    window.addEventListener('crvper_temple_gems_win', onTempleWin);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('crvper_temple_gems_win', onTempleWin);
+    };
   }, []);
 
   return (

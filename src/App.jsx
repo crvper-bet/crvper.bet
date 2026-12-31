@@ -28,6 +28,7 @@ const AviatorGame = lazy(() => import('./games/AviatorGame'));
 const NeonTowerGame = lazy(() => import('./games/NeonTowerGame'));
 const QuantumDiceGame = lazy(() => import('./games/QuantumDiceGame'));
 const PlinkoGame = lazy(() => import('./games/PlinkoGame'));
+const TempleGemsGame = lazy(() => import('./games/TempleGemsGame'));
 
 function RouteLoadingSkeleton() {
   return (
@@ -106,7 +107,7 @@ export default function App() {
       }
       const p = new URLSearchParams(window.location.search);
       const g = p.get('game');
-      if (['mines', 'wingo', 'aviator', 'tower', 'dice', 'plinko'].includes(g)) {
+      if (['mines', 'wingo', 'aviator', 'tower', 'dice', 'plinko', 'temple-gems'].includes(g)) {
         return g;
       }
     } catch {}
@@ -289,7 +290,7 @@ export default function App() {
   const isDarkShell =
     isAdmin ||
     isAviator ||
-    ['mines', 'plinko', 'dice', 'tower'].includes(activeGame) ||
+    ['mines', 'plinko', 'dice', 'tower', 'temple-gems'].includes(activeGame) ||
     currentView === 'deposit';
 
   const renderContent = () => {
@@ -347,6 +348,14 @@ export default function App() {
     }
     if (activeGame === 'plinko') {
       return <PlinkoGame onBack={() => setActiveGame(null)} />;
+    }
+    if (activeGame === 'temple-gems') {
+      return (
+        <TempleGemsGame
+          onBack={() => setActiveGame(null)}
+          onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }}
+        />
+      );
     }
 
     // Banking & Account Routes (inside persistent AppShell!)

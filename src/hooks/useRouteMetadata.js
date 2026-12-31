@@ -96,6 +96,12 @@ const GAME_METADATA = {
     description:
       'Roll Over or Under with customizable win chance, 3D tumble animation, and instant payouts on Crvper.bet.',
     path: '/?game=dice'
+  },
+  'temple-gems': {
+    title: 'Temple Gems 3X (3×3 Slot & Multiplier Reel) | Crvper.bet',
+    description:
+      'Spin Temple Gems 3X with a 3×3 gem grid, Golden Mask Wild, Column 4 Multiplier Reel up to 15×, Extra Bet boost, and 97.5% RTP.',
+    path: '/?game=temple-gems'
   }
 };
 

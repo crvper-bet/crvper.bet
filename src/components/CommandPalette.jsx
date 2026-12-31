@@ -40,6 +40,7 @@ export default function CommandPalette({
       { id: 'game-plinko', group: 'Games', label: 'Play Plinko', hint: 'Up to 100x', icon: Sparkles, action: () => onSelectGame('plinko') },
       { id: 'game-tower', group: 'Games', label: 'Play Neon Tower', hint: '9-tier ladder', icon: Sparkles, action: () => onSelectGame('tower') },
       { id: 'game-dice', group: 'Games', label: 'Play Quantum Dice', hint: '100-point odds', icon: Sparkles, action: () => onSelectGame('dice') },
+      { id: 'game-temple-gems', group: 'Games', label: 'Play Temple Gems 3X', hint: '3×3 Slot • 15×', icon: Sparkles, action: () => onSelectGame('temple-gems') },
       { id: 'promoter', group: 'Portals', label: 'Promoter Hub (20% Commission)', hint: 'Affiliate portal', icon: Users, action: () => onNavigateView('promoter') },
       { id: 'admin', group: 'Portals', label: 'Admin Control Center', hint: 'Staff portal', icon: ShieldCheck, action: () => onNavigateView('admin') },
       { id: 'tour', group: 'Actions', label: 'Replay Platform Tour', hint: 'Walkthrough', icon: Compass, action: () => onStartTour() }
