@@ -446,29 +446,29 @@ export default function DepositPage({ onBack }) {
   const quickChips = visibleQuickAmounts.length > 0 ? visibleQuickAmounts : QUICK_AMOUNTS;
 
   return (
-    <div className="coral-page min-h-[100dvh] bg-[#FFF5F5] p-3.5 sm:p-5 pb-6">
+    <div className="theme-dark min-h-[100dvh] bg-[#060b14] text-slate-100 p-3.5 sm:p-5 pb-24">
       <div className="max-w-lg mx-auto space-y-4 animate-fade-up">
-        {/* Header */}
+        {/* High-Contrast Dark Header */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => { sounds.playClick(); onBack(); }}
-              className="w-10 h-10 rounded-xl bg-white hover:bg-rose-50 border border-[#F5D6D6] text-slate-700 hover:text-[#EF4444] flex items-center justify-center shadow-sm transition shrink-0 active:scale-95"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-[#0d1628] hover:bg-[#16233d] border border-slate-700 text-slate-100 hover:text-white flex items-center justify-center shadow-sm transition shrink-0 active:scale-95"
               aria-label="Go back"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight truncate">Deposit Funds</h1>
-              <p className="text-xs text-slate-500 truncate">Official UPI QR &amp; Instant Intent Payment</p>
+              <h1 className="text-lg sm:text-xl font-extrabold text-white tracking-tight truncate">Deposit Funds</h1>
+              <p className="text-xs text-slate-300 truncate">Official UPI QR &amp; Instant Intent Payment</p>
             </div>
           </div>
 
-          <div className="text-right bg-white border border-[#F5D6D6] rounded-xl px-3 py-1.5 shadow-sm shrink-0">
-            <span className="text-[10px] uppercase font-bold text-slate-500 block">Wallet</span>
-            <span className="text-xs sm:text-sm font-black tabular-nums-mono text-emerald-700">
-              ₹{user ? Number(user.walletBalance || 0).toFixed(2) : '0.00'}
+          <div className="text-right bg-[#081512] border border-emerald-500/50 rounded-xl px-3 py-1.5 shadow-sm shrink-0">
+            <span className="text-[10px] uppercase font-bold text-emerald-300 block leading-tight">Wallet</span>
+            <span className="text-xs sm:text-sm font-black tabular-nums text-emerald-400 leading-tight block">
+              ₹{user ? Number(user.walletBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'}
             </span>
           </div>
         </div>
@@ -636,12 +636,12 @@ export default function DepositPage({ onBack }) {
                 )}
               </div>
 
-              {/* Payee Name Display (Noticeable Banner) */}
-              <div className="rounded-2xl bg-amber-500/10 border border-amber-400/40 p-3.5 text-center space-y-1.5">
-                <div className="text-xs sm:text-sm font-black tracking-wide text-amber-300 uppercase">
+              {/* Payee Name Display (High-Contrast Dark Emerald Badge — Unmistakable) */}
+              <div className="rounded-2xl bg-[#0b1220] border-2 border-emerald-400/60 p-3.5 text-center space-y-1.5 shadow-md">
+                <div className="text-xs sm:text-sm font-black tracking-wide text-emerald-300 uppercase">
                   PAYEE NAME: <span className="text-white select-all">{displayPayeeName}</span>
                 </div>
-                <p className="text-[11px] sm:text-xs text-amber-100/90 leading-relaxed">
+                <p className="text-[11px] sm:text-xs text-slate-200 leading-relaxed">
                   Please verify that the payee name is <strong className="text-white">{displayPayeeName}</strong> before completing your payment.
                 </p>
               </div>

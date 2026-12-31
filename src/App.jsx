@@ -282,7 +282,11 @@ export default function App() {
     !isFullScreenGame &&
     !isAuthGate &&
     PRIMARY_TABS.has(currentView);
-  const isDarkShell = isAdmin || isAviator;
+  const isDarkShell =
+    isAdmin ||
+    isAviator ||
+    ['mines', 'plinko', 'dice', 'tower'].includes(activeGame) ||
+    currentView === 'deposit';
 
   const renderContent = () => {
     // Admin Console (scoped dark theme)

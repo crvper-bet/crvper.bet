@@ -532,6 +532,20 @@ body::before {
   will-change: transform, opacity;
 }
 
+/* Quantum Dice 3D Drop & Tumble Animation */
+@keyframes dice3dTumble {
+  0% { transform: perspective(480px) translate3d(0, -18px, 0) rotateX(0deg) rotateY(0deg) scale(0.92); }
+  30% { transform: perspective(480px) translate3d(0, 6px, 0) rotateX(190deg) rotateY(120deg) scale(1.06); }
+  62% { transform: perspective(480px) translate3d(0, -8px, 0) rotateX(360deg) rotateY(250deg) scale(1.02); }
+  84% { transform: perspective(480px) translate3d(0, 2px, 0) rotateX(510deg) rotateY(330deg) scale(0.99); }
+  100% { transform: perspective(480px) translate3d(0, 0, 0) rotateX(720deg) rotateY(360deg) scale(1); }
+}
+.animate-dice-3d {
+  animation: dice3dTumble 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
 /* Respect user reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

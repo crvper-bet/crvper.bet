@@ -274,11 +274,11 @@ export default function MinesGame({ onBack }) {
   const handleDouble = () => setBetAmount((prev) => String(Math.min(user ? user.walletBalance : 10000, Number(prev) * 2)));
 
   return (
-    <div className="coral-page min-h-[100dvh] bg-[#FFF5F5] p-3 sm:p-4 pb-10 selection:bg-rose-200 selection:text-rose-950">
+    <div className="theme-dark min-h-[100dvh] bg-[#060b14] text-slate-100 p-3 sm:p-4 pb-10 selection:bg-emerald-500/30 selection:text-emerald-100">
       <div className="max-w-4xl mx-auto space-y-3 sm:space-y-4">
-        {/* Top Header */}
-        <div className="flex items-center justify-between fintech-card rounded-2xl p-3">
-          <div className="flex items-center space-x-2.5">
+        {/* Top Header with Prominent Wallet Balance */}
+        <div className="flex items-center justify-between gap-2 fintech-card rounded-2xl p-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => {
@@ -286,30 +286,42 @@ export default function MinesGame({ onBack }) {
                 onBack();
               }}
               aria-label="Back to Games"
-              className="p-2 rounded-xl bg-[#0b1220] border border-slate-800 hover:border-slate-700 text-slate-300 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-[#0b1220] border border-slate-700 hover:border-slate-500 text-slate-100 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 shrink-0"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <div>
-              <h1 className="text-base sm:text-lg font-black text-white flex items-center space-x-2">
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-black text-white flex items-center gap-2 truncate">
                 <span>MINES</span>
-                <span className="text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-bold">
-                  4x4 Grid
+                <span className="text-[10px] bg-emerald-500/15 text-emerald-300 border border-emerald-400/40 px-2 py-0.5 rounded-full font-bold whitespace-nowrap">
+                  4×4 Grid
                 </span>
               </h1>
-              <p className="text-[11px] text-slate-400">Uncover diamonds &amp; cash out before the bomb!</p>
+              <p className="text-[11px] text-slate-300 truncate">Uncover gems &amp; cash out</p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowFairModal(true)}
-            aria-label="View Provably Fair Verification"
-            className="p-2 rounded-xl bg-[#0b1220] hover:bg-[#131d33] text-slate-300 text-xs font-bold flex items-center space-x-1 border border-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
-          >
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span className="hidden sm:inline">Fair Seed</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Prominent Enlarged Wallet Pill */}
+            <div className="bg-[#081512] border border-emerald-500/50 rounded-xl px-3 py-1.5 text-right shadow-[0_0_16px_-6px_rgba(16,185,129,0.5)]">
+              <span className="text-[10px] text-emerald-300/90 font-bold uppercase tracking-wider block leading-tight">
+                Wallet
+              </span>
+              <span className="text-sm sm:text-base font-black tabular-nums text-emerald-400 leading-tight block">
+                ₹{user ? Number(user.walletBalance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowFairModal(true)}
+              aria-label="View Provably Fair Verification"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-[#0b1220] hover:bg-[#131d33] text-slate-200 text-xs font-bold gap-1 border border-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 sm:px-3"
+            >
+              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <span className="hidden sm:inline">Fair</span>
+            </button>
+          </div>
         </div>
 
         {/* Desktop Split / Mobile Vertical Layout */}
@@ -318,16 +330,16 @@ export default function MinesGame({ onBack }) {
           <div className="md:col-span-5 fintech-card rounded-3xl p-4 sm:p-5 space-y-3.5 order-2 md:order-1">
             {/* Bet Amount */}
             <div>
-              <div className="flex justify-between items-center mb-1">
-                <label htmlFor="mines-bet-input" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+              <div className="flex justify-between items-center mb-1.5">
+                <label htmlFor="mines-bet-input" className="text-xs font-bold text-slate-200 uppercase tracking-wider">
                   Bet Amount (₹)
                 </label>
-                <span className="text-[11px] text-slate-400 tabular-nums-mono">
-                  Balance: ₹{user ? Number(user.walletBalance).toFixed(2) : '0.00'}
+                <span className="text-[11px] font-semibold text-emerald-300 tabular-nums">
+                  {minesCount} Mines • {16 - minesCount} Gems
                 </span>
               </div>
-              <div className="relative flex items-center bg-[#0b1220] border border-slate-700/80 rounded-2xl overflow-hidden focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 transition">
-                <span className="pl-3.5 pr-2 font-black text-emerald-400 tabular-nums-mono">₹</span>
+              <div className="relative flex items-center bg-[#0b1220] border border-slate-600 rounded-2xl overflow-hidden focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-500/25 transition">
+                <span className="pl-3.5 pr-2 font-black text-emerald-400 tabular-nums">₹</span>
                 <input
                   id="mines-bet-input"
                   type="number"
@@ -335,15 +347,15 @@ export default function MinesGame({ onBack }) {
                   disabled={isPlaying}
                   value={betAmount}
                   onChange={(e) => setBetAmount(e.target.value)}
-                  className="w-full bg-transparent py-2.5 pr-2 text-base font-black text-white tabular-nums-mono focus:outline-none"
+                  className="w-full min-h-[46px] bg-transparent py-2.5 pr-2 text-base font-black text-white tabular-nums focus:outline-none"
                 />
-                <div className="flex items-center space-x-1 pr-2">
+                <div className="flex items-center gap-1 pr-1.5">
                   <button
                     type="button"
                     disabled={isPlaying}
                     onClick={handleHalf}
                     aria-label="Halve bet amount"
-                    className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+                    className="min-w-[44px] min-h-[40px] px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-100 border border-slate-600/80 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
                   >
                     ½
                   </button>
@@ -352,7 +364,7 @@ export default function MinesGame({ onBack }) {
                     disabled={isPlaying}
                     onClick={handleDouble}
                     aria-label="Double bet amount"
-                    className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
+                    className="min-w-[44px] min-h-[40px] px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-100 border border-slate-600/80 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
                   >
                     2×
                   </button>
@@ -362,12 +374,12 @@ export default function MinesGame({ onBack }) {
 
             {/* Mines Count Selector */}
             <div>
-              <div className="flex justify-between items-center mb-1">
-                <label htmlFor="mines-count-select" className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+              <div className="flex justify-between items-center mb-1.5">
+                <label htmlFor="mines-count-select" className="text-xs font-bold text-slate-200 uppercase tracking-wider">
                   Hidden Bombs
                 </label>
-                <span className="text-xs tabular-nums-mono font-bold text-amber-400">
-                  {minesCount} Mines ({16 - minesCount} Gems)
+                <span className="text-xs tabular-nums font-bold text-slate-300">
+                  {minesCount} {minesCount === 1 ? 'Mine' : 'Mines'}
                 </span>
               </div>
               <select
@@ -375,10 +387,10 @@ export default function MinesGame({ onBack }) {
                 disabled={isPlaying}
                 value={minesCount}
                 onChange={(e) => setMinesCount(Number(e.target.value))}
-                className="fintech-input text-sm font-bold"
+                className="fintech-input min-h-[46px] text-sm font-bold text-white"
               >
                 {Array.from({ length: 15 }, (_, i) => i + 1).map((cnt) => (
-                  <option key={cnt} value={cnt}>
+                  <option key={cnt} value={cnt} className="bg-[#0b1220] text-white">
                     {cnt} {cnt === 1 ? 'Mine' : 'Mines'} (Higher Payout)
                   </option>
                 ))}
@@ -390,14 +402,14 @@ export default function MinesGame({ onBack }) {
               <button
                 type="button"
                 onClick={() => setShowAdvanced((v) => !v)}
-                className="text-[11px] font-semibold text-blue-300 hover:text-blue-200 transition flex items-center gap-1"
+                className="min-h-[44px] text-xs font-semibold text-emerald-300 hover:text-emerald-200 transition flex items-center gap-1"
               >
                 <span>{showAdvanced ? '▾ Hide Advanced Options' : '▸ Show Advanced Options (Auto-Cashout)'}</span>
               </button>
 
               {showAdvanced && (
                 <div className="mt-2 animate-fade-in">
-                  <label htmlFor="mines-autocashout-input" className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  <label htmlFor="mines-autocashout-input" className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1">
                     Auto-Cashout Target (e.g. 2.0x, optional)
                   </label>
                   <input
@@ -408,7 +420,7 @@ export default function MinesGame({ onBack }) {
                     value={autoCashoutTarget}
                     onChange={(e) => setAutoCashoutTarget(e.target.value)}
                     disabled={isPlaying}
-                    className="fintech-input text-xs tabular-nums-mono"
+                    className="fintech-input min-h-[44px] text-xs tabular-nums"
                   />
                 </div>
               )}
@@ -419,7 +431,7 @@ export default function MinesGame({ onBack }) {
               <button
                 type="button"
                 onClick={handleStartGame}
-                className="btn-success w-full py-3.5 rounded-2xl text-base font-black tracking-wide flex items-center justify-center space-x-2"
+                className="btn-success w-full min-h-[50px] py-3.5 rounded-2xl text-base font-black tracking-wide flex items-center justify-center gap-2"
               >
                 <span>BET ₹{betAmount}</span>
               </button>
@@ -429,10 +441,10 @@ export default function MinesGame({ onBack }) {
                   type="button"
                   onClick={handleCashout}
                   disabled={revealedCount === 0}
-                  className={`w-full py-3.5 rounded-2xl text-base font-black tracking-wide transition transform active:scale-95 shadow-lg flex items-center justify-center space-x-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 ${
+                  className={`w-full min-h-[50px] py-3.5 rounded-2xl text-base font-black tracking-wide transition transform active:scale-95 shadow-lg flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${
                     revealedCount > 0
-                      ? 'btn-success text-slate-950 font-black'
-                      : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                      ? 'btn-success text-white font-black'
+                      : 'bg-slate-800 border border-slate-700 text-slate-400 cursor-not-allowed'
                   }`}
                 >
                   <span>CASHOUT ₹{potentialWinnings} ({currentMultiplier}x)</span>
@@ -441,7 +453,7 @@ export default function MinesGame({ onBack }) {
                 <button
                   type="button"
                   onClick={handleQuickPick}
-                  className="btn-ghost w-full py-2 rounded-xl text-xs font-bold text-emerald-400 flex items-center justify-center space-x-1.5"
+                  className="btn-ghost w-full min-h-[44px] py-2 rounded-xl text-xs font-bold text-emerald-300 flex items-center justify-center gap-1.5"
                 >
                   <Dices className="w-4 h-4" />
                   <span>Quick Pick (Random Gem)</span>
@@ -450,90 +462,122 @@ export default function MinesGame({ onBack }) {
             )}
           </div>
 
-          {/* Game Board: 4x4 Grid (Desktop Right / Mobile Top) */}
+          {/* Game Board: 4x4 High-Contrast Dark Grid (Desktop Right / Mobile Top) */}
           <div className="md:col-span-7 fintech-card rounded-3xl p-4 sm:p-5 flex flex-col justify-between order-1 md:order-2">
             {/* Multipliers Bar */}
-            <div className="flex items-center justify-between mb-3 fintech-subcard px-3.5 py-2 rounded-2xl">
+            <div className="flex items-center justify-between mb-3 fintech-subcard px-3.5 py-2.5 rounded-2xl">
               <div>
-                <span className="text-[11px] text-slate-400 font-bold uppercase block">Current Locked</span>
-                <span className="text-base sm:text-lg font-black tabular-nums-mono text-emerald-400">
+                <span className="text-[11px] text-slate-300 font-bold uppercase block">Current Locked</span>
+                <span className="text-base sm:text-lg font-black tabular-nums text-emerald-400">
                   {isPlaying && revealedCount > 0 ? `${currentMultiplier}x (₹${potentialWinnings})` : '1.00x'}
                 </span>
               </div>
               <div className="text-right">
-                <span className="text-[11px] text-slate-400 font-bold uppercase block">Next Tile Multiplier</span>
-                <span className="text-base sm:text-lg font-black tabular-nums-mono text-teal-400">
+                <span className="text-[11px] text-slate-300 font-bold uppercase block">Next Tile</span>
+                <span className="text-base sm:text-lg font-black tabular-nums text-emerald-300">
                   {nextMultiplier}x
                 </span>
               </div>
             </div>
 
-            {/* 4x4 Tiles Grid */}
-            <div className={`grid grid-cols-4 gap-2 sm:gap-2.5 p-2 bg-[#060b14] rounded-2xl border aspect-square max-w-[340px] mx-auto w-full transition-all duration-300 ${
-              gameOver && !lastWin ? 'border-rose-500/60 animate-bomb-shake shadow-rose-950/50 shadow-2xl' : 
-              lastWin ? 'border-emerald-400/80 shadow-emerald-500/20 shadow-2xl' : 'border-slate-800/80 shadow-inner'
-            }`}>
-              {Array.from({ length: 16 }).map((_, idx) => {
-                const isTileRevealed = revealed[idx];
-                const item = grid[idx];
-                const isBomb = bombsLocations.includes(idx);
+            {/* 4x4 Tiles Grid with Anchored Green Cashout Popup Overlay */}
+            <div className="relative max-w-[344px] mx-auto w-full">
+              <div className={`grid grid-cols-4 gap-2 sm:gap-2.5 p-2.5 bg-[#050912] rounded-2xl border aspect-square w-full transition-all duration-300 ${
+                gameOver && !lastWin ? 'border-rose-500/70 animate-bomb-shake shadow-rose-950/60 shadow-2xl' :
+                lastWin ? 'border-emerald-400/90 shadow-emerald-500/25 shadow-2xl' : 'border-slate-700/80 shadow-inner'
+              }`}>
+                {Array.from({ length: 16 }).map((_, idx) => {
+                  const isTileRevealed = revealed[idx];
+                  const item = grid[idx];
+                  const isBomb = bombsLocations.includes(idx);
 
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    aria-label={`Tile ${idx + 1}`}
-                    onClick={() => handleTileClick(idx)}
-                    disabled={!isPlaying || isTileRevealed}
-                    className={`relative overflow-hidden rounded-2xl transition-all duration-300 flex items-center justify-center font-bold text-2xl select-none transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${
-                      isTileRevealed
-                        ? item === 'bomb' || (gameOver && isBomb)
-                          ? 'bg-gradient-to-br from-rose-950 to-red-900 border-2 border-rose-500 text-rose-400 shadow-xl shadow-rose-600/40'
-                          : 'bg-gradient-to-br from-emerald-950 via-teal-900 to-emerald-900 border-2 border-emerald-400 text-emerald-300 shadow-xl shadow-emerald-500/40 animate-pop-in'
-                        : isPlaying
-                        ? 'bg-[#121b2f] hover:bg-[#1a2844] hover:scale-[1.02] border border-slate-700/80 hover:border-emerald-400 shadow-md cursor-pointer active:brightness-125'
-                        : 'bg-[#0d1424] border border-slate-800/80 opacity-60 cursor-not-allowed'
-                    }`}
-                  >
-                    {isTileRevealed ? (
-                      item === 'bomb' || (gameOver && isBomb) ? (
-                        <div className="flex flex-col items-center justify-center animate-bomb-shake">
-                          <Bomb className="w-8 h-8 text-rose-400 drop-shadow-[0_0_12px_rgba(244,63,94,0.8)]" />
-                        </div>
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      aria-label={`Tile ${idx + 1}`}
+                      onClick={() => handleTileClick(idx)}
+                      disabled={!isPlaying || isTileRevealed}
+                      className={`relative overflow-hidden rounded-2xl min-h-[44px] transition-all duration-250 flex items-center justify-center font-bold text-2xl select-none transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/80 ${
+                        isTileRevealed
+                          ? item === 'bomb' || (gameOver && isBomb)
+                            ? 'bg-gradient-to-br from-rose-900 to-red-950 border-2 border-rose-400 text-rose-200 shadow-[0_6px_18px_-4px_rgba(244,63,94,0.55)]'
+                            : 'bg-gradient-to-br from-emerald-800 via-emerald-900 to-teal-950 border-2 border-emerald-400 text-emerald-200 shadow-[0_6px_18px_-4px_rgba(16,185,129,0.55)] animate-pop-in'
+                          : isPlaying
+                          ? 'bg-gradient-to-b from-[#243451] to-[#152036] hover:from-[#2c4166] hover:to-[#1a2944] hover:scale-[1.03] border border-slate-500/70 hover:border-emerald-400 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_4px_10px_rgba(0,0,0,0.45)] cursor-pointer'
+                          : 'bg-gradient-to-b from-[#1e2c45] to-[#111a2c] border border-slate-600/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.10)] cursor-not-allowed'
+                      }`}
+                    >
+                      {isTileRevealed ? (
+                        item === 'bomb' || (gameOver && isBomb) ? (
+                          <div className="flex flex-col items-center justify-center animate-bomb-shake">
+                            <Bomb className="w-7 h-7 sm:w-8 sm:h-8 text-rose-300 drop-shadow-[0_0_12px_rgba(244,63,94,0.9)]" />
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-center animate-pop-in">
+                            <span className="text-2xl sm:text-3xl filter drop-shadow-[0_0_12px_rgba(52,211,153,0.95)]">💎</span>
+                          </div>
+                        )
                       ) : (
-                        <div className="flex items-center justify-center animate-pop-in">
-                          <span className="text-3xl filter drop-shadow-[0_0_12px_rgba(52,211,153,0.9)] transform hover:rotate-12 transition-transform">💎</span>
-                        </div>
-                      )
-                    ) : (
-                      isPlaying && (
-                        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-emerald-500/5 to-transparent opacity-0 hover:opacity-100 transition-opacity pointer-events-none" />
-                      )
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                        <span
+                          aria-hidden="true"
+                          className={`w-3.5 h-3.5 rotate-45 rounded-[3px] border ${
+                            isPlaying ? 'border-emerald-300/45 bg-emerald-400/10' : 'border-slate-400/35 bg-slate-400/5'
+                          }`}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
 
-            {/* Status Footer */}
-            <div className="mt-3 text-center min-h-[36px] flex items-center justify-center">
+              {/* Green Cashout Popup Anchored Directly Over the Board/Tiles */}
               {lastWin && (
-                <div className="px-4 py-1.5 rounded-2xl bg-gradient-to-r from-emerald-950 via-teal-950 to-emerald-950 border-2 border-emerald-400 text-emerald-300 tabular-nums-mono font-black text-xs sm:text-sm animate-win-celebrate shadow-xl shadow-emerald-500/30 flex items-center space-x-2">
-                  <Sparkles className="w-4 h-4 text-emerald-300 animate-spin" />
-                  <span>Cashed Out: +₹{lastWin.amount} ({lastWin.multiplier}x)!</span>
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="absolute inset-0 z-20 flex items-center justify-center p-4 bg-[#04120d]/72 backdrop-blur-[3px] rounded-2xl animate-fade-in"
+                >
+                  <div className="w-full max-w-[240px] rounded-3xl p-5 text-center border-2 border-emerald-400 bg-gradient-to-b from-[#0f3d2e] via-[#0a2a20] to-[#071c16] shadow-[0_20px_50px_-10px_rgba(16,185,129,0.65),inset_0_1px_0_rgba(167,243,208,0.45)] animate-pop-in space-y-2">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/50 text-[10px] font-extrabold uppercase tracking-widest text-emerald-200">
+                      Cashed Out
+                    </span>
+                    <div className="text-3xl font-black text-emerald-300 tabular-nums tracking-tight">
+                      {lastWin.multiplier}×
+                    </div>
+                    <div className="text-xl font-black text-white tabular-nums">
+                      +₹{Number(lastWin.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setLastWin(null)}
+                      className="btn-success w-full min-h-[44px] mt-1 rounded-xl text-xs font-extrabold uppercase tracking-wider"
+                    >
+                      OK
+                    </button>
+                  </div>
                 </div>
               )}
+            </div>
+
+            {/* Clean Non-Star Status Footer */}
+            <div className="mt-3 text-center min-h-[36px] flex items-center justify-center">
               {gameOver && !lastWin && (
-                <div className="px-4 py-1.5 rounded-full bg-rose-950/90 border border-rose-500 text-rose-300 tabular-nums-mono font-black text-xs animate-bomb-shake flex items-center space-x-1.5">
-                  <Bomb className="w-4 h-4 text-rose-400" />
-                  <span>💥 Bomb exploded! Round ended.</span>
+                <div className="px-4 py-2 rounded-full bg-rose-950 border border-rose-400/80 text-rose-200 tabular-nums font-bold text-xs animate-bomb-shake flex items-center gap-1.5">
+                  <Bomb className="w-4 h-4 text-rose-300" />
+                  <span>Bomb hit! Round ended.</span>
                 </div>
               )}
               {!gameOver && isPlaying && (
-                <div className="text-xs text-slate-300 font-medium px-3 py-1 bg-slate-900/60 rounded-full border border-slate-800 flex items-center space-x-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                  <span>{revealedCount} Gems uncovered • Pick next or Cash Out!</span>
+                <div className="text-xs text-slate-200 font-semibold px-3.5 py-1.5 bg-[#0b1220] rounded-full border border-emerald-500/40 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                  <span>{revealedCount} Gems found • Pick next or Cash Out</span>
                 </div>
+              )}
+              {!gameOver && !isPlaying && !lastWin && (
+                <span className="text-xs font-medium text-slate-300">
+                  Set your bet and tap <strong className="text-emerald-400">BET</strong> to start.
+                </span>
               )}
             </div>
           </div>
