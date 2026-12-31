@@ -147,9 +147,9 @@ export default function AetherAstrolabeGame({
         ))}
       </div>
 
-      <div>
+      <div className="flex items-center gap-3">
         <label htmlFor="astrolabe-slider" className="sr-only">
-          Azimuth target
+          Azimuth target slider
         </label>
         <input
           id="astrolabe-slider"
@@ -159,7 +159,21 @@ export default function AetherAstrolabeGame({
           disabled={phase === 'ACTIVE'}
           value={odds.clampedTarget}
           onChange={(e) => setTarget(Number(e.target.value))}
-          className="w-full accent-sky-400 cursor-pointer"
+          className="flex-1 accent-sky-400 cursor-pointer"
+        />
+        <label htmlFor="astrolabe-target-num" className="sr-only">
+          Target number
+        </label>
+        <input
+          id="astrolabe-target-num"
+          type="number"
+          inputMode="numeric"
+          min={2}
+          max={97}
+          disabled={phase === 'ACTIVE'}
+          value={odds.clampedTarget}
+          onChange={(e) => setTarget(Math.min(97, Math.max(2, Number(e.target.value) || 50)))}
+          className="w-16 min-h-[40px] px-2 rounded-xl bg-[#070b12] border border-slate-700 text-slate-100 text-center font-extrabold text-sm num-slashed"
         />
       </div>
 
@@ -169,7 +183,7 @@ export default function AetherAstrolabeGame({
         onClick={handleSpin}
         className="w-full min-h-[48px] rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#04140e] font-black text-sm whitespace-nowrap transition active:scale-[0.97] disabled:opacity-60"
       >
-        {phase === 'ACTIVE' ? 'ROTATING RINGS...' : 'FIRE AZIMUTH'}
+        {phase === 'ACTIVE' ? 'ROTATING RINGS...' : 'ROLL AZIMUTH'}
       </button>
     </Game3DShell>
   );

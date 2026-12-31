@@ -16,11 +16,11 @@ import {
   deriveOrbitalSurgeBust,
   evaluateOrbitalSurgeCashout,
   deriveHeliosPendulumBust,
-  deriveMagmaSluiceDrop,
-  MAGMA_EXACT_PAYTABLES,
-  MAGMA_BINOMIAL_WEIGHTS,
-  deriveHyperionPinball,
-  HYPERION_PINBALL_TABLE,
+  deriveRollerSpin777,
+  evaluateRollerLine,
+  ROLLER_DRUM_STRIP,
+  deriveHyperionPillar,
+  HYPERION_PILLAR_TABLE,
   computeChronosVaultMultiplier,
   deriveChronosVaultAlarms,
   computeTectonicRidgeMultiplier,
@@ -125,24 +125,29 @@ test('3. Analytical & >= 100,000-Round Monte Carlo RTP Verification Across All 1
   };
 
   // A) Analytical exact checks on closed-form tables:
-  // Magma Sluice exact EV = 0.970 across all 3 risk levels
-  for (const risk of ['LOW', 'MED', 'HIGH']) {
-    let ev = 0;
-    for (let b = 0; b < 11; b++) {
-      ev += (MAGMA_BINOMIAL_WEIGHTS[b] / 1024) * MAGMA_EXACT_PAYTABLES[risk][b];
+  // 777 Roller Spin exact combinatorics over ALL 40^3 = 64,000 drum outcomes -> 0.9700 exact
+  let rollerSum = 0;
+  const N40 = ROLLER_DRUM_STRIP.length;
+  for (let i = 0; i < N40; i++) {
+    for (let j = 0; j < N40; j++) {
+      for (let k = 0; k < N40; k++) {
+        rollerSum += evaluateRollerLine(ROLLER_DRUM_STRIP[i], ROLLER_DRUM_STRIP[j], ROLLER_DRUM_STRIP[k]);
+      }
     }
-    assert.ok(Math.abs(ev - 0.97) < 0.0005, `Magma ${risk} EV=${ev}`);
   }
-  // Hyperion Pinball exact EV = 0.970
-  const pinTotalW = HYPERION_PINBALL_TABLE.reduce((a, b) => a + b.weight, 0);
-  const pinEv = HYPERION_PINBALL_TABLE.reduce((a, b) => a + (b.weight / pinTotalW) * b.multiplier, 0);
-  assert.ok(Math.abs(pinEv - 0.97) < 0.0001, `Pinball EV=${pinEv}`);
+  const rollerEv = rollerSum / (N40 * N40 * N40);
+  assert.ok(Math.abs(rollerEv - 0.97) < 0.0001, `Roller 777 EV=${rollerEv}`);
+
+  // Hyperion Pillar exact EV = 0.970
+  const pinTotalW = HYPERION_PILLAR_TABLE.reduce((a, b) => a + b.weight, 0);
+  const pinEv = HYPERION_PILLAR_TABLE.reduce((a, b) => a + (b.weight / pinTotalW) * b.multiplier, 0);
+  assert.ok(Math.abs(pinEv - 0.97) < 0.0001, `Pillar EV=${pinEv}`);
 
   // B) 100,000-round Monte Carlo simulations for all 10 games:
   let rtpOrbital = 0;
   let rtpHelios = 0;
-  let rtpMagma = 0;
-  let rtpPinball = 0;
+  let rtpRoller = 0;
+  let rtpPillar = 0;
   let rtpVault = 0;
   let rtpTectonic = 0;
   let rtpPrism = 0;
@@ -150,7 +155,6 @@ test('3. Analytical & >= 100,000-Round Monte Carlo RTP Verification Across All 1
   let rtpRoulette = 0;
   let rtpBaccarat = 0;
 
-  const magmaMed = MAGMA_EXACT_PAYTABLES.MED;
   const vault3Pick2Mult = computeChronosVaultMultiplier(3, 2); // ~1.25x
   const tectonicTier1Mult = computeTectonicRidgeMultiplier('4-SLAB', 1); // 0.97 / 0.75 = 1.29x
   const prismTier1Mult = computePrismFoundryMultiplier('CONVERGENT', 1); // 0.97 / 0.75 = 1.29x
@@ -170,20 +174,19 @@ test('3. Analytical & >= 100,000-Round Monte Carlo RTP Verification Across All 1
       if (bust >= 2.5) rtpHelios += 2.5;
     }
 
-    // 3. Magma Sluice (10 binomial rows)
-    let rights = 0;
-    for (let r = 0; r < 10; r++) {
-      if (nextFastUniform() >= 0.5) rights++;
-    }
-    rtpMagma += magmaMed[rights];
+    // 3. 777 Roller Spin (1 center line draw across 40-stop strips)
+    const s0Idx = Math.floor(nextFastUniform() * N40);
+    const s1Idx = Math.floor(nextFastUniform() * N40);
+    const s2Idx = Math.floor(nextFastUniform() * N40);
+    rtpRoller += evaluateRollerLine(ROLLER_DRUM_STRIP[s0Idx], ROLLER_DRUM_STRIP[s1Idx], ROLLER_DRUM_STRIP[s2Idx]);
 
-    // 4. Hyperion Pinball
+    // 4. Hyperion Pillar
     const pTarget = nextFastUniform() * pinTotalW;
     let pAcc = 0;
-    for (const row of HYPERION_PINBALL_TABLE) {
+    for (const row of HYPERION_PILLAR_TABLE) {
       pAcc += row.weight;
       if (pTarget < pAcc) {
-        rtpPinball += row.multiplier;
+        rtpPillar += row.multiplier;
         break;
       }
     }
@@ -250,8 +253,8 @@ test('3. Analytical & >= 100,000-Round Monte Carlo RTP Verification Across All 1
 
   checkBound('Orbital Surge', rtpOrbital / ROUNDS);
   checkBound('Helios Pendulum', rtpHelios / ROUNDS);
-  checkBound('Magma Sluice', rtpMagma / ROUNDS);
-  checkBound('Hyperion Pinball', rtpPinball / ROUNDS, 0.97, 0.045);
+  checkBound('777 Roller Spin', rtpRoller / ROUNDS, 0.97, 0.045);
+  checkBound('Hyperion Pillar', rtpPillar / ROUNDS, 0.97, 0.045);
   checkBound('Chronos Vault', rtpVault / ROUNDS);
   checkBound('Tectonic Ridge', rtpTectonic / ROUNDS);
   checkBound('Prism Foundry', rtpPrism / ROUNDS);
@@ -265,8 +268,8 @@ test('3. Analytical & >= 100,000-Round Monte Carlo RTP Verification Across All 1
   // Spot check all real deterministic HMAC derivations produce valid in-bounds values
   assert.ok(deriveOrbitalSurgeBust('s', 'c', 1).bustMultiplier >= 1);
   assert.ok(deriveHeliosPendulumBust('s', 'c', 1).bustMultiplier >= 1);
-  assert.equal(deriveMagmaSluiceDrop('s', 'c', 1, 'HIGH').directions.length, 10);
-  assert.ok(deriveHyperionPinball('s', 'c', 1).multiplier >= 0);
+  assert.equal(deriveRollerSpin777('s', 'c', 1, 5).lineMultipliers.length, 5);
+  assert.ok(deriveHyperionPillar('s', 'c', 1).multiplier >= 0);
   assert.equal(deriveChronosVaultAlarms('s', 'c', 1, 5).size, 5);
   assert.equal(deriveTectonicRidgeFractures('s', 'c', 1, '3-SLAB').length, 8);
   assert.equal(derivePrismFoundryOverloads('s', 'c', 1, 'OVERDRIVE').length, 6);

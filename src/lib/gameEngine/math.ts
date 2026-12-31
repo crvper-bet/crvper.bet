@@ -154,61 +154,122 @@ export function deriveHeliosPendulumBust(
   return { bustMultiplier, instantBust: false, halfSwingsAtBust };
 }
 
-// ─── GAME 3: MAGMA SLUICE (10-Row Binomial Plinko, 11 Troughs, RTP = 97.0%) ────
-export type MagmaRisk = 'LOW' | 'MED' | 'HIGH';
+// ─── GAME 3: 777 ROLLER SPIN (3-Drum 40-Stop Virtual Reel Strip, Exact 97.0% EV)
+export type RollerSymbol = '777' | '3X' | 'GEM' | 'BELL' | 'BAR' | 'STAR';
+export type RollerPaylines = 1 | 3 | 5;
 
-// 11 binomial weights C(10, b) for b = 0..10 (sum = 1024)
-export const MAGMA_BINOMIAL_WEIGHTS: readonly number[] = [
-  1, 10, 45, 120, 210, 252, 210, 120, 45, 10, 1
+// 40-stop drum strip: 2×777, 4×3X, 6×GEM, 8×BELL, 10×BAR, 10×STAR (40^3 = 64,000 combos; EV = 62,080/64,000 = 0.9700 exact)
+export const ROLLER_DRUM_STRIP: readonly RollerSymbol[] = [
+  '777', 'STAR', 'BAR', 'BELL', 'GEM', '3X', 'STAR', 'BAR', 'BELL', 'GEM',
+  'STAR', 'BAR', 'BELL', '3X', 'STAR', 'BAR', 'GEM', 'BELL', 'STAR', 'BAR',
+  '777', 'BELL', 'BAR', 'STAR', 'GEM', '3X', 'BAR', 'BELL', 'STAR', 'GEM',
+  'BAR', 'BELL', 'STAR', '3X', 'BAR', 'BELL', 'STAR', 'GEM', 'BAR', 'STAR'
 ];
 
-// Normalized exact tables whose dot-product with C(10, b)/1024 equals exactly 0.9700
-export const MAGMA_PAYTABLES: Record<MagmaRisk, readonly number[]> = {
-  LOW: [5.5, 2.5, 1.4, 1.1, 1.0, 0.5625, 1.0, 1.1, 1.4, 2.5, 5.5],
-  MED: [18.0, 6.0, 2.0, 1.1, 0.7, 0.44088889, 0.7, 1.1, 2.0, 6.0, 18.0],
-  HIGH: [120.0, 16.0, 4.0, 1.0, 0.3, 0.21162222, 0.3, 1.0, 4.0, 16.0, 120.0]
+export const ROLLER_TRIPLE_PAYOUT: Record<RollerSymbol, number> = {
+  '777': 528,
+  '3X': 60,
+  GEM: 25,
+  BELL: 12,
+  BAR: 6,
+  STAR: 3
 };
 
-// Re-verify exact outer symmetry and center bucket value so EV = 0.97 precisely across all 3 tiers:
-function buildExactMagmaTable(outer: readonly number[]): readonly number[] {
-  let weightedSides = 0;
-  for (let i = 0; i < 5; i++) {
-    weightedSides += 2 * MAGMA_BINOMIAL_WEIGHTS[i] * outer[i];
+export const ROLLER_PAIR_PAYOUT: Record<'777' | '3X' | 'GEM' | 'BELL' | 'BAR' | 'STAR', number> = {
+  '777': 15, // any 2 '777'
+  '3X': 5,   // any 2 '3X'
+  GEM: 4,    // left-2 GEM
+  BELL: 2,   // left-2 BELL
+  BAR: 1.6,  // left-2 BAR
+  STAR: 1.4  // left-2 STAR
+};
+
+export function evaluateRollerLine(a: RollerSymbol, b: RollerSymbol, c: RollerSymbol): number {
+  if (a === b && b === c) {
+    return ROLLER_TRIPLE_PAYOUT[a];
   }
-  const targetTotal = DEFAULT_RTP * 1024;
-  const center = (targetTotal - weightedSides) / MAGMA_BINOMIAL_WEIGHTS[5];
-  const roundedCenter = Math.round(center * 100000) / 100000;
-  return [...outer, roundedCenter, ...[...outer].reverse()];
+  const count777 = (a === '777' ? 1 : 0) + (b === '777' ? 1 : 0) + (c === '777' ? 1 : 0);
+  if (count777 === 2) return ROLLER_PAIR_PAYOUT['777'];
+  const count3x = (a === '3X' ? 1 : 0) + (b === '3X' ? 1 : 0) + (c === '3X' ? 1 : 0);
+  if (count3x === 2) return ROLLER_PAIR_PAYOUT['3X'];
+  if (a === b && a !== '777' && a !== '3X') {
+    return ROLLER_PAIR_PAYOUT[a];
+  }
+  return 0;
 }
 
-export const MAGMA_EXACT_PAYTABLES: Record<MagmaRisk, readonly number[]> = {
-  LOW: buildExactMagmaTable([5.5, 2.5, 1.4, 1.1, 1.0]),
-  MED: buildExactMagmaTable([18.0, 6.0, 2.0, 1.1, 0.7]),
-  HIGH: buildExactMagmaTable([120.0, 16.0, 4.0, 1.0, 0.3])
-};
+export interface RollerSpinOutcome {
+  centerIndices: [number, number, number];
+  grid: [RollerSymbol[], RollerSymbol[], RollerSymbol[]]; // [col][row: 0=top, 1=mid, 2=bot]
+  lineMultipliers: number[];
+  winningLines: number[];
+  multiplier: number;
+  hasJackpot777: boolean;
+}
 
-export function deriveMagmaSluiceDrop(
+const PAYLINE_ROWS: readonly [number, number, number][] = [
+  [1, 1, 1], // Line 1: Center
+  [0, 0, 0], // Line 2: Top
+  [2, 2, 2], // Line 3: Bottom
+  [0, 1, 2], // Line 4: Diagonal \
+  [2, 1, 0]  // Line 5: Diagonal /
+];
+
+export function deriveRollerSpin777(
   serverSeed: string,
   clientSeed: string,
   nonce: number,
-  risk: MagmaRisk,
-  cursorOffset = 0
-): { directions: number[]; bucket: number; multiplier: number } {
-  const directions: number[] = [];
-  let rights = 0;
-  for (let r = 0; r < 10; r++) {
-    const u = uniformFloat(serverSeed, clientSeed, nonce, cursorOffset + r);
-    const dir = u < 0.5 ? -1 : 1;
-    directions.push(dir);
-    if (dir === 1) rights++;
+  paylines: RollerPaylines = 3
+): RollerSpinOutcome {
+  const N = ROLLER_DRUM_STRIP.length;
+  const c0 = Math.floor(uniformFloat(serverSeed, clientSeed, nonce, 0) * N);
+  const c1 = Math.floor(uniformFloat(serverSeed, clientSeed, nonce, 1) * N);
+  const c2 = Math.floor(uniformFloat(serverSeed, clientSeed, nonce, 2) * N);
+
+  const windowFor = (idx: number): RollerSymbol[] => [
+    ROLLER_DRUM_STRIP[(idx - 1 + N) % N],
+    ROLLER_DRUM_STRIP[idx % N],
+    ROLLER_DRUM_STRIP[(idx + 1) % N]
+  ];
+
+  const grid: [RollerSymbol[], RollerSymbol[], RollerSymbol[]] = [
+    windowFor(c0),
+    windowFor(c1),
+    windowFor(c2)
+  ];
+
+  const activeCount = paylines === 1 ? 1 : paylines === 5 ? 5 : 3;
+  const lineMultipliers: number[] = [];
+  const winningLines: number[] = [];
+  let sumLineMult = 0;
+  let hasJackpot777 = false;
+
+  for (let l = 0; l < activeCount; l++) {
+    const [r0, r1, r2] = PAYLINE_ROWS[l];
+    const s0 = grid[0][r0];
+    const s1 = grid[1][r1];
+    const s2 = grid[2][r2];
+    const lm = evaluateRollerLine(s0, s1, s2);
+    lineMultipliers.push(lm);
+    sumLineMult += lm;
+    if (lm > 0) winningLines.push(l + 1);
+    if (s0 === '777' && s1 === '777' && s2 === '777') hasJackpot777 = true;
   }
-  const table = MAGMA_EXACT_PAYTABLES[risk] || MAGMA_EXACT_PAYTABLES.MED;
-  const multiplier = table[rights] ?? 0;
-  return { directions, bucket: rights, multiplier };
+
+  return {
+    centerIndices: [c0, c1, c2],
+    grid,
+    lineMultipliers,
+    winningLines,
+    multiplier: floorMult(sumLineMult / activeCount),
+    hasJackpot777
+  };
 }
 
-// ─── GAME 4: HYPERION PINBALL (Bumper Vault Markov Table, RTP = 97.0%) ────────
-export interface PinballOutcomeDef {
+// ─── GAME 4: HYPERION PILLAR (Rotating Pillar & Bumper Vault Markov Table, RTP = 97.0%)
+export type PillarPowerMode = 'LOW' | 'MED' | 'HIGH';
+
+export interface PillarOutcomeDef {
   id: string;
   label: string;
   multiplier: number;
@@ -216,57 +277,26 @@ export interface PinballOutcomeDef {
   bumpers: number[];
 }
 
-// Weighted outcomes normalized so sum(weight * mult) / sum(weight) = 0.97 exact!
-// Sum of weights = 1000; target weighted sum = 970.0
-// Let's check:
-// miss (0x): 530 => 0
-// dual (1.2x): 250 => 300
-// triple (2.0x): 120 => 240
-// ramp (3.0x): 60 => 180
-// spinner (5.0x): 25 => 125
-// overdrive (10.0x): 12 => 120
-// jackpot (100x): 0.05? Let's scale integer weights cleanly: sum = 10000 => target = 9700!
-// miss (0x): 5798 => 0
-// edge (1.2x): 2200 => 2640
-// lock2 (2x): 1100 => 2200
-// lock3 (3x): 500 => 1500
-// spinner (5x): 250 => 1250
-// prism (10x): 100 => 1000
-// nova (25x): 32 => 800
-// vault (250x): 20 => let's make vault weight = 1 (250) and adjust edge:
-// Sum non-miss weights: 2200 + 1100 + 500 + 250 + 100 + 10 + 1 = 4161;
-// 2640 + 2200 + 1500 + 1250 + 1000 + 250 (10*25) + 250 (1*250) = 9090.
-// Add 610 more on 1.0x? Better: miss = 5839 -> let's adjust edge (1.2x) to 2708 (3249.6) or keep integers clean:
-// Let total = 10000:
-// miss (0x): 5740 => 0
-// silver (1.25x): 2400 => 3000
-// dual (2.0x): 1000 => 2000
-// triple (3.0x): 500 => 1500
-// vault5 (5.0x): 240 => 1200
-// over10 (10.0x): 100 => 1000
-// bonus (25.0x): 10 => 250
-//Wait total above: 3000+2000+1500+1200+1000+250 = 8950. Remaining needed: 750 on 250x => weight 3 (3 * 250 = 750)!
-// Check weight sum: 2400 + 1000 + 500 + 240 + 100 + 10 + 3 = 4253 -> miss = 10000 - 4253 = 5747!
-// Check weighted sum: 3000 + 2000 + 1500 + 1200 + 1000 + 250 + 750 = 9700! 9700 / 10000 = 0.9700 EXACT!
-export const HYPERION_PINBALL_TABLE: readonly PinballOutcomeDef[] = [
+// Exact normalized integer weights (sum = 10,000 -> weighted sum = 9,700 -> EV = 0.9700 EXACT)
+export const HYPERION_PILLAR_TABLE: readonly PillarOutcomeDef[] = [
   { id: 'drain', label: 'Center Drain', multiplier: 0, weight: 5747, bumpers: [] },
   { id: 'bumper_125', label: 'Slingshot Bounce', multiplier: 1.25, weight: 2400, bumpers: [0] },
   { id: 'bumper_2x', label: 'Dual Coil 2×', multiplier: 2.0, weight: 1000, bumpers: [0, 1] },
   { id: 'bumper_3x', label: 'Triple Arc 3×', multiplier: 3.0, weight: 500, bumpers: [1, 2, 0] },
-  { id: 'spinner_5x', label: 'Spinner Core 5×', multiplier: 5.0, weight: 240, bumpers: [0, 2, 3, 1] },
+  { id: 'spinner_5x', label: 'Pillar Core 5×', multiplier: 5.0, weight: 240, bumpers: [0, 2, 3, 1] },
   { id: 'orbit_10x', label: 'Hyper Orbit 10×', multiplier: 10.0, weight: 100, bumpers: [0, 1, 2, 3] },
   { id: 'vault_25x', label: 'Chamber Lock 25×', multiplier: 25.0, weight: 10, bumpers: [3, 2, 1, 3, 0] },
   { id: 'jackpot_250x', label: 'Hyperion Jackpot 250×', multiplier: 250.0, weight: 3, bumpers: [0, 1, 2, 3, 3, 2] }
 ];
 
-export function deriveHyperionPinball(
+export function deriveHyperionPillar(
   serverSeed: string,
   clientSeed: string,
   nonce: number
-): PinballOutcomeDef {
-  const weights = HYPERION_PINBALL_TABLE.map((o) => o.weight);
+): PillarOutcomeDef {
+  const weights = HYPERION_PILLAR_TABLE.map((o) => o.weight);
   const idx = sampleWeightedIndex(weights, serverSeed, clientSeed, nonce, 0);
-  return HYPERION_PINBALL_TABLE[idx] || HYPERION_PINBALL_TABLE[0];
+  return HYPERION_PILLAR_TABLE[idx] || HYPERION_PILLAR_TABLE[0];
 }
 
 // ─── GAME 5: CHRONOS VAULT (5x5 Safe-Dial Matrix, 1..12 Alarms, RTP = 97.0%) ─
@@ -614,12 +644,12 @@ export function evaluateTitanBaccaratPayout(
 export const GAME_LABELS: Record<GameId, string> = {
   'orbital-surge': 'Orbital Surge',
   'helios-pendulum': 'Helios Pendulum',
-  'magma-sluice': 'Magma Sluice',
+  'roller-spin-777': '777 Roller Spin',
+  'hyperion-pillar': 'Hyperion Pillar',
   'chronos-vault': 'Chronos Vault',
-  'prism-foundry': 'Prism Foundry',
   'tectonic-ridge': 'Tectonic Ridge',
+  'prism-foundry': 'Prism Foundry',
   'aether-astrolabe': 'Aether Astrolabe',
   'cipher-roulette': 'Cipher Roulette',
-  'titan-baccarat-3d': 'Titan Baccarat 3D',
-  'hyperion-pinball': 'Hyperion Pinball'
+  'titan-baccarat-3d': 'Titan Baccarat 3D'
 };

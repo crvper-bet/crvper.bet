@@ -32,8 +32,8 @@ const PlinkoGame = lazy(() => import('./games/PlinkoGame'));
 // 10 Brand-New 3D Provably Fair Games
 const OrbitalSurgeGame = lazy(() => import('./games/suite3d/OrbitalSurgeGame.tsx'));
 const HeliosPendulumGame = lazy(() => import('./games/suite3d/HeliosPendulumGame.tsx'));
-const MagmaSluiceGame = lazy(() => import('./games/suite3d/MagmaSluiceGame.tsx'));
-const HyperionPinballGame = lazy(() => import('./games/suite3d/HyperionPinballGame.tsx'));
+const RollerSpin777Game = lazy(() => import('./games/suite3d/RollerSpin777Game.tsx'));
+const HyperionPillarGame = lazy(() => import('./games/suite3d/HyperionPillarGame.tsx'));
 const ChronosVaultGame = lazy(() => import('./games/suite3d/ChronosVaultGame.tsx'));
 const TectonicRidgeGame = lazy(() => import('./games/suite3d/TectonicRidgeGame.tsx'));
 const PrismFoundryGame = lazy(() => import('./games/suite3d/PrismFoundryGame.tsx'));
@@ -44,14 +44,14 @@ const TitanBaccaratGame = lazy(() => import('./games/suite3d/TitanBaccaratGame.t
 const VALID_3D_SUITE_GAMES = new Set([
   'orbital-surge',
   'helios-pendulum',
-  'magma-sluice',
+  'roller-spin-777',
+  'hyperion-pillar',
   'chronos-vault',
-  'prism-foundry',
   'tectonic-ridge',
+  'prism-foundry',
   'aether-astrolabe',
   'cipher-roulette',
-  'titan-baccarat-3d',
-  'hyperion-pinball'
+  'titan-baccarat-3d'
 ]);
 
 function RouteLoadingSkeleton() {
@@ -382,11 +382,11 @@ export default function App() {
     if (activeGame === 'helios-pendulum') {
       return <HeliosPendulumGame onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;
     }
-    if (activeGame === 'magma-sluice') {
-      return <MagmaSluiceGame onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;
+    if (activeGame === 'roller-spin-777') {
+      return <RollerSpin777Game onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;
     }
-    if (activeGame === 'hyperion-pinball') {
-      return <HyperionPinballGame onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;
+    if (activeGame === 'hyperion-pillar') {
+      return <HyperionPillarGame onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;
     }
     if (activeGame === 'chronos-vault') {
       return <ChronosVaultGame onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;

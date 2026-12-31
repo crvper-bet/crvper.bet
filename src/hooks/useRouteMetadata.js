@@ -107,15 +107,15 @@ const GAME_METADATA = {
     description: 'Dual-arc gyroscopic 3D crash multiplier game with auto-lock and 97.0% RTP on Crvper.bet.',
     path: '/?game=helios-pendulum'
   },
-  'magma-sluice': {
-    title: 'Magma Sluice 3D Plinko Drop | Crvper.bet',
-    description: '10-row 3D slate sluice binomial Plinko up to 120× across Low, Medium, and High risk tiers.',
-    path: '/?game=magma-sluice'
+  'roller-spin-777': {
+    title: '777 Roller Spin 3D Slot (Up to 528×) | Crvper.bet',
+    description: 'Triple-drum 3D laser slot cabinet evaluating 1, 3, or 5 paylines with exact 97.0% EV on Crvper.bet.',
+    path: '/?game=roller-spin-777'
   },
-  'hyperion-pinball': {
-    title: 'Hyperion Pinball 3D Bumper Vault | Crvper.bet',
-    description: 'Play the 3D Hyperion Pinball cabinet with illuminated multiplier bumpers up to 250×.',
-    path: '/?game=hyperion-pinball'
+  'hyperion-pillar': {
+    title: 'Hyperion Pillar 3D Bumper Vault | Crvper.bet',
+    description: 'Play the vertical 3D Hyperion Pillar vault cabinet with rotating core and bumper nodes up to 250×.',
+    path: '/?game=hyperion-pillar'
   },
   'chronos-vault': {
     title: 'Chronos Vault 3D 5×5 Matrix | Crvper.bet',

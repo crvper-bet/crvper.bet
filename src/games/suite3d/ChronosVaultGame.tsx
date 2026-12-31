@@ -119,11 +119,12 @@ export default function ChronosVaultGame({
     resRef.current = null;
   };
 
-  const handleRevealNext = () => {
+  const handleRandomTile = () => {
     if (phase !== 'ACTIVE') return;
     const unrevealed = Array.from({ length: 25 }, (_, i) => i).filter((i) => !revealedSafe.includes(i));
     if (unrevealed.length > 0) {
-      void handlePickTile(unrevealed[0]);
+      const pick = unrevealed[Math.floor(Math.random() * unrevealed.length)];
+      void handlePickTile(pick);
     }
   };
 
@@ -210,10 +211,10 @@ export default function ChronosVaultGame({
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={handleRevealNext}
+            onClick={handleRandomTile}
             className="min-h-[46px] rounded-xl game3d-elevated hover:border-sky-400 text-sky-200 font-extrabold text-xs whitespace-nowrap"
           >
-            REVEAL NEXT
+            RANDOM TILE
           </button>
           <button
             type="button"
@@ -230,7 +231,7 @@ export default function ChronosVaultGame({
           onClick={handleArmVault}
           className="w-full min-h-[48px] rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#04140e] font-black text-sm whitespace-nowrap transition active:scale-[0.97]"
         >
-          UNLOCK NEW VAULT
+          ARM VAULT
         </button>
       )}
     </Game3DShell>

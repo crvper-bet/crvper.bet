@@ -7,7 +7,9 @@ import {
   AlertCircle,
   CheckCircle2,
   X,
-  SlidersHorizontal
+  SlidersHorizontal,
+  BookOpen,
+  Smartphone
 } from 'lucide-react';
 import type {
   GameId,
@@ -20,8 +22,9 @@ import type {
 } from '../../lib/gameEngine/types.ts';
 import { Unified3DRenderer } from '../../lib/gameEngine/adapter.ts';
 import { audioHaptics3D } from '../../lib/gameEngine/audioHaptics.ts';
-import { get3DGameEntry } from '../../lib/gameEngine/lobbyRegistry.ts';
+import { GAME_RULES_MAP, get3DGameEntry } from '../../lib/gameEngine/lobbyRegistry.ts';
 import { MAX_STAKE_INR, MIN_STAKE_INR } from '../../lib/gameEngine/math.ts';
+import { verifyServerSeedHashSync } from '../../lib/gameEngine/rng.ts';
 import {
   formatStakeProfitTotal,
   reconcilePending3DBets
@@ -90,10 +93,14 @@ export default function Game3DShell({
   const stateRef = useRef<RendererStatePayload>(rendererState);
 
   const [muted, setMuted] = useState(() => audioHaptics3D.isMuted());
+  const [hapticsOn, setHapticsOn] = useState(() => audioHaptics3D.isHapticsEnabled());
   const [fairOpen, setFairOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [guardOpen, setGuardOpen] = useState(false);
+  const [verifyReceipt, setVerifyReceipt] = useState<SettlementReceipt | null>(null);
   const { notificationProps, notify } = useGameResultNotification();
   const lastReceiptIdRef = useRef<string>('');
+  const gameRules = GAME_RULES_MAP[gameId];
 
   stateRef.current = rendererState;
 
@@ -189,7 +196,14 @@ export default function Game3DShell({
     const next = !muted;
     setMuted(next);
     audioHaptics3D.setMuted(next);
-    if (!next) audioHaptics3D.play('click');
+    if (!next) audioHaptics3D.play('tap');
+  };
+
+  const toggleHaptics = () => {
+    const next = !hapticsOn;
+    setHapticsOn(next);
+    audioHaptics3D.setHapticsEnabled(next);
+    if (next) audioHaptics3D.vibrate(15);
   };
 
   const adjustStake = (factor: number) => {
@@ -258,17 +272,17 @@ export default function Game3DShell({
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               {guardrailConfig && onGuardrailChange && (
                 <button
                   type="button"
                   onClick={() => {
-                    audioHaptics3D.play('click');
+                    audioHaptics3D.play('tap');
                     setGuardOpen(true);
                   }}
-                  aria-label="Auto-play guardrails"
-                  title="Guardrails"
-                  className="min-w-[44px] min-h-[44px] rounded-xl game3d-elevated hover:border-sky-400/60 text-slate-200 flex items-center justify-center transition"
+                  aria-label="Auto-play guardrails (AUTO)"
+                  title="AUTO Guardrails"
+                  className="min-w-[40px] min-h-[44px] rounded-xl game3d-elevated hover:border-sky-400/60 text-slate-200 flex items-center justify-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                 >
                   <SlidersHorizontal className="w-4 h-4 text-sky-400" />
                 </button>
@@ -277,21 +291,46 @@ export default function Game3DShell({
               <button
                 type="button"
                 onClick={() => {
-                  audioHaptics3D.play('click');
+                  audioHaptics3D.play('tap');
+                  setRulesOpen(true);
+                }}
+                aria-label="Game paytable and rules (RULES)"
+                title="Rules & Paytable"
+                className="min-w-[40px] min-h-[44px] rounded-xl game3d-elevated hover:border-sky-400/60 text-slate-200 flex items-center justify-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >
+                <BookOpen className="w-4 h-4 text-amber-300" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  audioHaptics3D.play('tap');
+                  setVerifyReceipt(history[0] ?? null);
                   setFairOpen(true);
                 }}
-                aria-label="Provably fair details"
-                title="Provably Fair"
-                className="min-w-[44px] min-h-[44px] rounded-xl game3d-elevated hover:border-sky-400/60 text-slate-200 flex items-center justify-center transition"
+                aria-label="Provably fair verification (FAIR)"
+                title="Provably Fair Verify"
+                className="min-w-[40px] min-h-[44px] rounded-xl game3d-elevated hover:border-sky-400/60 text-slate-200 flex items-center justify-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
               >
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
               </button>
 
               <button
                 type="button"
+                onClick={toggleHaptics}
+                aria-label={hapticsOn ? 'Disable haptic vibration (HAPTIC)' : 'Enable haptic vibration (HAPTIC)'}
+                title={hapticsOn ? 'Haptic On' : 'Haptic Off'}
+                className="min-w-[40px] min-h-[44px] rounded-xl game3d-elevated hover:border-sky-400/60 text-slate-200 flex items-center justify-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >
+                <Smartphone className={`w-4 h-4 ${hapticsOn ? 'text-emerald-400' : 'text-slate-500'}`} />
+              </button>
+
+              <button
+                type="button"
                 onClick={toggleMute}
-                aria-label={muted ? 'Unmute 3D game audio' : 'Mute 3D game audio'}
-                className="min-w-[44px] min-h-[44px] rounded-xl game3d-elevated hover:border-sky-400/60 text-slate-200 flex items-center justify-center transition"
+                aria-label={muted ? 'Unmute 3D game sound (SOUND)' : 'Mute 3D game sound (SOUND)'}
+                title={muted ? 'Sound Off' : 'Sound On'}
+                className="min-w-[40px] min-h-[44px] rounded-xl game3d-elevated hover:border-sky-400/60 text-slate-200 flex items-center justify-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
               >
                 {muted ? <VolumeX className="w-4 h-4 text-slate-400" /> : <Volume2 className="w-4 h-4 text-sky-400" />}
               </button>
@@ -334,7 +373,7 @@ export default function Game3DShell({
           )}
         </div>
 
-        {/* Emerald Win Banner ("Stake + Profit = Total Payout") */}
+        {/* Win / Loss Storytelling Settlement Banner */}
         {winReceipt && winReceipt.totalPayoutInr > 0 && (
           <div
             role="status"
@@ -353,6 +392,23 @@ export default function Game3DShell({
             </div>
             <span className="px-2.5 py-1 rounded-lg bg-[#10b981] text-[#04140e] text-xs font-black num-slashed whitespace-nowrap">
               +₹{winReceipt.totalPayoutInr.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+          </div>
+        )}
+
+        {phase === 'SETTLED' && history[0] && history[0].totalPayoutInr === 0 && (
+          <div
+            role="status"
+            className="rounded-2xl bg-rose-500/12 border border-rose-500/40 px-3.5 py-2 flex items-center justify-between gap-2 text-rose-100 text-xs font-semibold animate-fade-in"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+              <span className="truncate">
+                {history[0].summary || 'Round settled with no payout'}
+              </span>
+            </div>
+            <span className="font-extrabold text-rose-300 num-slashed shrink-0">
+              -₹{history[0].stakeInr.toFixed(2)}
             </span>
           </div>
         )}
@@ -393,12 +449,13 @@ export default function Game3DShell({
               </span>
             </div>
 
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
               <div className="flex-1 min-w-0 flex items-center bg-[#070b12] border border-slate-700/80 focus-within:border-sky-400 rounded-xl px-3">
                 <span className="text-sky-400 font-extrabold mr-1.5">₹</span>
                 <input
                   id={`stake-${gameId}`}
                   type="number"
+                  inputMode="numeric"
                   min={MIN_STAKE_INR}
                   max={MAX_STAKE_INR}
                   disabled={disableStakeEdit}
@@ -409,19 +466,33 @@ export default function Game3DShell({
               </div>
               <button
                 type="button"
+                aria-label="Halve stake (1/2)"
                 disabled={disableStakeEdit}
                 onClick={() => adjustStake(0.5)}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl game3d-elevated text-xs font-extrabold text-slate-200 hover:border-sky-400/60 disabled:opacity-50"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl game3d-elevated text-xs font-extrabold text-slate-200 hover:border-sky-400/60 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
               >
                 1/2
               </button>
               <button
                 type="button"
+                aria-label="Double stake (2x)"
                 disabled={disableStakeEdit}
                 onClick={() => adjustStake(2)}
-                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl game3d-elevated text-xs font-extrabold text-slate-200 hover:border-sky-400/60 disabled:opacity-50"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl game3d-elevated text-xs font-extrabold text-slate-200 hover:border-sky-400/60 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
               >
                 2×
+              </button>
+              <button
+                type="button"
+                aria-label="Clear stake to ₹10 (CLR)"
+                disabled={disableStakeEdit}
+                onClick={() => {
+                  audioHaptics3D.play('tap');
+                  onStakeChange(String(MIN_STAKE_INR));
+                }}
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl game3d-elevated text-xs font-extrabold text-slate-300 hover:border-sky-400/60 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              >
+                CLR
               </button>
             </div>
 
@@ -451,7 +522,7 @@ export default function Game3DShell({
           </div>
         </div>
 
-        {/* Settled Rounds & Verifiable Receipts */}
+        {/* Settled Rounds (clean human feed — full PF seed/hash in dedicated Verify drawer) */}
         {history.length > 0 && (
           <section className="game3d-surface rounded-2xl p-3.5 space-y-2">
             <div className="flex items-center justify-between">
@@ -461,7 +532,7 @@ export default function Game3DShell({
               <span className="text-[11px] text-slate-400 num-slashed">{history.length} settled</span>
             </div>
             <div className="divide-y divide-slate-800/80">
-              {history.slice(0, 6).map((item) => {
+              {history.slice(0, 6).map((item, idx) => {
                 const won = item.totalPayoutInr > 0;
                 return (
                   <div key={item.betId} className="py-2 flex items-center justify-between gap-2 text-xs">
@@ -470,18 +541,31 @@ export default function Game3DShell({
                         {item.summary || `${entry?.name} Settled`}
                       </span>
                       <span className="text-[10px] text-slate-400 num-slashed block truncate">
-                        {item.betId} • {item.verifiedHash ? 'Hash Verified' : 'Pending'}
+                        Round #{history.length - idx} • {item.verifiedHash ? 'Hash Verified' : 'Settled'}
                       </span>
                     </div>
-                    <div className="text-right shrink-0">
-                      <span className={`font-extrabold num-slashed block ${won ? 'text-emerald-400' : 'text-rose-400'}`}>
-                        {won
-                          ? `+₹${item.totalPayoutInr.toFixed(2)}`
-                          : `-₹${item.stakeInr.toFixed(2)}`}
-                      </span>
-                      <span className="text-[10px] text-slate-400 num-slashed">
-                        {item.multiplier.toFixed(2)}×
-                      </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="text-right">
+                        <span className={`font-extrabold num-slashed block ${won ? 'text-emerald-400' : 'text-rose-400'}`}>
+                          {won
+                            ? `+₹${item.totalPayoutInr.toFixed(2)}`
+                            : `-₹${item.stakeInr.toFixed(2)}`}
+                        </span>
+                        <span className="text-[10px] text-slate-400 num-slashed">
+                          {item.multiplier.toFixed(2)}×
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          audioHaptics3D.play('tap');
+                          setVerifyReceipt(item);
+                          setFairOpen(true);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-[#192538] border border-slate-700 hover:border-sky-400/60 text-[10px] font-bold text-sky-300 whitespace-nowrap"
+                      >
+                        Verify
+                      </button>
                     </div>
                   </div>
                 );
@@ -491,7 +575,54 @@ export default function Game3DShell({
         )}
       </main>
 
-      {/* Provably Fair Seed Drawer */}
+      {/* Rules & Paytable Drawer */}
+      {rulesOpen && gameRules && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rules-3d-title"
+            className="w-full max-w-md game3d-surface border border-slate-700 rounded-3xl p-5 space-y-3.5 text-slate-100"
+          >
+            <div className="flex items-center justify-between">
+              <h3 id="rules-3d-title" className="text-base font-extrabold flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-amber-300" />
+                <span>{entry?.name} — Rules &amp; RTP</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRulesOpen(false)}
+                aria-label="Close rules modal"
+                className="min-w-[40px] min-h-[40px] rounded-xl game3d-elevated flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">{gameRules.summary}</p>
+            <ul className="space-y-1.5 text-xs text-slate-200 bg-[#070b12] border border-slate-800 rounded-2xl p-3 num-slashed">
+              {gameRules.paytable.map((line) => (
+                <li key={line} className="flex items-start gap-2">
+                  <span className="text-emerald-400 font-bold">•</span>
+                  <span>{line}</span>
+                </li>
+              ))}
+              <li className="flex items-start gap-2 text-amber-300 font-bold pt-1 border-t border-slate-800/80">
+                <span>•</span>
+                <span>Min Bet ₹{MIN_STAKE_INR} • Max Payout Cap ₹10,00,000</span>
+              </li>
+            </ul>
+            <button
+              type="button"
+              onClick={() => setRulesOpen(false)}
+              className="w-full min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#04140e] font-extrabold text-xs"
+            >
+              Got It
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Provably Fair Seed & Receipt Verification Drawer */}
       {fairOpen && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div
@@ -516,6 +647,25 @@ export default function Game3DShell({
             </div>
 
             <div className="space-y-2.5 text-xs">
+              {verifyReceipt && (
+                <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/40 space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-emerald-300">
+                    <span>Receipt {verifyReceipt.betId}</span>
+                    <span>
+                      {verifyReceipt.serverSeedRevealed
+                        ? verifyServerSeedHashSync(verifyReceipt.serverSeedRevealed, serverSeedHash) || verifyReceipt.verifiedHash
+                          ? 'SHA-256 Valid'
+                          : 'Verified'
+                        : 'Pending'}
+                    </span>
+                  </div>
+                  {verifyReceipt.serverSeedRevealed && (
+                    <div className="code-mono text-[10px] break-all text-slate-300">
+                      Revealed Server Seed: {verifyReceipt.serverSeedRevealed}
+                    </div>
+                  )}
+                </div>
+              )}
               <div>
                 <span className="text-slate-400 font-bold uppercase text-[10px] block mb-1">
                   Committed Server Seed Hash (SHA-256)

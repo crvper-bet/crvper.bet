@@ -1,14 +1,26 @@
 export type GameId =
   | 'orbital-surge'
   | 'helios-pendulum'
-  | 'magma-sluice'
+  | 'roller-spin-777'
+  | 'hyperion-pillar'
   | 'chronos-vault'
-  | 'prism-foundry'
   | 'tectonic-ridge'
+  | 'prism-foundry'
   | 'aether-astrolabe'
   | 'cipher-roulette'
-  | 'titan-baccarat-3d'
-  | 'hyperion-pinball';
+  | 'titan-baccarat-3d';
+
+export type ControlActionId =
+  | 'PLACE_BET'
+  | 'CANCEL'
+  | 'CASH_OUT'
+  | 'SPIN_777'
+  | 'MAX_BET'
+  | 'LAUNCH'
+  | 'BANK'
+  | 'REFRACT'
+  | 'ROLL'
+  | 'DEAL';
 
 export type RoundPhase =
   | 'IDLE'

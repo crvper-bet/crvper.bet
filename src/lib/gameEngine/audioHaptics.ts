@@ -1,6 +1,10 @@
 export type Game3DAudioEvent =
+  | 'tap'
   | 'click'
   | 'chip'
+  | 'tick'
+  | 'reelTick'
+  | 'reelLock'
   | 'surge_tick'
   | 'pendulum_tick'
   | 'bumper'
@@ -9,20 +13,25 @@ export type Game3DAudioEvent =
   | 'prism_charge'
   | 'rotor_tick'
   | 'card_snap'
-  | 'win'
   | 'cashout'
-  | 'bust';
+  | 'win'
+  | 'jackpot'
+  | 'bust'
+  | 'alarm';
 
 const MUTE_KEY = 'crvper_sound_fx_muted_v1';
+const HAPTIC_KEY = 'crvper_haptic_disabled_v1';
 
 class Game3DAudioSynth {
   private ctx: AudioContext | null = null;
   private muted = false;
+  private hapticsDisabled = false;
 
   constructor() {
     if (typeof window !== 'undefined') {
       try {
         this.muted = localStorage.getItem(MUTE_KEY) === 'true';
+        this.hapticsDisabled = localStorage.getItem(HAPTIC_KEY) === 'true';
       } catch {}
     }
   }
@@ -36,6 +45,19 @@ class Game3DAudioSynth {
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(MUTE_KEY, String(next));
+      }
+    } catch {}
+  }
+
+  isHapticsEnabled(): boolean {
+    return !this.hapticsDisabled;
+  }
+
+  setHapticsEnabled(enabled: boolean): void {
+    this.hapticsDisabled = !enabled;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(HAPTIC_KEY, String(!enabled));
       }
     } catch {}
   }
@@ -55,7 +77,7 @@ class Game3DAudioSynth {
   }
 
   vibrate(pattern: number | number[]): void {
-    if (this.muted || typeof navigator === 'undefined') return;
+    if (this.hapticsDisabled || typeof navigator === 'undefined') return;
     try {
       navigator.vibrate?.(pattern);
     } catch {}
@@ -63,7 +85,12 @@ class Game3DAudioSynth {
 
   play(event: Game3DAudioEvent, stepValue = 1): void {
     const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!ctx) {
+      // Even when audio is muted, allow guarded haptics if haptic toggle is enabled
+      if (event === 'win' || event === 'jackpot') this.vibrate([30, 30, 60]);
+      else if (event === 'bust' || event === 'alarm') this.vibrate([80, 40, 100]);
+      return;
+    }
 
     const t = ctx.currentTime;
     const tone = (
@@ -89,12 +116,21 @@ class Game3DAudioSynth {
 
     try {
       switch (event) {
+        case 'tap':
         case 'click':
           tone(760, 420, 0.035, 'sine', 0.06);
           break;
         case 'chip':
           tone(920, 1180, 0.045, 'triangle', 0.07);
           this.vibrate(10);
+          break;
+        case 'tick':
+        case 'reelTick':
+          tone(640 + (stepValue % 4) * 55, 380, 0.03, 'triangle', 0.05);
+          break;
+        case 'reelLock':
+          tone(320 + stepValue * 85, 680 + stepValue * 90, 0.08, 'sine', 0.11);
+          this.vibrate(18);
           break;
         case 'surge_tick':
           tone(280 + Math.min(stepValue * 45, 700), 320 + Math.min(stepValue * 55, 760), 0.06, 'sine', 0.045);
@@ -137,6 +173,13 @@ class Game3DAudioSynth {
           );
           this.vibrate([30, 30, 60]);
           break;
+        case 'jackpot':
+          [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, idx) =>
+            tone(f, f * 1.03, 0.26, 'triangle', 0.16, idx * 0.05)
+          );
+          this.vibrate([40, 30, 40, 30, 90]);
+          break;
+        case 'alarm':
         case 'bust':
           tone(190, 58, 0.28, 'sawtooth', 0.14);
           this.vibrate([90, 40, 120]);

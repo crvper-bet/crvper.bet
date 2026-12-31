@@ -449,58 +449,66 @@ export class Unified3DRenderer implements GameRendererAdapter {
         break;
       }
 
-      case 'magma-sluice': {
-        // 3D inclined pegboard with 10 binomial rows rendered in depth
-        for (let row = 0; row < 10; row++) {
-          const y = 0.92 - row * 0.19;
-          const z = -0.35 + row * 0.08;
-          for (let col = 0; col <= row; col++) {
-            const x = (col - row * 0.5) * 0.25;
-            const pr = projectPoint({ x, y, z }, w, h, 46, 5.2, 0.38, 0);
-            ctx.fillStyle = 'rgba(234, 179, 8, 0.85)';
-            ctx.beginPath();
-            ctx.arc(pr.x, pr.y, Math.max(2.2, pr.scale * 0.025), 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-        // Highlight dropped ball if pathHistory is provided
-        const path = this.state.pathHistory || [];
-        if (path.length > 0) {
-          const prog = Math.min(1, Math.max(0, this.state.progress));
-          const stepFloat = prog * path.length;
-          const stepIdx = Math.min(path.length - 1, Math.floor(stepFloat));
-          let xAcc = 0;
-          for (let i = 0; i <= stepIdx; i++) xAcc += path[i] * 0.125;
-          const pr = projectPoint(
-            { x: xAcc, y: 0.95 - stepFloat * 0.19, z: -0.3 + stepFloat * 0.08 },
-            w,
-            h,
-            46,
-            5.2,
-            0.38,
-            0
-          );
-          ctx.fillStyle = '#38bdf8';
+      case 'roller-spin-777': {
+        // 3 interlocking 3D cylindrical drum housings with chrome bevel bezels & volumetric payline rails
+        const drumW = Math.min(72, w * 0.21);
+        const drumH = h * 0.56;
+        const startX = w * 0.5 - drumW * 1.65;
+        const topY = h * 0.22;
+        const states = this.state.gridStates || [1, 1, 1];
+        for (let col = 0; col < 3; col++) {
+          const x = startX + col * (drumW + drumW * 0.15);
+          const spinning = states[col] === 0;
+          const phaseOffset = spinning ? Math.sin(this.time * 18 + col * 1.4) * 5 : 0;
+          ctx.fillStyle = spinning ? 'rgba(18, 27, 42, 0.92)' : 'rgba(25, 37, 56, 0.95)';
+          ctx.strokeStyle = spinning ? '#38bdf8' : '#eab308';
+          ctx.lineWidth = 2;
+          ctx.fillRect(x, topY + phaseOffset, drumW, drumH);
+          ctx.strokeRect(x, topY + phaseOffset, drumW, drumH);
+          // Beveled curvature sheen lines across top & bottom drum curves
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+          ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.arc(pr.x, pr.y, 7, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.moveTo(x + 4, topY + drumH * 0.33);
+          ctx.lineTo(x + drumW - 4, topY + drumH * 0.33);
+          ctx.moveTo(x + 4, topY + drumH * 0.67);
+          ctx.lineTo(x + drumW - 4, topY + drumH * 0.67);
+          ctx.stroke();
         }
+        // Center laser payline beam
+        ctx.strokeStyle = busted ? 'rgba(244,63,94,0.45)' : 'rgba(16,185,129,0.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(startX - 10, topY + drumH * 0.5);
+        ctx.lineTo(startX + drumW * 3.35, topY + drumH * 0.5);
+        ctx.stroke();
         break;
       }
 
-      case 'hyperion-pinball': {
-        // Slanted 3D pinball deck with 4 illuminated bumper domes & central spinner
+      case 'hyperion-pillar': {
+        // Vertical 3D slate-and-sky vault cabinet with central rotating pillar & 4 glowing bumper nodes
+        const cx = w * 0.5;
+        const cy = h * 0.44;
+        const pillarH = Math.min(72, h * 0.34);
+        const pillarSpin = this.time * (active ? 4.2 : 1.1);
+        const pillarW = 14 + Math.abs(Math.cos(pillarSpin)) * 10;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.fillRect(cx - pillarW / 2, cy - pillarH / 2, pillarW, pillarH);
+        ctx.strokeRect(cx - pillarW / 2, cy - pillarH / 2, pillarW, pillarH);
+
         const bumpers: Vec3[] = [
-          { x: -0.75, y: 0.45, z: 0 },
-          { x: 0.75, y: 0.45, z: 0 },
-          { x: 0, y: 0.05, z: 0.1 },
-          { x: 0, y: 0.85, z: -0.25 }
+          { x: -0.82, y: 0.45, z: 0 },
+          { x: 0.82, y: 0.45, z: 0 },
+          { x: -0.58, y: -0.1, z: 0.15 },
+          { x: 0.58, y: -0.1, z: 0.15 }
         ];
         bumpers.forEach((bp, idx) => {
-          const pr = projectPoint(bp, w, h, 48, 5.2, 0.55, 0);
+          const pr = projectPoint(bp, w, h, 48, 5.2, 0.45, this.camYaw * 0.5);
           const lit = this.state.gridStates?.[idx] === 1;
-          ctx.fillStyle = lit ? '#eab308' : '#192538';
-          ctx.strokeStyle = lit ? '#fef08a' : '#38bdf8';
+          ctx.fillStyle = lit ? '#10b981' : '#192538';
+          ctx.strokeStyle = lit ? '#6ee7b7' : '#38bdf8';
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.arc(pr.x, pr.y, lit ? 16 : 13, 0, Math.PI * 2);

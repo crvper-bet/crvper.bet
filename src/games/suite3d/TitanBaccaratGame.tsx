@@ -43,6 +43,7 @@ export default function TitanBaccaratGame({
   const s = use3DGameSession('titan-baccarat-3d', user, refreshUser);
 
   const [betZone, setBetZone] = useState<BaccaratZone>('BANKER');
+  const [lastZone, setLastZone] = useState<BaccaratZone>('BANKER');
   const [phase, setPhase] = useState<RoundPhase>('IDLE');
   const [shoeRemaining, setShoeRemaining] = useState(416);
   const [handState, setHandState] = useState<{
@@ -67,6 +68,7 @@ export default function TitanBaccaratGame({
     const rec = await s.reserve(undefined, { betZone });
     if (!rec) return;
 
+    setLastZone(betZone);
     setPhase('ACTIVE');
     const round = deriveTitanBaccaratRound(rec.serverSeed, rec.clientSeed, rec.nonce);
     const outcome = evaluateTitanBaccaratPayout(round.winner, betZone, rec.stakeInr);
@@ -184,14 +186,27 @@ export default function TitanBaccaratGame({
         ))}
       </div>
 
-      <button
-        type="button"
-        disabled={phase === 'ACTIVE'}
-        onClick={handleDeal}
-        className="w-full min-h-[48px] rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#04140e] font-black text-sm whitespace-nowrap transition active:scale-[0.97] disabled:opacity-60"
-      >
-        {phase === 'ACTIVE' ? 'DEALING PUNTO BANCO...' : `DEAL HAND ON ${betZone}`}
-      </button>
+      <div className="grid grid-cols-4 gap-2">
+        <button
+          type="button"
+          disabled={phase === 'ACTIVE'}
+          onClick={() => {
+            audioHaptics3D.play('tap');
+            setBetZone(lastZone);
+          }}
+          className="min-h-[48px] rounded-xl game3d-elevated text-xs font-extrabold text-slate-200 disabled:opacity-50"
+        >
+          REBET
+        </button>
+        <button
+          type="button"
+          disabled={phase === 'ACTIVE'}
+          onClick={handleDeal}
+          className="col-span-3 min-h-[48px] rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#04140e] font-black text-sm whitespace-nowrap transition active:scale-[0.97] disabled:opacity-60"
+        >
+          {phase === 'ACTIVE' ? 'DEALING PUNTO BANCO...' : `DEAL (${betZone})`}
+        </button>
+      </div>
     </Game3DShell>
   );
 }
