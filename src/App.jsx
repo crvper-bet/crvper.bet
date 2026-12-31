@@ -29,6 +29,31 @@ const NeonTowerGame = lazy(() => import('./games/NeonTowerGame'));
 const QuantumDiceGame = lazy(() => import('./games/QuantumDiceGame'));
 const PlinkoGame = lazy(() => import('./games/PlinkoGame'));
 
+// 10 Brand-New 3D Provably Fair Games
+const OrbitalSurgeGame = lazy(() => import('./games/suite3d/OrbitalSurgeGame.tsx'));
+const HeliosPendulumGame = lazy(() => import('./games/suite3d/HeliosPendulumGame.tsx'));
+const MagmaSluiceGame = lazy(() => import('./games/suite3d/MagmaSluiceGame.tsx'));
+const HyperionPinballGame = lazy(() => import('./games/suite3d/HyperionPinballGame.tsx'));
+const ChronosVaultGame = lazy(() => import('./games/suite3d/ChronosVaultGame.tsx'));
+const TectonicRidgeGame = lazy(() => import('./games/suite3d/TectonicRidgeGame.tsx'));
+const PrismFoundryGame = lazy(() => import('./games/suite3d/PrismFoundryGame.tsx'));
+const AetherAstrolabeGame = lazy(() => import('./games/suite3d/AetherAstrolabeGame.tsx'));
+const CipherRouletteGame = lazy(() => import('./games/suite3d/CipherRouletteGame.tsx'));
+const TitanBaccaratGame = lazy(() => import('./games/suite3d/TitanBaccaratGame.tsx'));
+
+const VALID_3D_SUITE_GAMES = new Set([
+  'orbital-surge',
+  'helios-pendulum',
+  'magma-sluice',
+  'chronos-vault',
+  'prism-foundry',
+  'tectonic-ridge',
+  'aether-astrolabe',
+  'cipher-roulette',
+  'titan-baccarat-3d',
+  'hyperion-pinball'
+]);
+
 function RouteLoadingSkeleton() {
   return (
     <div className="max-w-lg sm:max-w-5xl mx-auto p-4 space-y-4 animate-fade-in" aria-busy="true" aria-label="Loading view">
@@ -106,7 +131,7 @@ export default function App() {
       }
       const p = new URLSearchParams(window.location.search);
       const g = p.get('game');
-      if (['mines', 'wingo', 'aviator', 'tower', 'dice', 'plinko'].includes(g)) {
+      if (['mines', 'wingo', 'aviator', 'tower', 'dice', 'plinko'].includes(g) || VALID_3D_SUITE_GAMES.has(g)) {
         return g;
       }
     } catch {}
@@ -290,6 +315,7 @@ export default function App() {
     isAdmin ||
     isAviator ||
     ['mines', 'plinko', 'dice', 'tower'].includes(activeGame) ||
+    VALID_3D_SUITE_GAMES.has(activeGame) ||
     currentView === 'deposit';
 
   const renderContent = () => {
@@ -347,6 +373,38 @@ export default function App() {
     }
     if (activeGame === 'plinko') {
       return <PlinkoGame onBack={() => setActiveGame(null)} />;
+    }
+
+    // 10 New 3D Provably Fair Games
+    if (activeGame === 'orbital-surge') {
+      return <OrbitalSurgeGame onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;
+    }
+    if (activeGame === 'helios-pendulum') {
+      return <HeliosPendulumGame onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;
+    }
+    if (activeGame === 'magma-sluice') {
+      return <MagmaSluiceGame onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;
+    }
+    if (activeGame === 'hyperion-pinball') {
+      return <HyperionPinballGame onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;
+    }
+    if (activeGame === 'chronos-vault') {
+      return <ChronosVaultGame onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;
+    }
+    if (activeGame === 'tectonic-ridge') {
+      return <TectonicRidgeGame onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;
+    }
+    if (activeGame === 'prism-foundry') {
+      return <PrismFoundryGame onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;
+    }
+    if (activeGame === 'aether-astrolabe') {
+      return <AetherAstrolabeGame onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;
+    }
+    if (activeGame === 'cipher-roulette') {
+      return <CipherRouletteGame onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;
+    }
+    if (activeGame === 'titan-baccarat-3d') {
+      return <TitanBaccaratGame onBack={() => setActiveGame(null)} onGoToDeposit={() => { setActiveGame(null); setCurrentView('deposit'); }} />;
     }
 
     // Banking & Account Routes (inside persistent AppShell!)

@@ -131,6 +131,33 @@ body::before {
   scrollbar-width: none;
 }
 
+/* Unified 3D Game Shell Tokens & Slashed-Zero / Focus Preservation */
+.game3d-shell {
+  background-color: var(--bg-void);
+  color: var(--neutral-50);
+  overflow-x: clip;
+}
+.game3d-shell :focus-visible {
+  outline: 2px solid var(--accent-sky);
+  outline-offset: 2px;
+}
+.game3d-stage {
+  background-color: var(--bg-canvas-3d);
+  border: 1px solid var(--border-subtle);
+}
+.game3d-surface {
+  background-color: var(--bg-surface-3d);
+  border: 1px solid var(--border-subtle);
+}
+.game3d-elevated {
+  background-color: var(--bg-elevated-3d);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+}
+.num-slashed {
+  font-variant-numeric: tabular-nums lining-nums slashed-zero;
+  font-feature-settings: "zero" 1, "tnum" 1;
+}
+
 /* Safe-area bottom padding helper for fixed navigation */
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);

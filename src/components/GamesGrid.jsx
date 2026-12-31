@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Users, ChevronRight } from 'lucide-react';
+import { Play, Users, ChevronRight, Sparkles } from 'lucide-react';
 import { sounds } from '../services/audio';
+import { filter3DGames } from '../lib/gameEngine/lobbyRegistry.ts';
 
 import wingoArt from '../assets/games/wingo.jpg';
 import aviatorArt from '../assets/games/aviator.svg';
@@ -28,6 +29,7 @@ const BADGE_STYLES = {
 
 export default function GamesGrid({ onSelectGame }) {
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [suiteCategory, setSuiteCategory] = useState('all');
   const [liveTick, setLiveTick] = useState(0);
 
   useEffect(() => {
@@ -232,6 +234,91 @@ export default function GamesGrid({ onSelectGame }) {
             </div>
           </button>
         ))}
+      </div>
+
+      {/* 10 New 3D Provably Fair Suite */}
+      <div className="mt-7">
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-1.5 h-5 rounded-full bg-gradient-to-b from-sky-400 to-indigo-400 shrink-0" />
+            <h3 className="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">
+              3D Provably Fair Originals (10 New Games)
+            </h3>
+          </div>
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold whitespace-nowrap shrink-0">
+            <Sparkles className="w-3 h-3" />
+            <span>97%+ RTP</span>
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2 no-scrollbar">
+          {[
+            { id: 'all', label: 'All 10 3D' },
+            { id: 'crash', label: 'Crash' },
+            { id: 'physics', label: 'Physics' },
+            { id: 'grid', label: 'Grid' },
+            { id: 'dice-wheel', label: 'Dice & Wheel' },
+            { id: 'table-arcade', label: 'Table' }
+          ].map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => {
+                sounds.playClick();
+                setSuiteCategory(cat.id);
+              }}
+              className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition border ${
+                suiteCategory === cat.id
+                  ? 'bg-sky-500/20 border-sky-400 text-sky-200'
+                  : 'bg-[#121b2a] border-slate-700/80 text-slate-300 hover:text-white'
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          {filter3DGames(suiteCategory).map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => {
+                sounds.playClick();
+                onSelectGame(g.id);
+              }}
+              className="fintech-card-hover rounded-2xl p-3 text-left flex flex-col justify-between gap-2 bg-[#121b2a] border border-slate-700/70 hover:border-sky-400/60 active:scale-[0.97] min-w-0"
+            >
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center justify-between gap-1">
+                  <span
+                    className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider whitespace-nowrap border"
+                    style={{
+                      color: g.accentHex,
+                      borderColor: `${g.accentHex}55`,
+                      backgroundColor: `${g.accentHex}18`
+                    }}
+                  >
+                    {g.badgeText}
+                  </span>
+                  <span className="text-[10px] font-bold text-slate-400 num-slashed whitespace-nowrap">
+                    {g.rtpLabel.replace(' RTP', '')}
+                  </span>
+                </div>
+                <h4 className="text-xs sm:text-[13px] font-extrabold text-white truncate">
+                  {g.name}
+                </h4>
+                <p className="text-[11px] text-slate-400 leading-snug line-clamp-2">
+                  {g.tagline}
+                </p>
+              </div>
+              <div className="flex items-center justify-between text-[11px] font-extrabold text-emerald-400 pt-1 border-t border-slate-800/80">
+                <span className="num-slashed truncate">{g.maxMultiplierLabel}</span>
+                <Play className="w-3 h-3 fill-current shrink-0" />
+              </div>
+            </button>
+          ))}
+        </div>
       </div>
     </section>
   );
