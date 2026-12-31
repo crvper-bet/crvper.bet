@@ -174,30 +174,30 @@ export default function AccountPage({
 
   const totalDep = Number(user.totalDeposited || 0);
   let vipTier = 'Bronze VIP';
-  let tierBadge = 'bg-amber-50 border-amber-200 text-amber-800';
-  let tierBar = 'from-amber-400 to-orange-500';
+  let tierBadge = 'bg-amber-500/15 border-amber-500/35 text-amber-300';
+  let tierBar = 'from-[#f0ca6c] to-amber-500';
   let nextTier = 'Silver at ₹500';
   let remainingToNext = Math.max(0, 500 - totalDep);
   let progressPct = Math.min(100, Math.floor((totalDep / 500) * 100));
 
   if (totalDep >= 10000) {
     vipTier = 'Diamond VIP';
-    tierBadge = 'bg-rose-50 border-rose-200 text-rose-700';
-    tierBar = 'from-[#FF5A5F] to-[#E11D48]';
+    tierBadge = 'bg-[#f0ca6c]/15 border-[#f0ca6c]/45 text-[#f7e2a3]';
+    tierBar = 'from-[#f0ca6c] to-emerald-400';
     nextTier = 'Maximum Tier Reached';
     remainingToNext = 0;
     progressPct = 100;
   } else if (totalDep >= 2500) {
     vipTier = 'Platinum VIP';
-    tierBadge = 'bg-violet-50 border-violet-200 text-violet-700';
-    tierBar = 'from-violet-500 to-purple-600';
+    tierBadge = 'bg-violet-500/15 border-violet-500/35 text-violet-300';
+    tierBar = 'from-violet-500 to-purple-400';
     nextTier = 'Diamond at ₹10,000';
     remainingToNext = Math.max(0, 10000 - totalDep);
     progressPct = Math.min(100, Math.floor((totalDep / 10000) * 100));
   } else if (totalDep >= 500) {
     vipTier = 'Silver VIP';
-    tierBadge = 'bg-slate-100 border-slate-300 text-slate-800';
-    tierBar = 'from-slate-500 to-slate-700';
+    tierBadge = 'bg-slate-500/20 border-slate-400/35 text-slate-200';
+    tierBar = 'from-slate-300 to-slate-500';
     nextTier = 'Platinum at ₹2,500';
     remainingToNext = Math.max(0, 2500 - totalDep);
     progressPct = Math.min(100, Math.floor((totalDep / 2500) * 100));
@@ -212,15 +212,15 @@ export default function AccountPage({
   const currentDeviceRecord = sessions.find((s) => s.sessionId === currentSessionId);
 
   return (
-    <div className="min-h-[100dvh] bg-[#FFF5F5] text-slate-900 pb-6">
-      {/* Crisp Coral Sticky Header */}
-      <header className="sticky top-0 z-30 coral-header text-white shadow-[0_6px_20px_-10px_rgba(239,68,68,0.45)] px-3.5 sm:px-4 py-3">
+    <div className="min-h-[100dvh] bg-[#070a0f] text-slate-100 pb-6">
+      {/* Crisp Obsidian Sticky Header */}
+      <header className="sticky top-0 z-30 obsidian-header text-white px-3.5 sm:px-4 py-3">
         <div className="max-w-lg mx-auto flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => { sounds.playClick(); onBack(); }}
             aria-label="Go back"
-            className="w-10 h-10 rounded-xl bg-white/18 hover:bg-white/28 border border-white/25 text-white flex items-center justify-center transition active:scale-95"
+            className="w-10 h-10 rounded-xl bg-[#0e141f] hover:bg-[#161f2f] border border-white/10 text-slate-200 flex items-center justify-center transition active:scale-95"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -228,7 +228,7 @@ export default function AccountPage({
             <h1 className="text-sm sm:text-[15px] font-extrabold text-white tracking-tight leading-tight">
               My Account
             </h1>
-            <p className="text-[11px] text-rose-100 font-medium leading-tight">
+            <p className="text-[11px] text-[#f0ca6c] font-semibold leading-tight">
               Profile, VIP &amp; Security
             </p>
           </div>
@@ -236,7 +236,7 @@ export default function AccountPage({
             type="button"
             onClick={handleToggleSound}
             aria-label={isMuted ? 'Unmute sound effects' : 'Mute sound effects'}
-            className="w-10 h-10 rounded-xl bg-white/18 hover:bg-white/28 border border-white/25 text-white flex items-center justify-center transition active:scale-95"
+            className="w-10 h-10 rounded-xl bg-[#0e141f] hover:bg-[#161f2f] border border-white/10 text-slate-200 flex items-center justify-center transition active:scale-95"
             title={isMuted ? 'Unmute Sound' : 'Mute Sound'}
           >
             {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -246,29 +246,29 @@ export default function AccountPage({
 
       <div className="max-w-lg mx-auto px-3.5 sm:px-4 pt-4 space-y-3.5 animate-fade-up">
         {/* Identity & User ID Hero Card */}
-        <div className="bg-white border border-[#F5D6D6] rounded-3xl p-4 sm:p-5 shadow-[0_8px_28px_-14px_rgba(239,68,68,0.18)] relative overflow-hidden">
-          <div className="absolute -top-14 -right-14 w-36 h-36 bg-rose-100/80 rounded-full blur-2xl pointer-events-none" />
+        <div className="obsidian-gold-rim rounded-3xl p-4 sm:p-5 relative overflow-hidden">
+          <div className="absolute -top-14 -right-14 w-36 h-36 bg-[#f0ca6c]/10 rounded-full blur-2xl pointer-events-none" />
 
           <div className="relative z-10 flex items-start justify-between gap-3">
             <div className="flex items-center gap-3.5 min-w-0">
               <div className="relative shrink-0">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FF5A5F] to-[#E11D48] text-white flex items-center justify-center text-lg font-extrabold tabular-nums shadow-[0_8px_18px_-6px_rgba(239,68,68,0.5)]">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#f0ca6c] to-[#b8892a] text-[#0b0e14] flex items-center justify-center text-lg font-extrabold tabular-nums shadow-[0_8px_18px_-6px_rgba(240,202,108,0.45)]">
                   {user.phone ? user.phone.slice(-2) : 'CR'}
                 </div>
                 <span
                   title="Verified active account"
-                  className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-500 ring-2 ring-white flex items-center justify-center"
+                  className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-500 ring-2 ring-[#0e141f] flex items-center justify-center"
                 >
                   <Check className="w-2.5 h-2.5 text-white stroke-[3]" />
                 </span>
               </div>
 
               <div className="min-w-0">
-                <span className="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums tracking-tight block truncate">
+                <span className="text-base sm:text-lg font-extrabold text-white tabular-nums tracking-tight block truncate">
                   +91 {maskedPhone}
                 </span>
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium mt-0.5">
-                  <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium mt-0.5">
+                  <Calendar className="w-3 h-3 text-slate-500 shrink-0" />
                   <span>Member since {memberDate}</span>
                 </div>
               </div>
@@ -281,18 +281,18 @@ export default function AccountPage({
           </div>
 
           {/* Dedicated User ID Bar */}
-          <div className="relative z-10 mt-4 rounded-2xl bg-[#FFF7F7] border border-[#F3D8D8] px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div className="relative z-10 mt-4 rounded-2xl bg-[#0b1019] border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-white border border-rose-200 text-[#EF4444] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-[#161f2f] border border-[#f0ca6c]/30 text-[#f0ca6c] flex items-center justify-center shrink-0">
                 <Hash className="w-3.5 h-3.5" />
               </div>
               <div className="min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block leading-none">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block leading-none">
                   Player User ID
                 </span>
                 <span
                   title={user.id}
-                  className="text-xs sm:text-[13px] font-bold text-slate-900 tabular-nums-mono block truncate mt-0.5"
+                  className="text-xs sm:text-[13px] font-bold text-white tabular-nums-mono block truncate mt-0.5"
                 >
                   {shortDisplayId}
                 </span>
@@ -303,8 +303,8 @@ export default function AccountPage({
               onClick={handleCopyId}
               className={`min-h-[34px] px-3 rounded-xl text-[11px] font-bold border inline-flex items-center gap-1.5 shrink-0 transition active:scale-95 ${
                 copiedId
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                  : 'bg-white border-rose-200 text-slate-800 hover:bg-rose-50 hover:text-[#EF4444]'
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                  : 'bg-[#161f2f] border-white/15 text-slate-200 hover:border-[#f0ca6c]/40 hover:text-[#f0ca6c]'
               }`}
             >
               {copiedId ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
@@ -313,39 +313,39 @@ export default function AccountPage({
           </div>
 
           {/* VIP Progress Section */}
-          <div className="relative z-10 mt-4 pt-4 border-t border-[#F6E2E2]">
+          <div className="relative z-10 mt-4 pt-4 border-t border-white/10">
             <div className="flex items-center justify-between text-xs mb-1.5 gap-2">
-              <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                <Award className="w-3.5 h-3.5 text-[#EF4444]" />
+              <span className="font-bold text-white flex items-center gap-1.5">
+                <Award className="w-3.5 h-3.5 text-[#f0ca6c]" />
                 <span>VIP Progress</span>
               </span>
-              <span className="font-bold text-slate-600 tabular-nums">
-                {progressPct}% <span className="font-medium text-slate-400">•</span> {nextTier}
+              <span className="font-bold text-slate-300 tabular-nums">
+                {progressPct}% <span className="font-medium text-slate-500">•</span> {nextTier}
               </span>
             </div>
-            <div className="w-full h-2.5 rounded-full bg-rose-100 overflow-hidden">
+            <div className="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
               <div
                 className={`h-full bg-gradient-to-r ${tierBar} transition-all duration-700 rounded-full`}
                 style={{ width: `${Math.max(progressPct, totalDep > 0 ? 4 : 0)}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1.5">
-              <span>Deposited: <strong className="text-slate-800 tabular-nums">₹{totalDep.toLocaleString('en-IN')}</strong></span>
+            <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1.5">
+              <span>Deposited: <strong className="text-white tabular-nums">₹{totalDep.toLocaleString('en-IN')}</strong></span>
               {remainingToNext > 0 ? (
                 <span>₹{remainingToNext.toLocaleString('en-IN')} to next tier</span>
               ) : (
-                <span className="text-emerald-700 font-semibold">Top perks unlocked</span>
+                <span className="text-emerald-400 font-semibold">Top perks unlocked</span>
               )}
             </div>
           </div>
 
           {/* Total Balance & Actions */}
-          <div className="relative z-10 mt-4 pt-4 border-t border-[#F6E2E2] flex flex-wrap items-center justify-between gap-3">
+          <div className="relative z-10 mt-4 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="text-[11px] uppercase font-bold text-slate-500 tracking-wider block">
+              <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block">
                 Total Balance
               </span>
-              <div className="text-2xl sm:text-[26px] font-extrabold text-slate-900 mt-0.5 leading-tight tabular-nums">
+              <div className="text-2xl sm:text-[26px] font-extrabold text-champagne mt-0.5 leading-tight tabular-nums">
                 <AnimatedNumber value={Number(user.walletBalance || 0)} prefix="₹" decimals={2} />
               </div>
             </div>
@@ -354,7 +354,7 @@ export default function AccountPage({
               <button
                 type="button"
                 onClick={() => { sounds.playDeposit(); onGoToDeposit(); }}
-                className="btn-primary flex-1 sm:flex-none min-h-[42px] px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5"
+                className="btn-success flex-1 sm:flex-none min-h-[42px] px-4 py-2 text-xs font-extrabold flex items-center justify-center gap-1.5"
               >
                 <ArrowDownLeft className="w-3.5 h-3.5" />
                 <span>Deposit</span>
@@ -362,7 +362,7 @@ export default function AccountPage({
               <button
                 type="button"
                 onClick={() => { sounds.playWithdraw(); onGoToWithdraw(); }}
-                className="btn-success flex-1 sm:flex-none min-h-[42px] px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5"
+                className="btn-primary flex-1 sm:flex-none min-h-[42px] px-4 py-2 text-xs font-extrabold flex items-center justify-center gap-1.5"
               >
                 <ArrowUpRight className="w-3.5 h-3.5" />
                 <span>Withdraw</span>
@@ -373,20 +373,20 @@ export default function AccountPage({
 
         {/* Lifetime Stats */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-white border border-[#F5D6D6] rounded-2xl p-3.5 sm:p-4 shadow-sm">
-            <span className="text-[10px] uppercase font-bold text-slate-500 block tracking-wider">
+          <div className="obsidian-card rounded-2xl p-3.5 sm:p-4">
+            <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
               Total Deposited
             </span>
-            <span className="text-lg font-extrabold text-emerald-700 mt-1 block tabular-nums">
+            <span className="text-lg font-extrabold text-emerald-400 mt-1 block tabular-nums">
               <AnimatedNumber value={Number(user.totalDeposited || 0)} prefix="₹" decimals={2} />
             </span>
             <span className="text-[11px] text-slate-500 mt-0.5 block">Verified payments</span>
           </div>
-          <div className="bg-white border border-[#F5D6D6] rounded-2xl p-3.5 sm:p-4 shadow-sm">
-            <span className="text-[10px] uppercase font-bold text-slate-500 block tracking-wider">
+          <div className="obsidian-card rounded-2xl p-3.5 sm:p-4">
+            <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
               Total Withdrawn
             </span>
-            <span className="text-lg font-extrabold text-slate-900 mt-1 block tabular-nums">
+            <span className="text-lg font-extrabold text-white mt-1 block tabular-nums">
               <AnimatedNumber value={Number(user.totalWithdrawn || 0)} prefix="₹" decimals={2} />
             </span>
             <span className="text-[11px] text-slate-500 mt-0.5 block">Direct UPI payouts</span>
@@ -394,20 +394,20 @@ export default function AccountPage({
         </div>
 
         {/* Referral Card */}
-        <div className="bg-gradient-to-br from-violet-50 via-white to-rose-50/50 border border-violet-200 rounded-2xl p-4 shadow-sm">
+        <div className="bg-gradient-to-br from-violet-500/15 via-[#0e141f] to-[#f0ca6c]/10 border border-violet-500/30 rounded-2xl p-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="text-xs font-extrabold text-violet-900 flex items-center gap-1.5">
-                <Gift className="w-4 h-4 text-violet-600" />
+              <span className="text-xs font-extrabold text-violet-200 flex items-center gap-1.5">
+                <Gift className="w-4 h-4 text-violet-400" />
                 <span>Refer &amp; Earn 20% Commission</span>
               </span>
-              <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+              <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
                 Share your invite code or open the Promoter Hub to track live referrals &amp; payouts.
               </p>
             </div>
           </div>
           <div className="mt-3 flex items-center gap-2">
-            <div className="flex-1 bg-white border border-violet-200 rounded-xl px-3.5 py-2.5 tabular-nums-mono font-extrabold text-sm text-slate-900 tracking-wider">
+            <div className="flex-1 bg-[#0b1019] border border-violet-500/30 rounded-xl px-3.5 py-2.5 tabular-nums-mono font-extrabold text-sm text-white tracking-wider">
               {user.id.slice(-6).toUpperCase()}
             </div>
             <button
@@ -423,30 +423,30 @@ export default function AccountPage({
 
         {/* Account & Activity Links */}
         <div className="space-y-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1 block">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1 block">
             Account &amp; Activity
           </span>
-          <div className="bg-white border border-[#F5D6D6] rounded-2xl divide-y divide-[#F8E5E5] overflow-hidden shadow-sm">
+          <div className="obsidian-card rounded-2xl divide-y divide-white/10 overflow-hidden">
             {[
               {
                 icon: Wallet,
                 title: 'Wallet Dashboard',
                 desc: 'Balances, quick top-up & ledger',
-                color: 'bg-rose-50 border-rose-200 text-[#EF4444]',
+                color: 'bg-[#f0ca6c]/15 border-[#f0ca6c]/30 text-[#f0ca6c]',
                 onClick: onGoToWallet
               },
               {
                 icon: Award,
                 title: 'Activity & Orders',
                 desc: 'Deposits, withdrawals & game records',
-                color: 'bg-emerald-50 border-emerald-200 text-emerald-600',
+                color: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
                 onClick: onGoToActivity
               },
               {
                 icon: Sparkles,
                 title: 'Promoter & Partner Hub',
                 desc: '20% commission & withdrawal tracker',
-                color: 'bg-violet-50 border-violet-200 text-violet-600',
+                color: 'bg-violet-500/15 border-violet-500/30 text-violet-400',
                 onClick: onGoToPromoter
               }
             ].map((item) => {
@@ -456,22 +456,22 @@ export default function AccountPage({
                   key={item.title}
                   type="button"
                   onClick={() => { sounds.playClick(); item.onClick(); }}
-                  className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FFF9F9] transition group text-left"
+                  className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/5 transition group text-left"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${item.color}`}>
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <span className="text-xs sm:text-[13px] font-bold text-slate-900 block truncate">
+                      <span className="text-xs sm:text-[13px] font-bold text-white block truncate">
                         {item.title}
                       </span>
-                      <span className="text-[11px] text-slate-500 block truncate">
+                      <span className="text-[11px] text-slate-400 block truncate">
                         {item.desc}
                       </span>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#EF4444] group-hover:translate-x-0.5 transition shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-[#f0ca6c] group-hover:translate-x-0.5 transition shrink-0" />
                 </button>
               );
             })}
@@ -480,22 +480,22 @@ export default function AccountPage({
 
         {/* Security, Device & Preferences */}
         <div className="space-y-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1 block">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1 block">
             Security &amp; Preferences
           </span>
 
           {/* Active Device Info Card */}
-          <div className="bg-white border border-[#F5D6D6] rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-sm">
+          <div className="obsidian-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <span className="text-xs font-bold text-slate-900 block truncate">
+                <span className="text-xs font-bold text-white block truncate">
                   {currentDeviceRecord?.device || 'Current Browser Session'}
                 </span>
-                <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1 mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1 mt-0.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                   <span>Protected • {sessions.length || 1} active session(s)</span>
                 </span>
               </div>
@@ -503,21 +503,21 @@ export default function AccountPage({
             <button
               type="button"
               onClick={() => { sounds.playClick(); setSessions(storage.getDeviceSessions(user.id)); setShowSessionsModal(true); }}
-              className="px-3 py-1.5 rounded-xl bg-[#FFF4F4] border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-100 transition shrink-0"
+              className="px-3 py-1.5 rounded-xl bg-[#161f2f] border border-white/15 text-xs font-bold text-[#f0ca6c] hover:bg-[#1f2c42] transition shrink-0"
             >
               Manage
             </button>
           </div>
 
-          <div className="bg-white border border-[#F5D6D6] rounded-2xl divide-y divide-[#F8E5E5] overflow-hidden shadow-sm">
+          <div className="obsidian-card rounded-2xl divide-y divide-white/10 overflow-hidden">
             <div className="px-4 py-3.5 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
                   {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                 </div>
                 <div>
-                  <span className="text-xs sm:text-[13px] font-bold text-slate-900 block">Sound Effects</span>
-                  <span className="text-[11px] text-slate-500">Interactive audio feedback</span>
+                  <span className="text-xs sm:text-[13px] font-bold text-white block">Sound Effects</span>
+                  <span className="text-[11px] text-slate-400">Interactive audio feedback</span>
                 </div>
               </div>
               <button
@@ -526,7 +526,7 @@ export default function AccountPage({
                 aria-checked={!isMuted}
                 aria-label="Toggle sound effects"
                 onClick={handleToggleSound}
-                className={`w-12 h-7 rounded-full transition-colors relative p-0.5 ${!isMuted ? 'bg-[#EF4444]' : 'bg-slate-300'}`}
+                className={`w-12 h-7 rounded-full transition-colors relative p-0.5 ${!isMuted ? 'bg-emerald-500' : 'bg-slate-700'}`}
               >
                 <span className={`block w-6 h-6 rounded-full bg-white shadow-sm transition-transform ${!isMuted ? 'translate-x-5' : 'translate-x-0'}`} />
               </button>
@@ -535,106 +535,106 @@ export default function AccountPage({
             <button
               type="button"
               onClick={() => { sounds.playClick(); setShowPasswordModal(true); }}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FFF9F9] transition group text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/5 transition group text-left"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-[#EF4444]">
+                <div className="w-10 h-10 rounded-xl bg-[#f0ca6c]/15 border border-[#f0ca6c]/30 flex items-center justify-center text-[#f0ca6c]">
                   <Key className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-xs sm:text-[13px] font-bold text-slate-900 block">Security &amp; Password</span>
-                  <span className="text-[11px] text-slate-500">Update login credentials</span>
+                  <span className="text-xs sm:text-[13px] font-bold text-white block">Security &amp; Password</span>
+                  <span className="text-[11px] text-slate-400">Update login credentials</span>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#EF4444] transition" />
+              <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-[#f0ca6c] transition" />
             </button>
 
             <button
               type="button"
               onClick={() => { sounds.playClick(); setSessions(storage.getDeviceSessions(user.id)); setShowSessionsModal(true); }}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FFF9F9] transition group text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/5 transition group text-left"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-violet-50 border border-violet-200 flex items-center justify-center text-violet-600">
+                <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-400">
                   <Smartphone className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-xs sm:text-[13px] font-bold text-slate-900 block">Device Sessions</span>
-                  <span className="text-[11px] text-slate-500">Review &amp; revoke remote logins</span>
+                  <span className="text-xs sm:text-[13px] font-bold text-white block">Device Sessions</span>
+                  <span className="text-[11px] text-slate-400">Review &amp; revoke remote logins</span>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-violet-600 transition" />
+              <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-violet-400 transition" />
             </button>
 
             <button
               type="button"
               onClick={() => { sounds.playClick(); onOpenSupport(); }}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FFF9F9] transition group text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/5 transition group text-left"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
                   <Headphones className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-xs sm:text-[13px] font-bold text-slate-900 block">24/7 Customer Support</span>
-                  <span className="text-[11px] text-emerald-700 font-semibold">● Online &amp; ready</span>
+                  <span className="text-xs sm:text-[13px] font-bold text-white block">24/7 Customer Support</span>
+                  <span className="text-[11px] text-emerald-400 font-semibold">● Online &amp; ready</span>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition" />
+              <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 transition" />
             </button>
 
             <button
               type="button"
               onClick={handleExportMyData}
               disabled={exportingData}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FFF9F9] transition group text-left disabled:opacity-60"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/5 transition group text-left disabled:opacity-60"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600">
+                <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
                   <Download className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-xs sm:text-[13px] font-bold text-slate-900 block">
+                  <span className="text-xs sm:text-[13px] font-bold text-white block">
                     {exportingData ? 'Preparing Export…' : 'Export My Data'}
                   </span>
-                  <span className="text-[11px] text-slate-500">Download wallet, bets &amp; history (JSON)</span>
+                  <span className="text-[11px] text-slate-400">Download wallet, bets &amp; history (JSON)</span>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-sky-600 transition" />
+              <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-sky-400 transition" />
             </button>
 
             <button
               type="button"
               onClick={() => { sounds.playClick(); setShowPrivacyModal(true); }}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#FFF9F9] transition group text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/5 transition group text-left"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600">
+                <div className="w-10 h-10 rounded-xl bg-slate-500/20 border border-white/10 flex items-center justify-center text-slate-300">
                   <FileText className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-xs sm:text-[13px] font-bold text-slate-900 block">Privacy Policy &amp; Data Rights</span>
-                  <span className="text-[11px] text-slate-500">Plain-language storage &amp; deletion terms</span>
+                  <span className="text-xs sm:text-[13px] font-bold text-white block">Privacy Policy &amp; Data Rights</span>
+                  <span className="text-[11px] text-slate-400">Plain-language storage &amp; deletion terms</span>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition" />
+              <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-white transition" />
             </button>
 
             <button
               type="button"
               onClick={() => { sounds.playClick(); setShowDeleteConfirm(true); }}
-              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-rose-50/70 transition group text-left"
+              className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-rose-500/10 transition group text-left"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600">
+                <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
                   <Trash2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-xs sm:text-[13px] font-bold text-rose-700 block">Delete My Data / Account</span>
-                  <span className="text-[11px] text-slate-500">Submit a permanent deletion request</span>
+                  <span className="text-xs sm:text-[13px] font-bold text-rose-300 block">Delete My Data / Account</span>
+                  <span className="text-[11px] text-slate-400">Submit a permanent deletion request</span>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-rose-600 transition" />
+              <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-rose-400 transition" />
             </button>
           </div>
 
@@ -644,7 +644,7 @@ export default function AccountPage({
               sounds.playClick();
               setShowLogoutConfirm(true);
             }}
-            className="w-full min-h-[46px] mt-3 bg-white hover:bg-rose-50 border border-rose-200 rounded-2xl p-3.5 flex items-center justify-center gap-2 text-rose-700 font-bold text-xs shadow-sm transition active:scale-[0.99]"
+            className="w-full min-h-[46px] mt-3 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 rounded-2xl p-3.5 flex items-center justify-center gap-2 text-rose-300 font-bold text-xs transition active:scale-[0.99]"
           >
             <LogOut className="w-4 h-4" />
             <span>Sign Out</span>
@@ -667,17 +667,17 @@ export default function AccountPage({
         isOpen={showPrivacyModal}
         onClose={() => setShowPrivacyModal(false)}
         labelledBy="privacy-policy-title"
-        backdropClassName="bg-slate-950/55 backdrop-blur-sm"
-        containerClassName="w-full max-w-md bg-white border border-[#F5D6D6] text-slate-900 rounded-3xl p-6 space-y-3 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.3)] animate-modal-in max-h-[85dvh] overflow-y-auto"
+        backdropClassName="bg-slate-950/70 backdrop-blur-sm"
+        containerClassName="w-full max-w-md obsidian-card border border-white/15 text-slate-100 rounded-3xl p-6 space-y-3 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)] animate-modal-in max-h-[85dvh] overflow-y-auto"
       >
-        <h3 id="privacy-policy-title" className="text-base font-extrabold text-slate-900">
+        <h3 id="privacy-policy-title" className="text-base font-extrabold text-white">
           Privacy Policy (Plain Language)
         </h3>
-        <div className="space-y-2.5 text-xs text-slate-600 leading-relaxed">
-          <p><strong className="text-slate-900">What we store:</strong> Your mobile number, encrypted credentials, wallet balance, deposits, withdrawals, and game bet history.</p>
-          <p><strong className="text-slate-900">Why we store it:</strong> To credit deposits, settle bets accurately, prevent duplicate/fraudulent claims, and provide customer support.</p>
-          <p><strong className="text-slate-900">Who sees it:</strong> Only your authenticated account and authorized support/admin staff verifying payments.</p>
-          <p><strong className="text-slate-900">Your rights:</strong> You can export your data as JSON anytime or submit a deletion request directly from your Account page.</p>
+        <div className="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+          <p><strong className="text-white">What we store:</strong> Your mobile number, encrypted credentials, wallet balance, deposits, withdrawals, and game bet history.</p>
+          <p><strong className="text-white">Why we store it:</strong> To credit deposits, settle bets accurately, prevent duplicate/fraudulent claims, and provide customer support.</p>
+          <p><strong className="text-white">Who sees it:</strong> Only your authenticated account and authorized support/admin staff verifying payments.</p>
+          <p><strong className="text-white">Your rights:</strong> You can export your data as JSON anytime or submit a deletion request directly from your Account page.</p>
         </div>
         <button
           type="button"
@@ -708,39 +708,39 @@ export default function AccountPage({
         isOpen={showSessionsModal}
         onClose={() => setShowSessionsModal(false)}
         labelledBy="device-sessions-title"
-        backdropClassName="bg-slate-950/55 backdrop-blur-sm"
-        containerClassName="w-full max-w-md bg-white border border-[#F5D6D6] text-slate-900 rounded-3xl p-6 space-y-4 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.3)] animate-modal-in"
+        backdropClassName="bg-slate-950/70 backdrop-blur-sm"
+        containerClassName="w-full max-w-md obsidian-card border border-white/15 text-slate-100 rounded-3xl p-6 space-y-4 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)] animate-modal-in"
       >
         <div>
-          <h3 id="device-sessions-title" className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-            <Smartphone className="w-5 h-5 text-violet-600" />
+          <h3 id="device-sessions-title" className="text-lg font-extrabold text-white flex items-center gap-2">
+            <Smartphone className="w-5 h-5 text-violet-400" />
             <span>Active Device Sessions</span>
           </h3>
-          <p className="text-xs text-slate-600 mt-1">
+          <p className="text-xs text-slate-400 mt-1">
             Review devices logged into your account or revoke remote access immediately.
           </p>
         </div>
 
         <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
           {sessions.length === 0 ? (
-            <div className="bg-[#FFF7F7] border border-[#F5D6D6] rounded-2xl p-3.5 text-xs text-slate-600">
+            <div className="bg-[#0b1019] border border-white/10 rounded-2xl p-3.5 text-xs text-slate-300">
               Current browser session active ({currentSessionId || 'active'}).
             </div>
           ) : (
             sessions.map((s) => {
               const isCurrent = s.sessionId === currentSessionId;
               return (
-                <div key={s.sessionId} className="bg-[#FFF8F8] border border-[#F5D6D6] rounded-2xl p-3 flex items-center justify-between gap-3">
+                <div key={s.sessionId} className="bg-[#0b1019] border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-900 truncate">{s.device}</span>
+                      <span className="text-xs font-bold text-white truncate">{s.device}</span>
                       {isCurrent && (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-700 shrink-0">
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-bold text-emerald-300 shrink-0">
                           This Device
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-slate-500 block mt-0.5">
+                    <span className="text-[11px] text-slate-400 block mt-0.5">
                       Signed in {formatDateTime(s.createdAt)}
                     </span>
                   </div>
@@ -752,7 +752,7 @@ export default function AccountPage({
                         setSessions(storage.getDeviceSessions(user.id));
                         showToast('Device session revoked.', 'info');
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-bold shrink-0"
+                      className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-[11px] font-bold shrink-0"
                     >
                       Revoke
                     </button>
@@ -791,21 +791,21 @@ export default function AccountPage({
         isOpen={showPasswordModal}
         onClose={() => !updatingPass && setShowPasswordModal(false)}
         labelledBy="change-password-title"
-        backdropClassName="bg-slate-950/55 backdrop-blur-sm"
-        containerClassName="w-full max-w-sm bg-white border border-[#F5D6D6] text-slate-900 rounded-3xl p-6 relative shadow-[0_24px_60px_-20px_rgba(15,23,42,0.3)] animate-modal-in"
+        backdropClassName="bg-slate-950/70 backdrop-blur-sm"
+        containerClassName="w-full max-w-sm obsidian-card border border-white/15 text-slate-100 rounded-3xl p-6 relative shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)] animate-modal-in"
       >
-        <h3 id="change-password-title" className="text-lg font-extrabold text-slate-900 mb-1">
+        <h3 id="change-password-title" className="text-lg font-extrabold text-white mb-1">
           Change Password
         </h3>
-        <p className="text-xs text-slate-600 mb-4">Set a new password for your account.</p>
+        <p className="text-xs text-slate-400 mb-4">Set a new password for your account.</p>
 
         {passError && (
-          <div className="mb-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold text-center">
+          <div className="mb-3 p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-300 text-xs font-semibold text-center animate-crv-shake">
             {passError}
           </div>
         )}
         {passSuccess && (
-          <div className="mb-3 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center justify-center gap-1.5">
+          <div className="mb-3 p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-1.5">
             <CheckCircle2 className="w-4 h-4" />
             <span>Password updated!</span>
           </div>
@@ -813,22 +813,22 @@ export default function AccountPage({
 
         <form onSubmit={handleChangePassword} className="space-y-3">
           <div>
-            <label htmlFor="acc-old-pass" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
+            <label htmlFor="acc-old-pass" className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1">
               Current Password
             </label>
-            <input id="acc-old-pass" type="password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} placeholder="Enter current password" className="fintech-input bg-white" required />
+            <input id="acc-old-pass" type="password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} placeholder="Enter current password" className="fintech-input" required />
           </div>
           <div>
-            <label htmlFor="acc-new-pass" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
+            <label htmlFor="acc-new-pass" className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1">
               New Password
             </label>
-            <input id="acc-new-pass" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Min 4 characters" className="fintech-input bg-white" required />
+            <input id="acc-new-pass" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Min 8 chars, letters & 2+ numbers" className="fintech-input" required />
           </div>
           <div>
-            <label htmlFor="acc-confirm-pass" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
+            <label htmlFor="acc-confirm-pass" className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1">
               Confirm New Password
             </label>
-            <input id="acc-confirm-pass" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter new password" className="fintech-input bg-white" required />
+            <input id="acc-confirm-pass" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter new password" className="fintech-input" required />
           </div>
           <div className="flex gap-2 pt-2">
             <button type="button" disabled={updatingPass} onClick={() => setShowPasswordModal(false)} className="btn-ghost min-h-[42px] flex-1 py-2.5 text-xs font-bold">

@@ -4,7 +4,8 @@ import { storage } from '../services/storage';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
 import { formatCurrency, formatDateTime } from '../services/formatters';
-import { StatusBadge, EmptyState, Skeleton } from './ui/DesignSystem';
+import { StatusBadge, EmptyState } from './ui/DesignSystem';
+import SkeletonCard from './motion/SkeletonCard';
 
 export default function ActivityView() {
   const { user } = useAuth();
@@ -114,27 +115,27 @@ export default function ActivityView() {
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2 tracking-tight">
-            <span className="w-8 h-8 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-[#EF4444]">
+          <h2 className="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2 tracking-tight">
+            <span className="w-8 h-8 rounded-xl bg-[#f0ca6c]/15 border border-[#f0ca6c]/30 flex items-center justify-center text-[#f0ca6c]">
               <History className="w-4 h-4" />
             </span>
             <span>Activity &amp; Orders</span>
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">Deposits, withdrawals, and account ledger</p>
+          <p className="text-xs text-slate-400 mt-0.5">Deposits, withdrawals, and account ledger</p>
         </div>
         <button
           type="button"
           onClick={handleRefresh}
           aria-label="Refresh activity history"
-          className="p-2 rounded-xl bg-white border border-[#F7DADA] hover:border-rose-300 text-slate-600 hover:text-[#EF4444] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60"
+          className="p-2 rounded-xl bg-[#0e141f] border border-white/10 hover:border-[#f0ca6c]/40 text-slate-300 hover:text-[#f0ca6c] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0ca6c]/60"
           title="Refresh activity"
         >
-          <RefreshCw className={`w-4 h-4 ${refreshing || loading ? 'animate-spin text-[#EF4444]' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${refreshing || loading ? 'animate-spin text-[#f0ca6c]' : ''}`} />
         </button>
       </div>
 
       {/* Filter Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 fintech-card p-1.5 rounded-2xl mb-3.5">
+      <div className="grid grid-cols-3 gap-1.5 obsidian-card p-1.5 rounded-2xl mb-3.5">
         {[
           { id: 'all', label: 'All History' },
           { id: 'deposits', label: `Deposits (${deposits.length})` },
@@ -149,8 +150,8 @@ export default function ActivityView() {
             }}
             className={`py-2 px-2 rounded-xl text-xs font-bold transition-all duration-150 ${
               filterTab === tab.id
-                ? 'bg-gradient-to-r from-[#FF5A5F] to-[#EF4444] text-white shadow-coral'
-                : 'text-slate-600 hover:text-[#EF4444] hover:bg-rose-50'
+                ? 'bg-gradient-to-r from-[#f0ca6c] to-[#d4a546] text-[#0b0e14] shadow-sm'
+                : 'text-slate-400 hover:text-white hover:bg-white/5'
             }`}
           >
             {tab.label}
@@ -168,7 +169,7 @@ export default function ActivityView() {
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search activity by UTR, description, UPI ID, or amount"
             placeholder="Search UTR, UPI ID, amount, or type..."
-            className="fintech-input pl-9 py-2 text-xs bg-white"
+            className="fintech-input pl-9 py-2 text-xs"
           />
         </div>
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -179,8 +180,8 @@ export default function ActivityView() {
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0 transition border ${
                 statusFilter === st
-                  ? 'bg-rose-50 text-[#EF4444] border-rose-300'
-                  : 'bg-white text-slate-500 border-[#F7DADA] hover:text-slate-800'
+                  ? 'bg-[#f0ca6c]/15 text-[#f0ca6c] border-[#f0ca6c]/40'
+                  : 'bg-[#0e141f] text-slate-400 border-white/10 hover:text-white'
               }`}
             >
               {st}
@@ -191,20 +192,7 @@ export default function ActivityView() {
 
       {/* Loading Skeleton */}
       {loading && transactions.length === 0 && (
-        <div className="space-y-2.5">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="fintech-card rounded-2xl p-4 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 flex-1">
-                <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
-                <div className="space-y-2 flex-1">
-                  <Skeleton className="h-3.5 w-2/3" />
-                  <Skeleton className="h-2.5 w-1/3" />
-                </div>
-              </div>
-              <Skeleton className="h-5 w-16 rounded-full" />
-            </div>
-          ))}
-        </div>
+        <SkeletonCard variant="activity" rows={4} />
       )}
 
       {/* Deposits Tab */}
@@ -216,20 +204,20 @@ export default function ActivityView() {
             filteredDeposits.map((dep) => (
               <div
                 key={dep.id}
-                className="fintech-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-rose-300 transition"
+                className="obsidian-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-[#f0ca6c]/30 transition"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
                     <ArrowDownLeft className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-sm font-extrabold text-slate-900 tabular-nums block">
+                    <span className="text-sm font-extrabold text-white tabular-nums block">
                       {formatCurrency(dep.amount)}
                     </span>
-                    <span className="text-[11px] text-slate-500 block tabular-nums truncate">
+                    <span className="text-[11px] text-slate-400 block tabular-nums truncate">
                       UTR: {dep.utr || 'N/A'}
                     </span>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-slate-500">
                       {formatDateTime(dep.createdAt)}
                     </span>
                   </div>
@@ -250,20 +238,20 @@ export default function ActivityView() {
             filteredWithdrawals.map((wth) => (
               <div
                 key={wth.id}
-                className="fintech-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-rose-300 transition"
+                className="obsidian-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-[#f0ca6c]/30 transition"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
                     <ArrowUpRight className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-sm font-extrabold text-slate-900 tabular-nums block">
+                    <span className="text-sm font-extrabold text-white tabular-nums block">
                       {formatCurrency(wth.amount)}
                     </span>
-                    <span className="text-[11px] text-slate-500 tabular-nums block truncate">
+                    <span className="text-[11px] text-slate-400 tabular-nums block truncate">
                       To: {wth.upiId}
                     </span>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-slate-500">
                       {formatDateTime(wth.createdAt)}
                     </span>
                   </div>
@@ -286,16 +274,16 @@ export default function ActivityView() {
               return (
                 <div
                   key={tx.id}
-                  className="fintech-card rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:border-rose-300 transition"
+                  className="obsidian-card rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:border-[#f0ca6c]/30 transition"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
                         tx.type === 'BONUS'
-                          ? 'bg-violet-50 border-violet-200 text-violet-600'
+                          ? 'bg-violet-500/15 border-violet-500/30 text-violet-400'
                           : isPositive
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-600'
-                          : 'bg-rose-50 border-rose-200 text-rose-600'
+                          ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
+                          : 'bg-rose-500/15 border-rose-500/30 text-rose-400'
                       }`}
                     >
                       {tx.type === 'BONUS' ? (
@@ -307,15 +295,15 @@ export default function ActivityView() {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <span className="text-xs font-bold text-slate-900 block truncate">{tx.description}</span>
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-xs font-bold text-white block truncate">{tx.description}</span>
+                      <span className="text-[11px] text-slate-400">
                         {formatDateTime(tx.timestamp)}
                       </span>
                     </div>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className={`text-xs tabular-nums font-extrabold block ${isPositive ? 'text-emerald-600' : 'text-slate-700'}`}>
+                    <span className={`text-xs tabular-nums font-extrabold block ${isPositive ? 'text-emerald-400' : 'text-slate-300'}`}>
                       {isPositive ? '+' : '-'}{formatCurrency(tx.amount)}
                     </span>
                     <div className="mt-0.5">

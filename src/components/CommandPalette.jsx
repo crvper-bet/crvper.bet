@@ -97,11 +97,11 @@ export default function CommandPalette({
       isOpen={isOpen}
       onClose={onClose}
       labelledBy="command-palette-title"
-      backdropClassName="bg-slate-950/55 backdrop-blur-sm"
-      containerClassName="w-full max-w-lg bg-white border border-[#F5D6D6] text-slate-900 rounded-3xl overflow-hidden shadow-[0_24px_60px_-20px_rgba(15,23,42,0.3)] animate-modal-in"
+      backdropClassName="bg-slate-950/75 backdrop-blur-sm"
+      containerClassName="w-full max-w-lg obsidian-card border border-white/15 text-slate-100 rounded-3xl overflow-hidden shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)] animate-modal-in"
     >
-      <div className="px-4 py-3.5 border-b border-[#F6E2E2] flex items-center gap-2.5 bg-[#FFF9F9]">
-        <Search className="w-4 h-4 text-[#EF4444] shrink-0" />
+      <div className="px-4 py-3.5 border-b border-white/10 flex items-center gap-2.5 bg-[#0b1019]">
+        <Search className="w-4 h-4 text-[#f0ca6c] shrink-0" />
         <input
           id="command-palette-title"
           type="text"
@@ -110,17 +110,17 @@ export default function CommandPalette({
           onKeyDown={handleKeyDown}
           aria-label="Search commands, games, or pages"
           placeholder="Search games, banking, or actions..."
-          className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 font-medium focus:outline-none"
+          className="w-full bg-transparent text-sm text-white placeholder:text-slate-500 font-medium focus:outline-none"
           autoFocus
         />
-        <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-white border border-[#F5D6D6] text-[10px] font-bold tabular-nums-mono text-slate-500">
+        <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-[#161f2f] border border-white/10 text-[10px] font-bold tabular-nums-mono text-slate-400">
           ESC
         </span>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close command palette"
-          className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-900 hover:bg-rose-50 transition shrink-0"
+          className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
@@ -128,7 +128,7 @@ export default function CommandPalette({
 
       <div className="max-h-80 overflow-y-auto p-2 space-y-1">
         {filtered.length === 0 ? (
-          <div className="py-10 text-center text-xs font-medium text-slate-500">
+          <div className="py-10 text-center text-xs font-medium text-slate-400">
             No matching commands for &ldquo;{query}&rdquo;.
           </div>
         ) : (
@@ -143,24 +143,24 @@ export default function CommandPalette({
                 onClick={() => handleRun(item)}
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition ${
                   selected
-                    ? 'bg-rose-50 border border-rose-200 text-slate-900'
-                    : 'border border-transparent text-slate-700 hover:bg-[#FFF8F8]'
+                    ? 'bg-[#f0ca6c]/15 border border-[#f0ca6c]/35 text-white'
+                    : 'border border-transparent text-slate-300 hover:bg-white/5'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
                     selected
-                      ? 'bg-white border-rose-200 text-[#EF4444]'
-                      : 'bg-[#FFF7F7] border-[#F5D6D6] text-slate-500'
+                      ? 'bg-[#f0ca6c]/20 border-[#f0ca6c]/40 text-[#f0ca6c]'
+                      : 'bg-[#0b1019] border-white/10 text-slate-400'
                   }`}>
                     <Icon className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-xs font-bold text-slate-900 block truncate">{item.label}</span>
-                    <span className="text-[11px] text-slate-500">{item.group}</span>
+                    <span className="text-xs font-bold text-white block truncate">{item.label}</span>
+                    <span className="text-[11px] text-slate-400">{item.group}</span>
                   </div>
                 </div>
-                <span className="text-[11px] tabular-nums-mono text-slate-500 font-semibold shrink-0 ml-2">
+                <span className="text-[11px] tabular-nums-mono text-slate-400 font-semibold shrink-0 ml-2">
                   {item.hint}
                 </span>
               </button>

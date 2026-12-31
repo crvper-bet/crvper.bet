@@ -2,7 +2,7 @@ import React from 'react';
 import { User, Headphones, Plus, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { sounds } from '../services/audio';
-import { AnimatedNumber } from './ui/DesignSystem';
+import { BalanceTicker } from './motion/BalanceTicker';
 import BrandLogo from './BrandLogo';
 
 export default function Navbar({
@@ -17,7 +17,7 @@ export default function Navbar({
   const balance = user ? Number(user.walletBalance || 0) : 0;
 
   return (
-    <header className="sticky top-0 z-40 w-full coral-header text-white shadow-[0_6px_20px_-10px_rgba(239,68,68,0.45)] px-3 sm:px-4 py-2.5">
+    <header className="sticky top-0 z-40 w-full obsidian-header text-white shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)] px-3 sm:px-4 py-2.5">
       <div className="max-w-lg sm:max-w-5xl mx-auto flex items-center justify-between gap-2">
         {/* Brand Identity */}
         <button
@@ -30,26 +30,28 @@ export default function Navbar({
             else window.location.hash = '';
           }}
         >
-          <BrandLogo variant="onCoral" size="sm" className="group-hover:[&>span:first-child]:scale-105" />
+          <BrandLogo variant="dark" size="sm" className="group-hover:[&>span:first-child]:scale-105" />
         </button>
 
         {/* Quick Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           {user && (
-            <div className="flex items-center bg-white/95 text-slate-900 rounded-full p-0.5 pl-2.5 shadow-sm">
+            <div className="flex items-center bg-[#080d16] border border-amber-300/35 text-slate-100 rounded-full p-0.5 pl-2.5 shadow-sm">
               <button
                 type="button"
                 onClick={() => {
                   sounds.playClick();
                   if (onGoToWallet) onGoToWallet();
                 }}
-                className="flex items-center gap-1 pr-2 py-0.5 text-left transition rounded-full hover:bg-rose-50"
+                className="flex items-center gap-1.5 pr-2 py-0.5 text-left transition rounded-full hover:bg-white/5"
                 title="View Wallet"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                <span className="text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">
-                  <AnimatedNumber value={balance} prefix="₹" decimals={2} />
-                </span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                <BalanceTicker
+                  value={balance}
+                  decimals={2}
+                  sizeClassName="text-xs sm:text-sm font-extrabold text-[#f0ca6c]"
+                />
               </button>
 
               <button
@@ -59,7 +61,7 @@ export default function Navbar({
                   if (onGoToDeposit) onGoToDeposit();
                 }}
                 aria-label="Deposit Funds"
-                className="bg-gradient-to-r from-[#FF5A5F] to-[#EF4444] hover:brightness-105 text-white px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-0.5 shadow-sm active:scale-95 transition"
+                className="bg-gradient-to-b from-[#34d399] to-[#059669] hover:brightness-105 text-[#04140e] px-2.5 py-1 rounded-full text-[11px] font-extrabold flex items-center gap-0.5 shadow-sm active:scale-[0.96] transition"
                 title="Deposit Funds"
               >
                 <Plus className="w-3.5 h-3.5 stroke-[2.75]" />
@@ -77,7 +79,7 @@ export default function Navbar({
               }}
               aria-label="Open Command Palette (Ctrl+K)"
               title="Quick Search (Ctrl+K)"
-              className="p-2 rounded-xl bg-white/18 hover:bg-white/28 border border-white/25 text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              className="p-2 rounded-xl bg-[#0e141f] hover:bg-[#161f2f] border border-white/15 text-slate-200 hover:text-[#f0ca6c] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0ca6c]/70"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -91,10 +93,10 @@ export default function Navbar({
             }}
             aria-label="Open 24/7 live support"
             title="Live Support"
-            className="relative p-2 rounded-xl bg-white/18 hover:bg-white/28 border border-white/25 text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            className="relative p-2 rounded-xl bg-[#0e141f] hover:bg-[#161f2f] border border-white/15 text-slate-200 hover:text-[#f0ca6c] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0ca6c]/70"
           >
             <Headphones className="w-4 h-4" />
-            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-300 ring-1 ring-[#EF4444]" />
+            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400 ring-1 ring-[#0b1019]" />
           </button>
 
           {user ? (
@@ -106,7 +108,7 @@ export default function Navbar({
               }}
               aria-label="Open player account"
               title="My Account"
-              className="p-2 rounded-xl bg-white/18 hover:bg-white/28 border border-white/25 text-white transition flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              className="p-2 rounded-xl bg-[#0e141f] hover:bg-[#161f2f] border border-white/15 text-slate-200 hover:text-[#f0ca6c] transition flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0ca6c]/70"
             >
               <User className="w-4 h-4" />
             </button>
@@ -117,7 +119,7 @@ export default function Navbar({
                 sounds.playClick();
                 onOpenProfile();
               }}
-              className="bg-white text-[#EF4444] font-bold px-3.5 py-1.5 rounded-full text-xs shadow-sm"
+              className="bg-gradient-to-r from-[#f0ca6c] to-[#d4a546] text-[#0b0e14] font-extrabold px-3.5 py-1.5 rounded-full text-xs shadow-sm"
             >
               Log In
             </button>

@@ -87,23 +87,23 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
   };
 
   return (
-    <div className="min-h-[100dvh] w-full bg-[#FFF5F5] text-slate-900 flex flex-col items-center justify-center px-4 py-6 sm:py-10 relative overflow-hidden">
-      {/* Subtle ambient coral glow */}
-      <div className="absolute -top-28 left-1/2 -translate-x-1/2 w-[480px] h-[280px] bg-gradient-to-b from-rose-300/35 to-transparent rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-24 -right-24 w-72 h-72 bg-rose-200/35 rounded-full blur-3xl pointer-events-none" />
+    <div className="min-h-[100dvh] w-full bg-[#070a0f] text-slate-100 flex flex-col items-center justify-center px-4 py-6 sm:py-10 relative overflow-hidden">
+      {/* Subtle ambient Obsidian-Gold & Emerald glow */}
+      <div className="absolute -top-28 left-1/2 -translate-x-1/2 w-[500px] h-[280px] bg-gradient-to-b from-[#f0ca6c]/15 to-transparent rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-24 -right-24 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="w-full max-w-[430px] relative z-10 animate-fade-up">
         {/* Card */}
-        <div className="bg-white border border-[#F5D6D6] rounded-[28px] p-6 sm:p-8 shadow-[0_18px_48px_-20px_rgba(239,68,68,0.22),0_2px_6px_rgba(15,23,42,0.04)]">
+        <div className="obsidian-gold-rim rounded-[28px] p-6 sm:p-8 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)]">
           {/* Brand Header */}
           <div className="text-center mb-6">
             <div className="flex justify-center mb-3">
-              <BrandLogo variant="light" size="lg" />
+              <BrandLogo variant="dark" size="lg" />
             </div>
-            <h1 className="text-sm sm:text-[15px] font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-sm sm:text-[15px] font-extrabold text-white tracking-tight">
               Online Betting App &amp; Color Trading
             </h1>
-            <p className="text-xs text-slate-600 font-medium mt-1 leading-relaxed">
+            <p className="text-xs text-slate-400 font-medium mt-1 leading-relaxed">
               {isRegister
                 ? 'Play WinGo colour prediction, Aviator, Neon Tower, Mines & Plinko with fast UPI deposits.'
                 : 'Welcome back — sign in to play WinGo, Aviator, Neon Tower & Mines.'}
@@ -113,11 +113,11 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
             <div
               role="tablist"
               aria-label="Authentication mode"
-              className="relative grid grid-cols-2 bg-[#FFF1F2] border border-[#F7DADA] p-1 rounded-2xl mt-5"
+              className="relative grid grid-cols-2 bg-[#0b1019] border border-white/10 p-1 rounded-2xl mt-5"
             >
               <span
                 aria-hidden="true"
-                className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-xl bg-gradient-to-r from-[#FF5A5F] to-[#EF4444] shadow-[0_6px_16px_-6px_rgba(239,68,68,0.55)] transition-transform duration-250 ease-out ${
+                className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-xl bg-gradient-to-r from-[#f0ca6c] to-[#d4a546] shadow-[0_6px_18px_-6px_rgba(240,202,108,0.55)] transition-transform duration-200 ease-out ${
                   isRegister ? 'translate-x-1' : 'translate-x-[calc(100%+4px)]'
                 }`}
               />
@@ -126,8 +126,8 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                 role="tab"
                 aria-selected={isRegister}
                 onClick={() => switchMode(true)}
-                className={`relative z-10 py-2.5 rounded-xl text-xs sm:text-[13px] font-bold transition-colors duration-200 ${
-                  isRegister ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                className={`relative z-10 py-2.5 rounded-xl text-xs sm:text-[13px] font-extrabold transition-colors duration-200 ${
+                  isRegister ? 'text-[#0b0e14]' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 Create Account
@@ -137,8 +137,8 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                 role="tab"
                 aria-selected={!isRegister}
                 onClick={() => switchMode(false)}
-                className={`relative z-10 py-2.5 rounded-xl text-xs sm:text-[13px] font-bold transition-colors duration-200 ${
-                  !isRegister ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                className={`relative z-10 py-2.5 rounded-xl text-xs sm:text-[13px] font-extrabold transition-colors duration-200 ${
+                  !isRegister ? 'text-[#0b0e14]' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 Sign In
@@ -151,12 +151,12 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
             <div>
               {/* Signup Bonus Strip */}
               {isRegister && (
-                <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-rose-50 to-orange-50/70 border border-rose-200/80 flex items-center gap-2.5 text-xs animate-fade-in">
-                  <div className="w-8 h-8 rounded-xl bg-white border border-rose-200 flex items-center justify-center shrink-0 shadow-sm">
-                    <Gift className="w-4 h-4 text-[#EF4444]" />
+                <div className="mb-4 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#f0ca6c]/15 to-emerald-500/10 border border-[#f0ca6c]/30 flex items-center gap-2.5 text-xs animate-fade-in">
+                  <div className="w-8 h-8 rounded-xl bg-[#0e141f] border border-[#f0ca6c]/40 flex items-center justify-center shrink-0 shadow-sm">
+                    <Gift className="w-4 h-4 text-[#f0ca6c]" />
                   </div>
-                  <div className="leading-snug text-slate-700">
-                    <strong className="text-slate-900 font-extrabold">₹150 Welcome Bonus</strong>{' '}
+                  <div className="leading-snug text-slate-300">
+                    <strong className="text-[#f0ca6c] font-extrabold">₹150 Welcome Bonus</strong>{' '}
                     credited instantly when you join.
                   </div>
                 </div>
@@ -166,9 +166,9 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
               {error && (
                 <div
                   role="alert"
-                  className="mb-4 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-700 text-xs font-semibold flex items-center gap-2 animate-fade-in"
+                  className="mb-4 px-3.5 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-semibold flex items-center gap-2 animate-crv-shake"
                 >
-                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
                   <span>{error}</span>
                 </div>
               )}
@@ -184,16 +184,16 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                 <div>
                   <label
                     htmlFor="auth-phone"
-                    className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1.5"
+                    className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5"
                   >
                     Mobile Number
                   </label>
-                  <div className="relative flex items-center bg-[#FFF9F9] border border-[#EBCACA] focus-within:bg-white focus-within:border-[#EF4444] focus-within:ring-4 focus-within:ring-rose-500/12 rounded-2xl overflow-hidden transition-all">
+                  <div className="relative flex items-center bg-[#0b1019] border border-white/10 focus-within:bg-[#0e141f] focus-within:border-[#f0ca6c] focus-within:ring-2 focus-within:ring-[#f0ca6c]/25 rounded-2xl overflow-hidden transition-all">
                     <div
                       aria-hidden="true"
-                      className="flex items-center gap-1.5 px-3.5 py-3 border-r border-[#EBCACA] bg-[#FFF0F0] text-slate-900 select-none shrink-0"
+                      className="flex items-center gap-1.5 px-3.5 py-3 border-r border-white/10 bg-[#161f2f] text-[#f0ca6c] select-none shrink-0"
                     >
-                      <span className="text-sm font-extrabold tabular-nums tracking-tight text-slate-900">
+                      <span className="text-sm font-extrabold tabular-nums tracking-tight text-[#f0ca6c]">
                         +91
                       </span>
                     </div>
@@ -206,7 +206,7 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                       value={phone}
                       onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
                       placeholder="Enter 10-digit number"
-                      className="w-full min-h-[46px] bg-transparent px-3.5 py-3 text-[15px] text-slate-900 placeholder:text-slate-400 placeholder:font-medium focus:outline-none tabular-nums font-bold tracking-[0.04em]"
+                      className="w-full min-h-[46px] bg-transparent px-3.5 py-3 text-[15px] text-white placeholder:text-slate-500 placeholder:font-medium focus:outline-none tabular-nums font-bold tracking-[0.04em]"
                       required
                     />
                   </div>
@@ -216,11 +216,11 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                 <div>
                   <label
                     htmlFor="auth-password"
-                    className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1.5"
+                    className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5"
                   >
                     Password
                   </label>
-                  <div className="relative flex items-center bg-[#FFF9F9] border border-[#EBCACA] focus-within:bg-white focus-within:border-[#EF4444] focus-within:ring-4 focus-within:ring-rose-500/12 rounded-2xl overflow-hidden transition-all">
+                  <div className="relative flex items-center bg-[#0b1019] border border-white/10 focus-within:bg-[#0e141f] focus-within:border-[#f0ca6c] focus-within:ring-2 focus-within:ring-[#f0ca6c]/25 rounded-2xl overflow-hidden transition-all">
                     <div className="pl-3.5 text-slate-400 shrink-0" aria-hidden="true">
                       <Lock className="w-4 h-4" />
                     </div>
@@ -230,16 +230,16 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                       autoComplete={isRegister ? 'new-password' : 'current-password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder={isRegister ? 'Min 8 chars, letters & 2+ numbers' : 'Enter your password'}
+                      placeholder={isRegister ? '8+ chars, letter & 2+ digits' : 'Enter your password'}
                       aria-describedby={isRegister ? 'password-policy-checklist' : undefined}
-                      className="w-full min-h-[46px] bg-transparent px-3 py-3 text-[14px] text-slate-900 placeholder:text-slate-400 font-medium focus:outline-none"
+                      className="w-full min-h-[46px] bg-transparent px-3 py-3 text-[14px] text-white placeholder:text-slate-500 font-medium focus:outline-none"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowPass(!showPass)}
                       aria-label={showPass ? 'Hide password' : 'Show password'}
-                      className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-slate-900 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0ca6c]/60"
                     >
                       {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -258,25 +258,25 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                       <ul
                         id="password-policy-checklist"
                         aria-label="Password requirements"
-                        className="mt-2 grid grid-cols-1 gap-1 px-3 py-2 rounded-xl bg-[#FFF9F9] border border-[#F2D5D5] text-[11px]"
+                        className="mt-2 grid grid-cols-1 gap-1 px-3 py-2 rounded-xl bg-[#0b1019] border border-white/10 text-[11px]"
                       >
                         {items.map((item) => (
                           <li
                             key={item.label}
                             className={`flex items-center gap-1.5 font-medium transition-colors ${
                               password.length === 0
-                                ? 'text-slate-500'
+                                ? 'text-slate-400'
                                 : item.ok
-                                ? 'text-emerald-700 font-semibold'
-                                : 'text-rose-600'
+                                ? 'text-emerald-400 font-semibold'
+                                : 'text-rose-400'
                             }`}
                           >
                             <CheckCircle2
                               className={`w-3.5 h-3.5 shrink-0 ${
                                 password.length === 0
-                                  ? 'text-slate-300'
+                                  ? 'text-slate-600'
                                   : item.ok
-                                  ? 'text-emerald-600'
+                                  ? 'text-emerald-400'
                                   : 'text-rose-400'
                               }`}
                             />
@@ -293,11 +293,11 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                   <div>
                     <label
                       htmlFor="auth-confirm"
-                      className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1.5"
+                      className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5"
                     >
                       Confirm Password
                     </label>
-                    <div className="relative flex items-center bg-[#FFF9F9] border border-[#EBCACA] focus-within:bg-white focus-within:border-[#EF4444] focus-within:ring-4 focus-within:ring-rose-500/12 rounded-2xl overflow-hidden transition-all">
+                    <div className="relative flex items-center bg-[#0b1019] border border-white/10 focus-within:bg-[#0e141f] focus-within:border-[#f0ca6c] focus-within:ring-2 focus-within:ring-[#f0ca6c]/25 rounded-2xl overflow-hidden transition-all">
                       <div className="pl-3.5 text-slate-400 shrink-0" aria-hidden="true">
                         <Lock className="w-4 h-4" />
                       </div>
@@ -308,14 +308,14 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Re-enter your password"
-                        className="w-full min-h-[46px] bg-transparent px-3 py-3 text-[14px] text-slate-900 placeholder:text-slate-400 font-medium focus:outline-none"
+                        className="w-full min-h-[46px] bg-transparent px-3 py-3 text-[14px] text-white placeholder:text-slate-500 font-medium focus:outline-none"
                         required
                       />
                       <button
                         type="button"
                         onClick={() => setShowConfirm(!showConfirm)}
                         aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
-                        className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-slate-900 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60"
+                        className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0ca6c]/60"
                       >
                         {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -328,10 +328,10 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                   <div>
                     <label
                       htmlFor="auth-ref"
-                      className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1.5"
+                      className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block mb-1.5"
                     >
                       Referral Code{' '}
-                      <span className="text-slate-400 normal-case font-medium">(optional)</span>
+                      <span className="text-slate-500 normal-case font-medium">(optional)</span>
                     </label>
                     <input
                       id="auth-ref"
@@ -339,11 +339,11 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                       value={inviteCode}
                       onChange={(e) => setInviteCode(e.target.value)}
                       placeholder="Enter invite code if you have one"
-                      className="w-full min-h-[46px] bg-[#FFF9F9] border border-[#EBCACA] focus:bg-white focus:border-[#EF4444] focus:ring-4 focus:ring-rose-500/12 rounded-2xl px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 placeholder:font-normal placeholder:normal-case focus:outline-none tabular-nums-mono font-bold uppercase transition-all"
+                      className="w-full min-h-[46px] bg-[#0b1019] border border-white/10 focus:bg-[#0e141f] focus:border-[#f0ca6c] focus:ring-2 focus:ring-[#f0ca6c]/25 rounded-2xl px-3.5 py-3 text-sm text-white placeholder:text-slate-500 placeholder:font-normal placeholder:normal-case focus:outline-none tabular-nums-mono font-bold uppercase transition-all"
                     />
                     {inviteCode && (
-                      <p className="text-[11px] text-emerald-700 mt-1.5 flex items-center gap-1 font-semibold">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <p className="text-[11px] text-emerald-400 mt-1.5 flex items-center gap-1 font-semibold">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                         <span>Referral reward linked to your first deposit.</span>
                       </p>
                     )}
@@ -352,8 +352,8 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
 
                 {/* Sign-In reassuring hint to keep visual weight balanced */}
                 {!isRegister && (
-                  <div className="px-3.5 py-3 rounded-2xl bg-[#FFF6F6] border border-[#F5D6D6] flex items-center gap-2.5 text-xs text-slate-600">
-                    <Sparkles className="w-4 h-4 text-[#EF4444] shrink-0" />
+                  <div className="px-3.5 py-3 rounded-2xl bg-[#0b1019] border border-[#f0ca6c]/20 flex items-center gap-2.5 text-xs text-slate-300">
+                    <Sparkles className="w-4 h-4 text-[#f0ca6c] shrink-0" />
                     <span className="leading-snug">
                       Your wallet balance, active bets, and VIP tier sync automatically.
                     </span>
@@ -367,11 +367,11 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                       type="checkbox"
                       checked={agreed}
                       onChange={(e) => setAgreed(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#EF4444] accent-[#EF4444] focus:ring-rose-500/30"
+                      className="mt-0.5 w-4 h-4 rounded border-slate-600 bg-[#0b1019] text-emerald-500 accent-emerald-500 focus:ring-emerald-500/30"
                     />
-                    <span className="text-xs text-slate-600 leading-relaxed">
+                    <span className="text-xs text-slate-400 leading-relaxed">
                       I confirm I am 18+ and accept the{' '}
-                      <span className="text-[#EF4444] font-bold">Terms of Service</span> &amp; Fair Play Policy.
+                      <span className="text-[#f0ca6c] font-bold">Terms of Service</span> &amp; Fair Play Policy.
                     </span>
                   </label>
                 )}
@@ -380,7 +380,7 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="btn-primary w-full min-h-[48px] mt-1 py-3 px-4 text-sm font-bold flex items-center justify-center gap-2"
+                  className="btn-success w-full min-h-[48px] mt-1 py-3 px-4 text-sm font-extrabold flex items-center justify-center gap-2 active:scale-[0.97] transition"
                 >
                   {loading ? (
                     <>
@@ -398,11 +398,11 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
             </div>
 
             {/* Footer Portal Links */}
-            <div className="mt-6 pt-4 border-t border-[#F5E0E0] flex items-center justify-between text-xs">
+            <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs">
               <button
                 type="button"
                 onClick={onAdminClick}
-                className="text-slate-600 hover:text-[#EF4444] transition flex items-center gap-1.5 font-semibold py-1"
+                className="text-slate-400 hover:text-[#f0ca6c] transition flex items-center gap-1.5 font-semibold py-1"
               >
                 <Shield className="w-3.5 h-3.5 text-slate-500" />
                 <span>Admin Portal</span>
@@ -411,9 +411,9 @@ export default function AuthPage({ onAdminClick, onPromoterClick, onComplete }) 
               <button
                 type="button"
                 onClick={onPromoterClick}
-                className="text-slate-600 hover:text-violet-700 transition flex items-center gap-1.5 font-semibold py-1"
+                className="text-slate-400 hover:text-violet-400 transition flex items-center gap-1.5 font-semibold py-1"
               >
-                <Users className="w-3.5 h-3.5 text-violet-600" />
+                <Users className="w-3.5 h-3.5 text-violet-400" />
                 <span>Promoter Hub (20%)</span>
               </button>
             </div>

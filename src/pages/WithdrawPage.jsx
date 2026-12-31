@@ -150,7 +150,7 @@ export default function WithdrawPage({ onBack, onTriggerCompulsoryModal, onGoToD
   const withdrawableAmount = eligibility.withdrawableBalance;
 
   return (
-    <div className="coral-page min-h-[100dvh] bg-[#FFF5F5] p-3.5 sm:p-5 pb-6">
+    <div className="min-h-[100dvh] bg-[#070a0f] text-slate-100 p-3.5 sm:p-5 pb-24">
       <div className="max-w-lg mx-auto animate-fade-up">
         {/* Header */}
         <div className="flex items-center gap-3 mb-5">
@@ -158,13 +158,13 @@ export default function WithdrawPage({ onBack, onTriggerCompulsoryModal, onGoToD
             type="button"
             onClick={() => { sounds.playClick(); onBack(); }}
             aria-label="Go back"
-            className="w-10 h-10 rounded-xl bg-white hover:bg-rose-50 border border-[#F5D6D6] text-slate-700 hover:text-[#EF4444] flex items-center justify-center shadow-sm transition shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60"
+            className="w-10 h-10 rounded-xl bg-[#0e141f] hover:bg-[#161f2f] border border-white/10 text-slate-200 hover:text-[#f0ca6c] flex items-center justify-center shadow-sm transition shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f0ca6c]/60"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-lg font-extrabold text-slate-900 tracking-tight">Withdraw Funds</h1>
-            <p className="text-xs text-slate-500">Direct instant UPI payout</p>
+            <h1 className="text-lg font-extrabold text-white tracking-tight">Withdraw Funds</h1>
+            <p className="text-xs text-slate-400">Direct instant UPI payout</p>
           </div>
         </div>
 

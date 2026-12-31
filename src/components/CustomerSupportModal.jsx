@@ -51,13 +51,13 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
       isOpen={isOpen}
       onClose={onClose}
       labelledBy="support-modal-title"
-      backdropClassName="bg-slate-950/55 backdrop-blur-sm"
-      containerClassName="w-full max-w-md h-[min(560px,85dvh)] max-h-[90dvh] bg-white border border-[#F5D6D6] rounded-3xl flex flex-col overflow-hidden shadow-[0_24px_60px_-20px_rgba(15,23,42,0.35)] animate-modal-in"
+      backdropClassName="bg-slate-950/75 backdrop-blur-sm"
+      containerClassName="w-full max-w-md h-[min(560px,85dvh)] max-h-[90dvh] obsidian-card border border-white/15 rounded-3xl flex flex-col overflow-hidden shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)] animate-modal-in"
     >
-      {/* Coral Header */}
-      <div className="coral-header text-white px-4 py-3.5 flex items-center justify-between">
+      {/* Obsidian Header */}
+      <div className="obsidian-header text-white px-4 py-3.5 flex items-center justify-between border-b border-white/10">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white/20 border border-white/30 flex items-center justify-center text-white">
+          <div className="w-10 h-10 rounded-xl bg-[#f0ca6c]/15 border border-[#f0ca6c]/35 flex items-center justify-center text-[#f0ca6c]">
             <Headphones className="w-5 h-5" />
           </div>
           <div>
@@ -65,36 +65,36 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
               <span id="support-modal-title" className="font-extrabold text-white text-sm tracking-tight">
                 Crvper.bet Support
               </span>
-              <span className="w-2 h-2 rounded-full bg-emerald-300 ring-2 ring-white/40" />
+              <span className="w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-emerald-400/30" />
             </div>
-            <p className="text-[11px] text-rose-100 font-medium">Online 24/7 • Direct assistance</p>
+            <p className="text-[11px] text-emerald-300 font-medium">Online 24/7 • Direct assistance</p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close support chat"
-          className="w-9 h-9 flex items-center justify-center rounded-xl bg-white/18 hover:bg-white/28 text-white transition"
+          className="w-9 h-9 flex items-center justify-center rounded-xl bg-[#161f2f] hover:bg-white/15 border border-white/10 text-slate-200 transition"
         >
           <X className="w-5 h-5" />
         </button>
       </div>
 
       {/* Notice */}
-      <div className="bg-rose-50 border-b border-rose-100 px-4 py-2 flex items-center gap-2 text-xs text-rose-800 font-medium">
-        <ShieldCheck className="w-4 h-4 shrink-0 text-[#EF4444]" />
+      <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-4 py-2 flex items-center gap-2 text-xs text-emerald-200 font-medium">
+        <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-400" />
         <span>Support tickets are reviewed directly by official admins.</span>
       </div>
 
       {/* Messages */}
-      <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[#FFF8F8]">
+      <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[#070a0f]">
         {messages.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-center px-6">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-[#EF4444] mb-3">
+            <div className="w-12 h-12 rounded-2xl bg-[#f0ca6c]/15 border border-[#f0ca6c]/30 flex items-center justify-center text-[#f0ca6c] mb-3">
               <Headphones className="w-5 h-5" />
             </div>
-            <p className="text-xs font-bold text-slate-800">How can we help you today?</p>
-            <p className="text-[11px] text-slate-500 mt-1">
+            <p className="text-xs font-bold text-white">How can we help you today?</p>
+            <p className="text-[11px] text-slate-400 mt-1">
               Ask about deposits, withdrawals, game rounds, or account verification.
             </p>
           </div>
@@ -109,8 +109,8 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
               <div
                 className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed shadow-sm ${
                   isAdmin
-                    ? 'bg-white text-slate-800 border border-[#F5D6D6] rounded-tl-sm'
-                    : 'bg-gradient-to-r from-[#FF5A5F] to-[#EF4444] text-white rounded-tr-sm'
+                    ? 'bg-[#161f2f] text-slate-100 border border-white/10 rounded-tl-sm'
+                    : 'bg-gradient-to-r from-[#f0ca6c] to-[#d4a546] text-[#0b0e14] font-medium rounded-tr-sm'
                 }`}
               >
                 {m.text}
@@ -125,14 +125,14 @@ export default function CustomerSupportModal({ isOpen, onClose }) {
       </div>
 
       {/* Input */}
-      <form onSubmit={handleSend} className="p-3 bg-white border-t border-[#F5D6D6] flex items-center gap-2">
+      <form onSubmit={handleSend} className="p-3 bg-[#0e141f] border-t border-white/10 flex items-center gap-2">
         <input
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           aria-label="Support message"
           placeholder="Describe your question or issue..."
-          className="fintech-input bg-[#FFF9F9] py-2.5"
+          className="fintech-input py-2.5"
         />
         <button
           type="submit"

@@ -31,12 +31,12 @@ export default function Leaderboard() {
       {/* Live Payout Ticker */}
       <div className="mb-3 fintech-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0 animate-pulse" />
-          <span className="text-[#EF4444] font-bold uppercase tracking-wider text-[10px] shrink-0">Win</span>
-          <span className="text-slate-800 font-semibold truncate">{liveWin.user}</span>
-          <span className="text-emerald-600 tabular-nums font-extrabold shrink-0">+{liveWin.amount}</span>
+          <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 animate-pulse" />
+          <span className="text-[#f0ca6c] font-bold uppercase tracking-wider text-[10px] shrink-0">Win</span>
+          <span className="text-slate-100 font-semibold truncate">{liveWin.user}</span>
+          <span className="text-emerald-400 tabular-nums font-extrabold shrink-0">+{liveWin.amount}</span>
         </div>
-        <span className="text-rose-700 text-[11px] font-semibold bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full shrink-0 hidden xs:inline-block">
+        <span className="text-amber-200 text-[11px] font-semibold bg-amber-300/10 border border-amber-300/30 px-2 py-0.5 rounded-full shrink-0 hidden xs:inline-block">
           {liveWin.game}
         </span>
       </div>
@@ -45,17 +45,17 @@ export default function Leaderboard() {
       <div className="fintech-card rounded-2xl p-4 sm:p-5">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-500">
+            <div className="w-8 h-8 rounded-xl bg-amber-300/15 border border-amber-300/35 flex items-center justify-center text-[#f0ca6c]">
               <Trophy className="w-4 h-4" />
             </div>
             <div>
-              <h4 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
+              <h4 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
                 Winning Information
               </h4>
-              <p className="text-[11px] text-slate-500">Top settled multipliers today</p>
+              <p className="text-[11px] text-slate-400">Top settled multipliers today</p>
             </div>
           </div>
-          <span className="text-[11px] font-bold text-emerald-700 inline-flex items-center gap-1 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+          <span className="text-[11px] font-bold text-emerald-300 inline-flex items-center gap-1 bg-emerald-500/12 px-2.5 py-1 rounded-full border border-emerald-400/35">
             <TrendingUp className="w-3 h-3" />
             <span>Live</span>
           </span>
@@ -72,19 +72,19 @@ export default function Leaderboard() {
                   {player.rank}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5 truncate">
                     <span>{player.name}</span>
-                    <span className="text-[10px] text-slate-500 tabular-nums hidden xs:inline">{player.phone}</span>
+                    <span className="text-[10px] text-slate-400 tabular-nums hidden xs:inline">{player.phone}</span>
                   </div>
-                  <span className="text-[11px] text-slate-500 block truncate">{player.game}</span>
+                  <span className="text-[11px] text-slate-400 block truncate">{player.game}</span>
                 </div>
               </div>
 
               <div className="text-right shrink-0 pl-2">
-                <span className="text-sm tabular-nums font-extrabold text-emerald-600 block">
+                <span className="text-sm tabular-nums font-extrabold text-emerald-400 block">
                   {player.won}
                 </span>
-                <span className="text-[10px] text-slate-500 font-semibold uppercase">Settled</span>
+                <span className="text-[10px] text-slate-400 font-semibold uppercase">Settled</span>
               </div>
             </div>
           ))}

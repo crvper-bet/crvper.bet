@@ -58,11 +58,9 @@ export default function AppShell({
 
   return (
     <div
-      className={`min-h-[100dvh] w-full flex flex-col relative ${
-        dark ? 'theme-dark bg-[#0B0D12] text-slate-100' : 'bg-[#FFF5F5] text-slate-900'
-      }`}
+      className="theme-dark min-h-[100dvh] w-full flex flex-col relative bg-[#070a0f] text-slate-100"
     >
-      <ConnectionOverlay dark={dark} />
+      <ConnectionOverlay dark={true} />
 
       <div className={`flex-1 w-full ${showBottomNav ? 'pb-shell' : ''}`}>
         {children}
@@ -82,10 +80,10 @@ export default function AppShell({
             right: `${fabPos.right}px`,
             bottom: `calc(${fabPos.bottom}px + env(safe-area-inset-bottom, 0px))`
           }}
-          className="fixed z-30 w-11 h-11 rounded-full bg-white border border-rose-200 shadow-[0_8px_20px_-4px_rgba(239,68,68,0.35)] text-[#EF4444] flex items-center justify-center touch-none cursor-grab active:cursor-grabbing active:scale-95 transition-shadow hover:shadow-[0_10px_24px_-4px_rgba(239,68,68,0.45)]"
+          className="fixed z-30 w-11 h-11 rounded-full bg-[#121a2a] border border-amber-300/40 shadow-[0_8px_20px_-4px_rgba(0,0,0,0.65)] text-[#f0ca6c] flex items-center justify-center touch-none cursor-grab active:cursor-grabbing active:scale-95 transition-shadow hover:border-amber-300/70"
         >
           <Headphones className="w-5 h-5" />
-          <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white" />
+          <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#121a2a]" />
         </button>
       )}
 

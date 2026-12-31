@@ -30,7 +30,7 @@ export default function BottomNav({ activeTab, onChangeTab }) {
 
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-rose-100/90 shadow-[0_-4px_20px_-10px_rgba(15,23,42,0.1)] select-none"
+      className="fixed bottom-0 left-0 right-0 z-40 bg-[#0b1019]/95 backdrop-blur-xl border-t border-amber-300/20 shadow-[0_-8px_28px_-10px_rgba(0,0,0,0.85)] select-none"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
       <nav
@@ -52,13 +52,13 @@ export default function BottomNav({ activeTab, onChangeTab }) {
                 else sounds.playClick();
                 onChangeTab(tab.id);
               }}
-              className="group min-w-0 h-full flex flex-col items-center justify-center gap-1 rounded-xl transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-400/60"
+              className="group min-w-0 h-full flex flex-col items-center justify-center gap-1 rounded-xl transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#f0ca6c]/60"
             >
               <span
                 className={`w-10 h-7 rounded-full flex items-center justify-center transition-colors duration-200 ${
                   isActive
-                    ? 'bg-rose-50 text-[#E11D48]'
-                    : 'bg-transparent text-slate-500 group-hover:text-slate-800'
+                    ? 'bg-amber-300/15 text-[#f0ca6c] ring-1 ring-amber-300/35'
+                    : 'bg-transparent text-slate-400 group-hover:text-slate-100'
                 }`}
               >
                 <Icon
@@ -70,8 +70,8 @@ export default function BottomNav({ activeTab, onChangeTab }) {
               <span
                 className={`text-[11px] leading-none tracking-[-0.01em] whitespace-nowrap truncate max-w-full transition-colors duration-150 ${
                   isActive
-                    ? 'font-bold text-[#E11D48]'
-                    : 'font-medium text-slate-500 group-hover:text-slate-800'
+                    ? 'font-bold text-[#f0ca6c]'
+                    : 'font-medium text-slate-400 group-hover:text-slate-100'
                 }`}
               >
                 {tab.label}

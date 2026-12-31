@@ -451,25 +451,25 @@ export default function PromoterPage({ onExit }) {
 
   if (!livePromoter) {
     return (
-      <div className="coral-page min-h-[100dvh] bg-[#FFF5F5] flex flex-col items-center justify-center p-4 relative overflow-hidden">
-        <div className="absolute -top-32 right-1/4 w-96 h-96 bg-violet-600/12 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-32 left-1/4 w-96 h-96 bg-blue-600/12 rounded-full blur-3xl pointer-events-none" />
+      <div className="min-h-[100dvh] bg-[#070a0f] text-slate-100 flex flex-col items-center justify-center p-4 relative overflow-hidden">
+        <div className="absolute -top-32 right-1/4 w-96 h-96 bg-violet-600/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-32 left-1/4 w-96 h-96 bg-[#f0ca6c]/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="w-full max-w-sm fintech-card rounded-3xl p-6 sm:p-7 relative z-10 animate-fade-up">
+        <div className="w-full max-w-sm obsidian-gold-rim rounded-3xl p-6 sm:p-7 relative z-10 animate-fade-up">
           <div className="text-center mb-5">
             <div className="flex justify-center mb-3">
-              <BrandLogo variant="light" size="md" />
+              <BrandLogo variant="dark" size="md" />
             </div>
-            <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
+            <h2 className="text-xl font-extrabold text-white tracking-tight">
               {isRegister ? 'Become a Partner' : 'Promoter Portal'}
             </h2>
-            <p className="text-xs text-violet-700 font-semibold mt-1">
+            <p className="text-xs text-violet-300 font-semibold mt-1">
               Earn 20% recurring commission on every deposit
             </p>
           </div>
 
           {/* Segmented Switcher */}
-          <div className="grid grid-cols-2 gap-1 bg-rose-50 p-1 rounded-2xl mb-4 border border-[#F5D6D6]">
+          <div className="grid grid-cols-2 gap-1 bg-[#0b1019] p-1 rounded-2xl mb-4 border border-white/10">
             <button
               type="button"
               onClick={() => { setIsRegister(false); setError(''); }}
@@ -584,7 +584,7 @@ export default function PromoterPage({ onExit }) {
   }
 
   return (
-    <div className="coral-page min-h-[100dvh] bg-[#FFF5F5] p-3 sm:p-5 pb-6">
+    <div className="min-h-[100dvh] bg-[#070a0f] text-slate-100 p-3 sm:p-5 pb-10">
       <div className="max-w-4xl mx-auto space-y-5 animate-fade-up">
         {/* Header */}
         <div className="fintech-card flex items-center justify-between gap-3 rounded-2xl p-3.5 sm:px-5">

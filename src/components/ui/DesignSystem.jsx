@@ -90,51 +90,51 @@ export function AnimatedNumber({
 const STATUS_STYLES = {
   SUCCESSFUL: {
     label: 'Successful',
-    className: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/35',
-    dot: 'bg-emerald-500',
+    className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+    dot: 'bg-emerald-400',
     icon: CheckCircle2
   },
   COMPLETED: {
     label: 'Completed',
-    className: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/35',
-    dot: 'bg-emerald-500',
+    className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+    dot: 'bg-emerald-400',
     icon: CheckCircle2
   },
   APPROVED: {
     label: 'Confirmed',
-    className: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/35',
-    dot: 'bg-emerald-500',
+    className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+    dot: 'bg-emerald-400',
     icon: CheckCircle2
   },
   CONFIRMED: {
     label: 'Confirmed',
-    className: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/35',
-    dot: 'bg-emerald-500',
+    className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+    dot: 'bg-emerald-400',
     icon: CheckCircle2
   },
   PROCESSING: {
     label: 'Processing',
-    className: 'bg-blue-500/15 text-blue-700 border-blue-500/35',
-    dot: 'bg-blue-500',
+    className: 'bg-blue-500/15 text-blue-300 border-blue-500/35',
+    dot: 'bg-blue-400',
     icon: Loader2,
     spin: true
   },
   PENDING: {
     label: 'Pending',
-    className: 'bg-amber-500/15 text-amber-700 border-amber-500/35',
-    dot: 'bg-amber-500',
+    className: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
+    dot: 'bg-amber-400',
     icon: Clock
   },
   REJECTED: {
     label: 'Rejected',
-    className: 'bg-rose-500/15 text-rose-700 border-rose-500/35',
-    dot: 'bg-rose-500',
+    className: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
+    dot: 'bg-rose-400',
     icon: XCircle
   },
   FAILED: {
     label: 'Rejected',
-    className: 'bg-rose-500/15 text-rose-700 border-rose-500/35',
-    dot: 'bg-rose-500',
+    className: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
+    dot: 'bg-rose-400',
     icon: XCircle
   }
 };
@@ -213,15 +213,15 @@ export function Skeleton({ className = 'h-4 w-full rounded-lg' }) {
  */
 export function EmptyState({ icon: Icon, title, description, action }) {
   return (
-    <div className="flex flex-col items-center justify-center text-center py-10 px-4 rounded-2xl border border-[#F7DADA] bg-white">
+    <div className="flex flex-col items-center justify-center text-center py-10 px-4 rounded-2xl border border-white/10 obsidian-card">
       {Icon && (
-        <div className="w-11 h-11 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-[#EF4444] mb-3">
+        <div className="w-11 h-11 rounded-2xl bg-[#f0ca6c]/15 border border-[#f0ca6c]/30 flex items-center justify-center text-[#f0ca6c] mb-3">
           <Icon className="w-5 h-5" />
         </div>
       )}
-      <p className="text-sm font-semibold text-slate-800">{title}</p>
+      <p className="text-sm font-semibold text-white">{title}</p>
       {description && (
-        <p className="text-xs text-slate-500 mt-1 max-w-xs">{description}</p>
+        <p className="text-xs text-slate-400 mt-1 max-w-xs">{description}</p>
       )}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -443,15 +443,15 @@ export function ConfirmDialog({
       isOpen={isOpen}
       onClose={onCancel}
       labelledBy="confirm-dialog-title"
-      backdropClassName="bg-slate-950/55 backdrop-blur-sm"
-      containerClassName="w-full max-w-sm bg-white border border-[#F5D6D6] text-slate-900 rounded-3xl p-6 space-y-4 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.3)] animate-modal-in"
+      backdropClassName="bg-slate-950/75 backdrop-blur-sm"
+      containerClassName="w-full max-w-sm obsidian-card border border-white/15 text-slate-100 rounded-3xl p-6 space-y-4 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)] animate-modal-in"
     >
       <div>
-        <h3 id="confirm-dialog-title" className="text-base font-extrabold text-slate-900 tracking-tight">
+        <h3 id="confirm-dialog-title" className="text-base font-extrabold text-white tracking-tight">
           {title}
         </h3>
         {description && (
-          <p className="text-xs sm:text-[13px] text-slate-600 mt-1.5 leading-relaxed">{description}</p>
+          <p className="text-xs sm:text-[13px] text-slate-300 mt-1.5 leading-relaxed">{description}</p>
         )}
       </div>
       <div className="flex items-center gap-2.5 pt-1">

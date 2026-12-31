@@ -1,0 +1,82 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+ * CRVPER.BET — Unified Obsidian-Gold / Neon-Tactile Design Tokens
+ * Compatible with Tailwind CSS v3 (tailwind.config.js) — Zero extra packages.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  color-scheme: dark;
+
+  /* ── Unified Obsidian Surfaces ── */
+  --bg-canvas: #070a0f;
+  --bg-surface: #0e141f;
+  --bg-elevated: #161f2f;
+  --bg-sunken: #05080d;
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(240, 202, 108, 0.34);
+
+  /* ── Typography ── */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Bahnschrift', 'DIN Alternate', system-ui, sans-serif;
+
+  /* ── Semantic Obsidian-Gold / Neon-Tactile Accents ── */
+  --accent-gold: #f0ca6c;
+  --accent-gold-deep: #b8862d;
+  --accent-emerald: #10b981;
+  --accent-emerald-bright: #34d399;
+  --accent-crimson: #ef4444;
+  --accent-coral: #ff5a5f;
+  --accent-violet: #8b5cf6;
+
+  /* ── High-Contrast Ink ── */
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  /* ── Elevation & Specular Depth ── */
+  --shadow-card: 0 12px 32px -14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-gold: 0 10px 26px -10px rgba(240, 202, 108, 0.38);
+  --shadow-emerald: 0 10px 26px -10px rgba(16, 185, 129, 0.45);
+  --shadow-crimson: 0 10px 26px -10px rgba(239, 68, 68, 0.45);
+  --shadow-violet: 0 10px 26px -10px rgba(139, 92, 246, 0.42);
+}
+
+/* Display numeral helper — crisp tabular lining numerals for ₹, timers & multipliers */
+.num-display {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Tactile Obsidian Glass Surface */
+.obsidian-card {
+  background: linear-gradient(180deg, rgba(22, 31, 47, 0.94) 0%, rgba(14, 20, 31, 0.96) 100%);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+}
+
+.obsidian-subcard {
+  background: rgba(8, 12, 20, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.obsidian-gold-rim {
+  border: 1px solid rgba(240, 202, 108, 0.38);
+  box-shadow: 0 14px 36px -16px rgba(240, 202, 108, 0.24), inset 0 1px 0 rgba(255, 246, 214, 0.18);
+}
+
+/* Champagne-gold text gradient */
+.text-champagne {
+  background-image: linear-gradient(180deg, #fff6d6 0%, #f0ca6c 52%, #c99733 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Unified Dark Header Chrome (replaces mismatched coral-on-pink) */
+.obsidian-header {
+  background: linear-gradient(180deg, rgba(16, 22, 34, 0.98) 0%, rgba(10, 14, 22, 0.96) 100%);
+  border-bottom: 1px solid rgba(240, 202, 108, 0.18);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
